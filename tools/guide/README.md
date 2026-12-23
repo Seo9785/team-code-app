@@ -3,3 +3,6 @@
 1. `python3 build.py preview`, `mkdir f && node stills.js`, `node pdf.js` : guide.pdf
 2. `python3 music.py` (옛 캐럴 직접 편곡, fluidsynth 필요), 소리 크기를 맞춰 bgm2.wav
 3. `node render.js 60 v60`, `bash mux.sh` : guide.mp4. 글과 순서는 scenes.js. 한 장면만 다시: `node render.js 60 v60 br`
+
+운영진용: `mkdir o && node op.js`, `python3 mkop.py`, `node pdf.js guide_op`, `SC=./scenes_op.js node render.js 60 v60o`, `bash mux.sh v60o guide_op`
+카톡 안내 화면(docs/start/)은 site-src/start.html 이 원본이고 build.py 가 만든다. 쪽 그림 p01~p15.webp 와 guide.mp4(720p)는 회원용을 바꾸면 다시 만들어 넣는다.
