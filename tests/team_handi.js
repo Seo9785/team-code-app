@@ -1,0 +1,24 @@
+// 팀 핸디와 빨간 경고 점검. 손으로 계산한 답과 견준다. 사용: node tests/team_handi.js [그림 폴더]
+const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2],K='teamcode-preview-12';let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(g))};
+const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8131);
+(async()=>{const b=await chromium.launch(),p=await(await b.newContext({viewport:{width:360,height:844},deviceScaleFactor:2,reducedMotion:'reduce'})).newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await p.addInitScript(()=>{for(const i of['m1','m12'])localStorage.setItem('tc-guide-'+i,'1')});
+const ck=async(a,v)=>{await p.click(`#v [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}, #tabs [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`);await p.waitForTimeout(100)},D=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),K),T=async()=>(await p.innerText('#v')).replace(/\s+/g,' '),shot=async n=>{if(O)await p.screenshot({path:`${O}/h_${n}.png`,fullPage:true});if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)){bad++;console.log('FAIL 가로 넘침',n)}};
+const put=async f=>{await p.evaluate(([k,f])=>{const d=JSON.parse(localStorage.getItem(k));new Function('e',f)(d.events.e1);localStorage.setItem(k,JSON.stringify(d))},[K,f]);await p.reload();await p.waitForSelector('#splash',{state:'detached'});await p.click('nav [data-v=game]');await p.locator('#v [data-a=open][data-v=e1]').click();await p.waitForTimeout(100)};
+await p.goto('http://localhost:8131/');await p.waitForSelector('#splash',{state:'detached'});await p.click('nav [data-v=bill]');await p.locator('.card [data-a=sent]').first().click();await p.waitForTimeout(100);
+// 정기전을 새로 열면 여자 회원에게도 핸디가 없다
+await put('0');await ck('setup');ok('정기전에 여자 핸디 칸 없음',!(await T()).includes('여자 핸디'));await ck('start');let e=(await D()).events.e1;ok('자동 핸디 0점',Object.values(e.players).every(x=>x.h===0)&&Object.values(e.players).some(x=>x.w));
+// 하루 같은 팀: A팀 200, 200, 200 / B팀 170, 170, 170. 차이 30점 × 3명 = 90점
+const pl=(i,t,a)=>`${i}:{n:'${i}님',a:${a},h:0,o:${i.slice(1)},s:{},${t}}`;
+await put(`e.teams=2;e.games=4;e.players={${['m1','m2','m3'].map(i=>pl(i,'team:0',200))},${['m4','m5','m6'].map(i=>pl(i,'team:1',170))}};e.plan={games:4,teams:2,rot:false,lanes:[]}`);
+let t=await T();ok('빨간 경고 문구',t.includes('B팀에 핸디가 필요합니다')&&t.includes('30.0점 낮아요')&&t.includes('90점쯤'),t.slice(0,600));await shot('warn');
+await p.locator('.red [data-a=tho]').click();await p.waitForTimeout(80);await ck('thfill');await shot('form');ok('추천 점수 채우기',await p.inputValue('#f-t0_1')==='90'&&await p.inputValue('#f-t0_0')==='0');await ck('thosave');t=await T();ok('넣으면 경고 사라짐',!t.includes('필요합니다')&&t.includes('핸디 +90'),t.slice(0,300));ok('저장',(await D()).events.e1.plan.th.a['1']===90);
+await ck('view','score');for(const[i,v]of[['m1',200],['m2',200],['m3',200],['m4',180],['m5',180],['m6',180]])await p.fill(`#s-${i}-0`,String(v));await p.waitForTimeout(500);ok('점수에 더해짐: B 540+90',await p.innerText('#T-1')==='630'&&await p.innerText('#T-0')==='600');await ck('view','result');ok('결과에 표시',(await T()).includes('팀 핸디 +90'));
+// 게임마다 새 팀: 2게임만 차이. 팀원 수가 달라 1인 평균으로 겨룸. A(200,200) / B(180,180,180): 차이 20 × 3명 = 60
+const r=(i,a,x)=>pl(i,`t:{${x.map((v,g)=>`g${g}:${v}`)}}`,a);
+await put(`e.teams=2;e.games=2;e.players={${r('m1',200,[0,0])},${r('m2',200,[1,0])},${r('m3',180,[0,1])},${r('m4',180,[1,1])},${r('m5',180,[0,1])}};e.plan={games:2,teams:2,rot:true,lanes:[5,6]}`);
+t=await T();ok('1게임은 경고 없음, 2게임에 표시',!t.includes('필요합니다')&&await p.locator('.seg [data-a=g][data-v="1"] .nb').count()===1&&!await p.locator('.seg [data-a=g][data-v="0"] .nb').count(),t.slice(0,300));await ck('g',1);ok('2게임 경고',(await T()).includes('60점쯤'));await shot('rot');
+await p.locator('.red [data-a=tho]').click();await p.waitForTimeout(80);ok('2게임부터 열림',await p.locator('.k-g .on').innerText()==='2게임');for(let i=0;i<12;i++)await p.locator('[data-a=step][data-k=t1_1]').last().click();await ck('thosave');await ck('view','score');await ck('g',1);for(const[i,v]of[['m1',190],['m2',190],['m3',180],['m4',180],['m5',180]])await p.fill(`#s-${i}-1`,String(v));await p.waitForTimeout(500);ok('1인 평균에 나눠 더함: 180+60/3',await p.innerText('#T-1')==='200'&&await p.innerText('#T-0')==='190');await shot('score');
+// 팀원이 그대로면 남고, 바뀐 게임은 지워진다
+await ck('view','join');await ck('setup');await ck('start');ok('다시 저장해도 팀 핸디 유지',(await D()).events.e1.plan.th.g1['1']===60);
+await p.evaluate(()=>0);await put('e.players.m3.t.g1=0;e.plan.th.g1[1]=0');await p.selectOption('#who','m12');await p.waitForTimeout(100);await ck('g',1);ok('회원에게는 경고와 버튼 없음',!(await T()).includes('필요합니다')&&!await p.locator('[data-a=tho]').count());
+console.log('failures',bad);await b.close();s.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,700));process.exit(1)});
