@@ -51,12 +51,16 @@ Deno.serve(async (req) => {
         if (!owner) { if (!await allow('code:' + ip, 8)) return out({ error: 'slow' }, 429); return out({ error: 'code' }, 401) }
       }
       if (found.data?.uid) return out({ error: 'taken' }, 409);
+      const phone = String(b.phone ?? '').replace(/\D/g, ''), birth = String(b.birth ?? ''), bd = new Date(birth + 'T00:00:00Z');
+      if (phone && !/^01\d{8,9}$/.test(phone)) return out({ error: 'phone' }, 400);
+      if (birth && (!/^\d{4}-\d\d-\d\d$/.test(birth) || isNaN(+bd) || bd.toISOString().slice(0, 10) !== birth || birth < '1920-01-01' || +bd > Date.now())) return out({ error: 'birth' }, 400);
       let id = found.data?.id, made = false;
       if (!id) { const r = await db.from('members').insert({ n: name, status: 'wait' }).select('id').single(); if (r.error) return out({ error: 'taken' }, 409); id = r.data.id; made = true }
       const u = await db.auth.admin.createUser({ email: mail(id!), password: await pw(id!, pin), email_confirm: true });
       if (u.error) { if (made) await db.from('members').delete().eq('id', id!); throw u.error }
-      const r = await db.from('members').update({ uid: u.data.user.id, status: owner ? 'ok' : 'wait', ...(owner ? { op: true } : {}) }).eq('id', id!).is('uid', null).select('id');
+      const r = await db.from('members').update({ uid: u.data.user.id, status: owner ? 'ok' : 'wait', ...(typeof b.w === 'boolean' ? { w: b.w } : {}), ...(owner ? { op: true } : {}) }).eq('id', id!).is('uid', null).select('id');
       if (r.error || !r.data.length) { await db.auth.admin.deleteUser(u.data.user.id); return out({ error: 'taken' }, 409) }
+      if (phone || birth) { const i = await db.from('member_info').upsert({ member_id: id, phone, birth: birth || null }); if (i.error) console.error('info', i.error.message) }
       return out(await session(id!, pin) ?? { error: 'server' });
     }
     return out({ error: 'input' }, 400);

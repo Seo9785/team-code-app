@@ -2,15 +2,16 @@
 const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const sb=lib.createClient(url,key,{auth:{storageKey:'teamcode-login'}});
   const KO={closed:'이미 지난 일정이라 참석을 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
-    input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',code:'클럽 코드가 맞지 않아요. 운영진에게 다시 물어봐 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
+    input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',code:'클럽 코드가 맞지 않아요. 운영진에게 다시 물어봐 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',phone:'핸드폰 번호를 확인해 주세요.',birth:'생년월일을 확인해 주세요.',guest_link:'초대 링크가 끝났거나 바뀌었어요. 새 링크를 받아 주세요.',guest_name:'같은 이름의 게스트가 있어요. 이름 뒤에 숫자를 붙여 주세요.',guest_input:'이름과 에버를 확인해 주세요.',guest_full:'게스트가 너무 많아요. 운영진에게 말해 주세요.',guest_gone:'초대가 끝났어요. 새 링크를 받아 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
   const fail=m=>{const k=Object.keys(KO).find(k=>m===k||k==='members_n_key'&&String(m).includes(k)),e=new Error(m||'network');if(k){e.ko=KO[k];e.final=true}else if(/permission denied|row-level security/.test(m||'')){e.ko=KO.forbidden;e.final=true}return e};
   const go=async(q,n)=>{const r=await q;if(r.error)throw fail(r.error.message);if(n&&!r.data?.length)throw fail('forbidden');return r.data};
   const rpc=(f,a)=>go(sb.rpc(f,a)),nul=v=>v===''||v===undefined?null:v,cb={};
-  const D={members:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
+  const D={members:{},info:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
   const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f(x)])),tell=(...k)=>k.forEach(c=>cb[c]?.(D[c]));
   const load={
-    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid});
+    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||''});
       D.members=by(a.filter(m=>m.status==='ok'),f);D.wait=by(a.filter(m=>m.status==='wait'),f);tell('members','wait')},
+    async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||''}));tell('info')},
     async events(){const[a,d]=await Promise.all([go(sb.from('events').select('id,data')),go(sb.from('decks').select('*').order('idx'))]);decks={};
       for(const c of d)((decks[c.event_id]??={})[c.team]??=[]).push({c:c.c,st:c.st,...(c.st?{g:c.g,fr:c.fr,to:c.target||''}:{}),i:c.idx});
       D.events=by(a,x=>{const e=x.data;if(!e.card)return e;const k=decks[x.id];return{...e,card:{...e.card,...(k?{deck:Array.from({length:e.teams||0},(_,t)=>k[t]||[])}:{deck:[]})}}});tell('events')},
@@ -44,6 +45,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     async set(c,id,v){
       if(c==='events')await ev.set(id,v);
       else if(c==='members')await(D.members[id]||D.wait[id]?go(sb.from('members').update(mem(v)).eq('id',id).select('id'),1):go(sb.from('members').insert(mem(v))));
+      else if(c==='info')await go(sb.from('member_info').upsert({member_id:id,phone:v.phone,birth:nul(v.birth)}));
       else if(c==='club')await go(sb.from('club').update(v).eq('id','main').select('id'),1);
       else{const b=crypto.randomUUID();await go(sb.from('bills').insert({id:b,t:v.t,amt:v.amt,due:nul(v.due)}));
         try{await go(sb.from('bill_people').insert(Object.keys(v.p).map(m=>({bill_id:b,member_id:m}))))}catch(e){await sb.from('bills').delete().eq('id',b);throw e}}
@@ -56,15 +58,23 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
       return done(c)},
     async del(c,id){if(c==='events')await rpc('event_del',{e:id});else await go(sb.from(c).delete().eq('id',id).select('id'),1);return done(c)},
     approve:async id=>{await go(sb.from('members').update({status:'ok'}).eq('id',id).select('id'),1);return done('members')},
+    link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
     refresh:all};
+  // 게스트: 로그인 없이 초대받은 일정 하나만 읽는다. 실시간 대신 잠깐씩 다시 읽는다
+  async function guest(k,onGone){let last='',v;const G={members:{},info:{},wait:{},events:{},bills:{},club:{}},cb={};
+    const read=async()=>{v=await rpc('guest_view',{k});const s=JSON.stringify(v);if(s===last)return;last=s;const me=v.data.guests?.[v.me]||v.data.players?.[v.me]||{};
+      G.members={...Object.fromEntries(Object.entries(v.names).map(([i,n])=>[i,{n,a:v.avg[i]||'',tint:v.tint.includes(n)?'purple':''}])),[v.me]:{n:me.n||'게스트',a:me.a||'',w:!!me.w,h:'',op:false,guest:true}};G.events={[v.id]:v.data.card?{...v.data,card:{...v.data.card,deck:[]}}:v.data};for(const c of['members','events'])cb[c]?.(G[c])};
+    await read();const again=()=>read().catch(e=>{if(e.message==='guest_gone')onGone()});setInterval(()=>{if(!document.hidden)again()},10000);
+    return{me:v.me,id:v.id,on(c,f){cb[c]=f;f(G[c]||{})},refresh:again,leave:()=>rpc('guest_leave',{k}),
+      async update(c,id,p){for(const s in p.sides||{}){const[i,x]=Object.entries(p.sides[s].p||{})[0]||[];if(i!==v.me)throw fail('forbidden');await rpc('guest_side',{k,s,act:x?'join':'leave'})}await read()},async set(){throw fail('forbidden')},async del(){throw fail('forbidden')}}}
   const call=async b=>{let r,j;try{r=await fetch(url+'/functions/v1/club-login',{method:'POST',headers:{'content-type':'application/json',apikey:key,...(b.do==='reset'?{authorization:'Bearer '+(await sb.auth.getSession()).data.session?.access_token}:{})},body:JSON.stringify(b)});j=await r.json()}catch(e){throw fail('server')}if(j.error)throw fail(j.error);return j};
   const enter=async b=>{const s=await call(b),r=await sb.auth.setSession(s);if(r.error)throw fail('server');return who()};
   async function who(){const s=(await sb.auth.getSession()).data.session;if(!s)return me=null;
     const a=await go(sb.from('members').select('id,n,op,status').eq('uid',s.user.id));me=a[0]||null;if(!me)await sb.auth.signOut({scope:'local'});return me}
   async function open(){await all();chan?.unsubscribe();
-    const map={members:'members',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
+    const map={members:'members',member_info:'info',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
     chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));
     let up=0;chan.subscribe(s=>{if(s==='SUBSCRIBED'){if(up++)all().catch(()=>{})}});return store}
-  return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,code)=>enter({do:'join',name,pin,code}),reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;await sb.auth.signOut({scope:'local'})}};
+  return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,code,o={})=>enter({do:'join',name,pin,code,...o}),peek:tok=>rpc('guest_peek',{tok}),gjoin:(tok,n,a,w)=>rpc('guest_join',{tok,n,a:nul(a),w}),guest,reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;await sb.auth.signOut({scope:'local'})}};
 };
 if(typeof module!=='undefined')module.exports=remote;

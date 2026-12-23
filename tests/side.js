@@ -1,5 +1,5 @@
 // 사이드 방식과 티어 핸디 점검. 손으로 계산한 답과 화면을 견준다. 사용: node tests/side.js [그림 폴더]
-const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2],K='teamcode-preview-10';let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(g))};
+const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2],K='teamcode-preview-11';let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(g))};
 const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8129);
 (async()=>{const b=await chromium.launch(),p=await(await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,reducedMotion:'reduce'})).newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await p.addInitScript(()=>localStorage.setItem('tc-guide-m1','1'));
 const ck=async(a,v)=>{await p.click(`#v [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}, #tabs [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`);await p.waitForTimeout(100)},tab=v=>p.click(`nav [data-v=${v}], header [data-v=${v}]`),D=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),K),shot=async n=>{if(O)await p.screenshot({path:`${O}/s_${n}.png`,fullPage:true})},card=async n=>(await p.locator('#v .card',{has:p.locator('h3',{hasText:n})}).first().innerText()).replace(/\s+/g,' ');
@@ -11,7 +11,7 @@ let t=await card('가게임당');ok('게임당: 게임마다 1·2·3등',t.inclu
 ok('게임당: 참가비 4,000원 한 번에',t.includes('참가비 4,000원 (4게임, 게임마다 1,000원)')&&t.includes('모인 돈 32,000원'),t);
 ok('게임당: 받을 돈 합계 32,000원',t.includes('지금까지 받을 돈 최지우 20,000원')&&(t.split('지금까지 받을 돈')[1].match(/([\d,]+)원/g)||[]).reduce((a,x)=>a+ +x.replace(/\D/g,''),0)===32000,t);
 t=await card('나총핀');ok('총핀: 핸디 4배',t.includes('1등 최지우 5,000원')&&t.includes('2등 한소라 740점 (핸디 +140)'),t);
-const br=await p.evaluate(()=>[...document.querySelectorAll('.br .rd')].map(r=>[...r.querySelectorAll('.m>div')].map(x=>x.querySelector('b').textContent+x.querySelector('span').textContent+(x.className.includes('w')?'*':''))));
+const br=await p.evaluate(()=>[...document.querySelectorAll('.br .rd')].map(r=>[...r.querySelectorAll('.m>div')].map(x=>x.querySelector('b').textContent+x.lastElementChild.textContent+(x.className.includes('w')?'*':''))));
 ok('브리킥: 같은 티어 남자와 붙을 때만 7점',br[0][0]==='최지우192*'&&br[0][1]==='한소라185'&&br[1][0]==='최지우185*'&&br[1][1]==='윤아름175'&&br[2][0]==='최지우185*'&&br[2][1]==='정민재170',br);
 t=await card('라바리');ok('바리 게임당: 1게임 동점 나누기, 2·3게임 1몰',t.includes('2게임 1등 박서준 160점 2,000원')&&t.includes('3게임 1등 김하늘 170점 2,000원'),t);await shot('view');await p.locator('details.fee summary').first().click();await p.waitForTimeout(100);await shot('list');
 await p.locator('[data-a=snew]').click();await p.waitForTimeout(100);ok('기본은 총핀과 티어 핸디',await p.locator('.k-w .on').innerText()==='총핀'&&await p.locator('.k-hc .on').innerText()==='티어 핸디');await ck('sway','each');for(const i of['m1','m2','m3','m4','m5'])await ck('pick',i);t=await p.innerText('#per');ok('게임당 안내',t.includes('게임마다 5,000원이 모이고 1등 4,000원, 2등 1,000원')&&t.includes('처음에 4,000원'),t);await shot('form');
