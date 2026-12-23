@@ -248,7 +248,7 @@ const tierCard=(id,big)=>{const v=avg(id),t=tier(v);if(!v)return`<div class="car
   :`<button class="card tc" style="--t:${t.c}" data-a="tab" data-v="rank"><div class="man">${badge(t)}<span><b class="tt">${t.n}</b></span><span class="n">${one(v)}<small>에버</small></span></div>${bar(t)}${t.nx?`<span class="soft"><i class="tn" style="--t:${t.nc}">${t.nx}</i>까지 ${one(t.gap)}점 남았어요</span>`:''}</button>`};
 function vHome(){
   const n=next().slice(0,6),m=mine(),wb=Object.values(D.bills).reduce((a,b)=>a+Object.values(b.p).filter(x=>x==='sent').length,0),we=evs().filter(e=>Object.values(e.pay||{}).includes('sent')),wait=wb+we.reduce((a,e)=>a+Object.values(e.pay).filter(x=>x==='sent').length,0),m0=months()[0],ups=m0?rise(m0):[],note=acct().notice;
-  return{T:'',Q:'',B:`${n.length?`<div class="swipe" id="sw">${n.map(e=>evCard(e,n.length>1)).join('')}</div>${n.length>1?`<div class="dots" aria-hidden="true">${n.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="card"><b class="ct">잡힌 일정이 없어요</b><span class="soft">새 일정을 만들면 회원들이 참석을 누를 수 있어요.</span><button data-a="evnew" class="go wide">일정 만들기</button></div>`}
+  return{T:'',Q:'',B:`${LIVE&&window.installCard?.(1)||''}${n.length?`<div class="swipe" id="sw">${n.map(e=>evCard(e,n.length>1)).join('')}</div>${n.length>1?`<div class="dots" aria-hidden="true">${n.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="card"><b class="ct">잡힌 일정이 없어요</b><span class="soft">새 일정을 만들면 회원들이 참석을 누를 수 있어요.</span><button data-a="evnew" class="go wide">일정 만들기</button></div>`}
   ${next().filter(owes).map(e=>payCard(e,e.id,1)).join('')}${tierCard(S.me)}
   ${op()&&wait?`<button class="card line" ${wb?'data-a="tab" data-v="bill"':`data-a="payopen" data-v="${esc(we[0]?.id)}"`}><span><b>입금 확인할 사람 ${wait}명</b><span class="soft">보냈다고 한 사람을 확인해 주세요</span></span><span class="go2">확인하기</span></button>`:''}
   ${m.map(b=>`<div class="card"><div class="row"><span><b class="ct">${esc(b.t)}</b><span class="soft">${b.due?esc(md(b.due))+'까지':''}</span></span><span class="n">${won(b.amt)}</span></div>${acct().no?`<p class="soft" style="margin-top:8px">${esc(acct().bank)} ${esc(acct().no)} ${esc(acct().who)}</p>`:''}<div class="yn">${acct().no?'<button data-a="acct">계좌 복사</button>':''}<button class="key" data-a="sent" data-v="${esc(b.id)}">${b.p[S.me]==='sent'?'입금 취소':'입금했어요'}</button></div></div>`).join('')}
@@ -366,12 +366,26 @@ function vRank(){
   else{b=`<div class="seg">${btn('year','all','전체',S.year==='all')}${ys.map(y=>btn('year',y,esc(y)+'년',S.year===y)).join('')}</div>`+(k==='ev'?L(attend(yr),x=>`정기전 ${x.reg}회, 벙 ${x.bung}회`,x=>x.ev+'회','지난 일정이 없어요'):L(rank(season(),k).filter(x=>k!=='ac'||x.ac),x=>k==='avg'?`${tname(x.avg)} ${x.c}게임`:`${x.c}게임, 에버 ${one(x.avg)}`,x=>k==='avg'?one(x.avg):x[k]+(k==='ac'?'회':''),'아직 기록이 없어요'))}
   return{T:sg,Q:'',B:`<div class="seg five">${[['avg','에버'],['up','상승'],['ev','참석'],['hi','하이'],['ac','올커버']].map(([v,t])=>btn('sort',v,t,k===v)).join('')}</div>${b}`};
 }
+/* 사용 설명. 처음 들어오면 열리고, 메뉴에서 다시 볼 수 있다 */
+const gkey=()=>'tc-guide-'+S.me,seen=()=>{try{return localStorage.getItem(gkey())}catch(e){return 1}},see=()=>{try{localStorage.setItem(gkey(),'1')}catch(e){}};
+const guide=()=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=>`<div class="row fl"><span>${a}</span>${b}</div>`,bd=(i,d)=>badgeSvg(i,d);
+  const L=[['참석 버튼만 누르면 돼요','참석하면 볼링장 명단에 이름이 올라가고 팀도 바로 나뉘어요. 못 오게 되면 한 번 더 눌러 취소해요.',`<b class="ct">12월 정기전</b><span class="big">D-3</span>${f('참석하기','go')}`],
+    ['참가비는 토스로 보내요','정기전에 참가비가 있으면 참석한 뒤 토스 송금 화면이 열려요. 보내고 돌아와서 송금 완료를 누르면 운영진이 확인해요.',`<b class="ct">참가비 20,000원</b>${f('토스로 보내기')}${f('송금 완료','go')}`],
+    ['팀과 레인은 게임마다 바뀌어요','실력이 고르게 섞이도록 자동으로 나눠요. 점수는 운영진이 적고, 팀 합계와 1등은 바로 나와요.',`${ln('<b>1게임</b>','A팀, 5번 레인')}${ln('<b>2게임</b>','B팀, 6번 레인')}${ln('<b>3게임</b>','A팀, 6번 레인')}`],
+    ['사이드와 브리킥','일정에서 사이드를 열고 참여를 누른 뒤, 참가비를 운영진에게 현금으로 주세요. 운영진이 참여 완료를 눌러야 참가자가 돼요. 상금은 앱이 계산해요.',`${f('참여하기')}<span class="soft">참가비를 현금으로 전달</span>${f('참여 완료','go')}`],
+    ['내 티어를 올려 보세요','메뉴에서 내 에버를 한 번만 적어 주세요. 그다음부터는 정기전 점수로 저절로 바뀌고 티어도 따라 올라가요.',`<div class="bds">${bd(3,2)}${bd(5,1)}${bd(8)}</div>`],
+    ...(op()?[['운영진이 할 일','가입한 회원은 메뉴에서 승인해 주세요. 정기전은 일정에서 만들고, 참가비 확인과 사이드 참여 완료도 여기서 눌러요.',`${ln('<b>새 회원</b>',f('가입 승인'))}${ln('<b>정기전</b>',f('일정 만들기'))}${ln('<b>사이드</b>',f('참여 완료'))}`]]:[])];
+  document.getElementById('guide')?.remove();const d=document.createElement('dialog');d.id='guide';d.setAttribute('aria-label','사용 설명');let i=0;const end=k=>{if(k)see();d.close();d.remove()};
+  const draw=()=>{const[t,s,v]=L[i],z=i===L.length-1;d.innerHTML=`<div class="row"><span class="soft">${i+1} / ${L.length}</span><button type="button" data-u="skip" class="lk" ${z?'hidden':''}>건너뛰기</button></div><div class="gv" aria-hidden="true"><div class="card">${v}</div></div><div class="gt" aria-live="polite"><h2>${t}</h2><p>${s}</p></div><div class="dots" aria-hidden="true">${L.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><div class="two gb">${i?'<button type="button" data-u="prev">이전</button>':''}<button type="button" data-u="${z?'done':'next'}" class="go">${z?'시작하기':'다음'}</button></div><button type="button" data-u="done" class="lk wide" ${z?'style="visibility:hidden"':''}>다시 보지 않기</button>`;d.querySelector('.gb .go').focus()};
+  d.onclick=e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u)return;if(u==='next'||u==='prev'){i+=u==='next'?1:-1;draw()}else end(u==='done')};d.oncancel=()=>setTimeout(()=>d.remove());
+  document.body.append(d);d.showModal();draw()};
 function vClub(){
   const c=stats('').find(x=>x.id===S.me),W_=Object.entries(D.wait||{});
   return`${tierCard(S.me)}${c?'<p class="soft" style="margin:0 2px">정기전 점수가 들어올 때마다 에버가 저절로 바뀌어요.</p>':`<div class="card"><label>내 에버<input id="myavg" ${NUM} value="${esc(M[S.me].a)}"></label><button data-a="myavg" class="go wide">내 에버 저장</button><span class="soft" style="margin-top:8px">처음 한 번만 적으면 돼요. 정기전 점수가 들어오면 그때부터 저절로 바뀌어요.</span></div>`}
   ${op()&&W_.length?`<h2>가입을 기다리는 사람 ${W_.length}명</h2>${W_.map(([id,m])=>`<div class="card"><div class="man">${face(m.n)}<b class="ct">${esc(m.n)}</b></div><div class="yn"><button data-a="deny" data-v="${esc(id)}">거절</button><button class="go" data-a="approve" data-v="${esc(id)}">가입 승인</button></div></div>`).join('')}`:''}
   <h2 class="hd"><span>회원 ${Object.keys(M).length}명</span>${op()?'<button class="lk" data-a="madd">회원 추가</button>':''}</h2><div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="${op()?'medit':'who'}" data-v="${esc(m.id)}">${v?badge(tier(v)):face(m.n)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>
-  ${LIVE?'<button data-a="logout" class="wide" style="margin-top:24px">로그아웃</button>':''}`;
+  <button data-a="guide" class="wide" style="margin-top:24px">사용 설명 다시 보기</button>
+  ${LIVE?'<button data-a="logout" class="wide" style="margin-top:8px">로그아웃</button>':''}`;
 }
 const sig=()=>S.eid&&E[S.eid]?JSON.stringify([S.eid,{...E[S.eid],players:0},pl(E[S.eid]).map(p=>[p.id,p.n,p.h,p.team,p.t])]):'';
 let last='';
@@ -416,6 +430,7 @@ async function clip(t,b,o){try{await navigator.clipboard.writeText(t);const x=b.
 const upd=(p,id=S.eid)=>write(async()=>{await flush(id);await store.update('events',id,p)});
 const deck=f=>{const e=E[S.eid],k=structuredClone(e.card);f(k);return upd({card:k})};
 const A={
+  guide(){guide()},
   none(){},tab(v){S.tab=v;S.pid='';if(v==='rank')S.rv='me';S.f=null;S.eid='';if(location.hash.slice(1)!==v)location.hash=v;go()},
   open(v){S.tab='game';S.eid=v;S.view='join';S.g=0;go()},back(){S.eid='';go()},cancel(){S.f=null;go()},
   rv(v){S.rv=v;S.pid='';go()},who(v){S.pid=v;S.tab='rank';S.rv='rank';go()},ups(){S.tab='rank';S.rv='rank';S.sort='up';S.pid='';go()},nedit(){S.f={k:'note',notice:acct().notice||''};go()},async nsave(){if(await write(()=>store.set('club','main',{...acct(),notice:S.f.notice.trim()}))){S.f=null;go()}},view(v){S.view=v;render()},year(v){S.year=v;render()},sort(v){S.sort=v;render()},
@@ -523,20 +538,20 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['home','ga
 /* 로그인 */
 async function gate(msg=''){
   document.body.classList.add('out');const R=LIVE.app??=remote({...LIVE,lib:window.supabase});let me;status('');
-  const show=(h,q)=>{$('sum').hidden=true;V.innerHTML=(h.includes('<form')?window.installCard?.()||'':'')+h;const f=V.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.go'),t=b.textContent,x=$('er');x.textContent='';b.disabled=true;b.textContent='확인하는 중';try{await q(new FormData(f))}catch(err){x.textContent=err.ko||'인터넷 연결을 확인하고 다시 눌러 주세요.';b.disabled=false;b.textContent=t}};V.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='in'?signin():b.dataset.go==='up'?signup():b.dataset.go==='out'?R.logout().then(()=>gate()):gate())};
+  const show=(h,q)=>{$('sum').hidden=true;V.innerHTML=(h.includes('<form')||h.includes('id="wt"')?window.installCard?.()||'':'')+h;const f=V.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.go'),t=b.textContent,x=$('er');x.textContent='';b.disabled=true;b.textContent='확인하는 중';try{await q(new FormData(f))}catch(err){x.textContent=err.ko||'인터넷 연결을 확인하고 다시 눌러 주세요.';b.disabled=false;b.textContent=t}};V.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='in'?signin():b.dataset.go==='up'?signup():b.dataset.go==='out'?R.logout().then(()=>gate()):gate())};
   const pin=(l,ac)=>`<label>${l}<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="${ac}" data-raw="1"></label>`,name='<label>이름<input name="name" maxlength="12" required autocomplete="username"></label>',er=`<p class="err" id="er" role="alert">${esc(msg)}</p>`;
   const signin=()=>show(`<form class="card gate"><h2>로그인</h2>${name}${pin('비밀번호 숫자 6자리','current-password')}${er}<button class="go">로그인</button><button type="button" class="wide" data-go="up">처음이라면 가입하기</button></form><p class="soft" style="padding:0 4px">비밀번호를 잊었으면 운영진에게 말해 주세요. 다시 가입해도 기록은 이어져요.</p>`,async d=>{await R.login(d.get('name').trim(),d.get('pin'));gate()});
   const signup=()=>show(`<form class="card gate"><h2>가입하기</h2><label>클럽 코드<input name="code" maxlength="12" required autocapitalize="characters" autocomplete="off"></label>${name}${pin('새 비밀번호 숫자 6자리','new-password')}${er}<button class="go">가입 신청하기</button><button type="button" class="wide" data-go="in">이미 가입했어요</button></form><p class="soft" style="padding:0 4px">이름은 회원들이 알아볼 수 있게 실제 이름으로 적어 주세요. 운영진이 승인하면 쓸 수 있어요.</p>`,async d=>{await R.join(d.get('name').trim(),d.get('pin'),d.get('code'));gate()});
   try{me=await R.who()}catch(e){return show('<div class="card"><b class="ct">연결이 안 돼요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 연결하기</button></div>')}
   if(!me)return signin();
-  if(me.status!=='ok')return show(`<div class="card"><b class="ct">${esc(me.n)}님, 가입 신청을 보냈어요</b><span class="soft">운영진이 승인하면 바로 쓸 수 있어요. 승인됐다고 들으면 아래 버튼을 눌러 주세요.</span><button class="go wide" data-go="re">승인됐는지 확인하기</button><button class="wide" data-go="out">다른 이름으로 로그인</button></div>`);
+  if(me.status!=='ok')return show(`<div class="card" id="wt"><b class="ct">${esc(me.n)}님, 가입 신청을 보냈어요</b><span class="soft">운영진이 승인하면 바로 쓸 수 있어요. 승인됐다고 들으면 아래 버튼을 눌러 주세요.</span><button class="go wide" data-go="re">승인됐는지 확인하기</button><button class="wide" data-go="out">다른 이름으로 로그인</button></div>`);
   try{const st=await R.open();S.me=me.id;document.body.classList.remove('out');boot(null,st)}catch(e){show('<div class="card"><b class="ct">기록을 불러오지 못했어요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 불러오기</button></div>')}
 }
 function boot(d,st){
   if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','bill','rank','club'].includes(h))S.tab=h}
   store=st;let on=0;
   for(const c in D)store.on(c,x=>{if(c==='events'){for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
-  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));
+  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(!d?.S&&!seen())guide();
 }
 gate();
 }

@@ -23,7 +23,7 @@ h=h.replace('<title>',f'''<meta http-equiv="Content-Security-Policy" content="{c
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Team CODE"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>''',1)
-h=h.replace('</style>','nav{padding-bottom:env(safe-area-inset-bottom)}.steps{margin:4px 0 0;padding-left:22px;color:var(--soft);font-size:15px;line-height:1.7}#inst{margin-bottom:14px}\n</style>')
+h=h.replace('</style>','nav{padding-bottom:env(safe-area-inset-bottom)}.ins{width:100%;max-width:460px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink)}.ins::backdrop{background:rgb(0 0 0/.65)}.ins ol{list-style:none;margin:18px 0;padding:0;display:grid;gap:18px}.ins li{display:flex;gap:14px;align-items:flex-start}.ins svg{flex:none;width:46px;height:46px;padding:11px;border-radius:12px;background:var(--key);color:var(--gold)}#inst{margin-bottom:14px}\n</style>')
 h=h.replace('__LOGO__','icons/logo.png')
 files={'config.js':f"window.CLUB={json.dumps({'url':URL,'key':KEY})};\n",'remote.js':(S/'remote.js').read_text(),'pwa.js':(S/'pwa.js').read_text(),'app.js':app}
 h=h.replace('<script src="app.js"></script>',''.join(f'<script src="{x}"></script>' for x in['config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js']))
