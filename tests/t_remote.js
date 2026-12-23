@@ -1,0 +1,66 @@
+// 시험용 DB(PostgREST)에서 화면이 쓰는 호출을 그대로 돌려 본다
+global.self=global;
+const lib=require('../docs/supabase-2.57.4.js'),remote=require('../site-src/remote.js'),cr=require('crypto');
+const U='http://127.0.0.1:5480',SEC='x'.repeat(40);let bad=0;
+const ck=(l,ok,g)=>{if(!ok)bad++;console.log(ok?'PASS':'FAIL',l,ok?'':JSON.stringify(g))};
+const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+const jwt=n=>{const h=b64({alg:'HS256',typ:'JWT'})+'.'+b64({role:'authenticated',sub:'00000000-0000-0000-0000-00000000000'+n,exp:4e9});return h+'.'+cr.createHmac('sha256',SEC).update(h).digest('base64url')};
+const mk=async n=>{const c={createClient(u,k,o){const s=lib.createClient(u,k,{...o,auth:{persistSession:false},global:{fetch:(i,q)=>{q.headers=new Headers(q.headers);q.headers.set('Authorization','Bearer '+jwt(n));return fetch(String(i).replace('/rest/v1',''),q)}}});
+  s.auth.getSession=async()=>({data:{session:{user:{id:'00000000-0000-0000-0000-00000000000'+n}}}});return s}};
+  const r=remote({url:U,key:'k',lib:c});r.sb.channel=()=>({on(){return this},subscribe(){},unsubscribe(){}});r.me=await r.who();const D={};if(r.me?.status==='ok'){await r.open();for(const c of['members','wait','events','bills','club'])r.store.on(c,x=>D[c]=x)}r.D=D;return r};
+const err=async f=>{try{await f();return null}catch(e){return e}};
+(async()=>{
+  const op=await mk(1),a=await mk(2),b=await mk(3),w=await mk(4),x=await mk(5),A=op.store,B=a.store,m1=op.me.id,m2=a.me.id,m3=b.me.id;
+  ck('who',op.me.op&&a.me.status==='ok'&&w.me.status==='wait'&&x.me===null,[op.me,w.me,x.me]);
+  ck('wait list',Object.keys(op.D.wait).length===1&&!Object.keys(a.D.wait).length,op.D.wait);await A.approve(w.me.id);ck('approve',Object.keys(op.D.members).length===4,op.D);
+  await A.set('members','new1',{n:'새사람',a:'',w:true,h:'',op:false});let id=Object.keys(op.D.members).find(i=>op.D.members[i].n==='새사람');ck('add member',id&&op.D.members[id].a==='',op.D.members);
+  let e=await err(()=>A.set('members','new2',{n:'새사람',a:'',w:false,h:'',op:false}));ck('dup name',e?.ko?.startsWith('같은 이름'),e?.message);
+  await A.set('members',id,{n:'새사람2',a:170,w:false,h:8,op:false,on:false});ck('edit',op.D.members[id].h===8,op.D.members[id]);await A.del('members',id);ck('del member',!op.D.members[id]);
+  e=await err(()=>B.del('members',m3));ck('member del refused',e?.final,e?.message);e=await err(()=>A.set('members',m1,{n:'운영',a:1,op:false}));ck('last op',e?.ko?.includes('한 명 이상'),e?.message);
+  await B.update('members',m2,{a:188});ck('own avg',a.D.members[m2].a===188);
+  e=await err(()=>B.set('events','ev01x',{kind:'정기전',title:'t',date:'2099-01-01',by:m2,at:1,rsvp:{}}));ck('member 정기전 refused',e?.final,e?.message);
+  await A.set('events','ev01x',{kind:'정기전',title:'t',place:'',date:'2099-01-01',time:'19:00',memo:'',by:m1,at:1,rsvp:{[m1]:'yes'}});await B.store?.refresh?.();await B.refresh();
+  await B.update('events','ev01x',{rsvp:{[m2]:'yes'}});ck('rsvp',a.D.events.ev01x.rsvp[m2]==='yes');await A.refresh();
+  const pl=i=>({n:'x',a:150,h:0,o:0,team:i,s:{}});
+  await A.set('events','ev01x',{...op.D.events.ev01x,games:4,teams:2,hw:12,players:{[m1]:pl(0),[m2]:pl(1),[m3]:pl(0)}});ck('start keeps rsvp',op.D.events.ev01x.rsvp[m2]==='yes'&&op.D.events.ev01x.games===4);
+  const P1={games:4,teams:'auto',rot:true,lanes:[5,6]};await A.update('events','ev01x',{hw:10,plan:P1});await B.refresh();ck('plan',a.D.events.ev01x.plan?.lanes.join()==='5,6'&&a.D.events.ev01x.plan.rot,a.D.events.ev01x.plan);
+  await A.update('events','ev01x',{plan:{...P1,lanes:[7]}});ck('lanes replaced',op.D.events.ev01x.plan.lanes.join()==='7',op.D.events.ev01x.plan);e=await err(()=>B.update('events','ev01x',{plan:P1}));ck('member plan refused',e?.final,e?.message);
+  await A.set('events','ev01x',{...op.D.events.ev01x,plan:{...P1,lanes:[]},players:{[m1]:{...pl(0),t:{g0:0,g1:1}},[m2]:pl(1),[m3]:pl(0)}});ck('rot team',op.D.events.ev01x.players[m1].t.g1===1&&op.D.events.ev01x.plan.lanes.length===0,op.D.events.ev01x);
+  await A.update('events','ev01x',{players:{[m2]:{s:{g0:'201'}}}});ck('score',op.D.events.ev01x.players[m2].s.g0==='201');
+  const deal=()=>A.update('events','ev01x',{card:{bonus:50,deck:[[{c:'방패',st:''}],[{c:'방패',st:''}]]}});await deal();ck('deal',op.D.events.ev01x.card.deck.every(d=>d.length===5),op.D.events.ev01x.card);
+  const cards=s=>JSON.stringify(s.D.events.ev01x.card.deck.map(d=>d.map(c=>c.c)));const c0=cards(op);let diff=0;for(let i=0;i<4;i++){await deal();diff+=cards(op)!==c0}ck('redeal',diff>2,diff);
+  await B.refresh();await b.store.refresh();let k=a.D.events.ev01x.card;ck('hidden team',k.deck[0].length===0&&k.deck[1].length===5,k);
+  const ATK=['반대손','스탠스','스텝 금지','하우스볼','투구 방해'];const use=async(s,D,t,i,v)=>{const c=structuredClone(D.events.ev01x.card);c.deck[t][i]=v(c.deck[t][i]);return s.update('events','ev01x',{card:c})};
+  await use(B,a.D,1,3,c=>({c:c.c,st:'in',g:1,fr:6,to:ATK.includes(c.c)?m3:''}));ck('use',a.D.events.ev01x.card.deck[1][3].st==='in');
+  e=await err(()=>use(B,a.D,1,2,c=>({c:c.c,st:'in',g:1,fr:6,to:ATK.includes(c.c)?m3:''})));ck('one card msg',e?.ko?.includes('한 장만'),e?.message);
+  await use(B,a.D,1,3,c=>({c:c.c,st:''}));ck('back',a.D.events.ev01x.card.deck[1][3].st==='');await use(B,a.D,1,3,c=>({c:c.c,st:'in',g:0,fr:3,to:ATK.includes(c.c)?m3:''}));
+  await A.refresh();await use(A,op.D,1,3,c=>({...c,st:'out'}));await b.store.refresh();ck('shown to others',b.D.events.ev01x.card.deck[1].length===1&&b.D.events.ev01x.card.deck[1][0].st==='out',b.D.events.ev01x.card);
+  await A.update('events','ev01x',{sides:{side9:{n:'s',amt:5000,g:0,hc:true,d:'w1',p:{[m2]:1,[m3]:1}}}});await B.refresh();ck('side',a.D.events.ev01x.sides.side9.by===m1);
+  await B.update('events','ev01x',{paid:{[m2+'_'+m3]:5000}});ck('paid',a.D.events.ev01x.paid[m2+'_'+m3]===5000);e=await err(()=>b.store.update('events','ev01x',{sides:{side9:{off:true}}}));ck('side off other',e?.final,e?.message);
+  const sd=(s,id,o)=>s.update('events','ev01x',{sides:{[id]:{n:'s',amt:300,g:'all',hc:false,d:'pin',p:{[m2]:1,[m3]:1},...o}}});await A.refresh();await sd(A,'pin1',{});await B.refresh();ck('pin side',a.D.events.ev01x.sides.pin1.d==='pin');
+  e=await err(()=>sd(A,'pin2',{amt:10001}));ck('pin too big',e?.final,e?.message);await sd(A,'cu01',{d:'cu',amt:2000,a:[3000,1000,0]});await B.refresh();ck('cu side',a.D.events.ev01x.sides.cu01.a.join()==='3000,1000,0');
+  e=await err(()=>sd(A,'cu02',{d:'cu',amt:2000,a:[3000,0,0]}));ck('cu sum refused',e?.final,e?.message);e=await err(()=>sd(A,'cu03',{d:'cu',amt:2000,a:[5000,-1000,0]}));ck('cu minus refused',e?.final,e?.message);e=await err(()=>sd(A,'cu04',{d:'cu',amt:2000}));ck('cu no list refused',e?.final,e?.message);
+  await B.set('events','ev02b',{kind:'벙',title:'b',place:'',date:'2099-01-02',time:'19:00',memo:'',by:m2,at:1,rsvp:{[m2]:'yes'}});await B.set('events','ev02b',{...a.D.events.ev02b,games:3,teams:0,hw:0,players:{[m2]:{n:'x',a:1,h:0,o:0,s:{}},[m3]:{n:'y',a:1,h:0,o:1,s:{}}}});
+  await B.update('events','ev02b',{players:{[m3]:{s:{g0:'150'}}}});ck('host scores 벙',a.D.events.ev02b.players[m3].s.g0==='150',a.D.events.ev02b);await b.store.refresh();e=await err(()=>b.store.update('events','ev02b',{players:{[m3]:{s:{g0:'300'}}}}));ck('other member cannot score',e?.final,e?.message);
+  e=await err(()=>B.update('events','ev02b',{kind:'정기전'}));ck('host cannot turn into 정기전',e?.final,e?.message);await b.store.update('events','ev02b',{sides:{pinx:{n:'s',amt:100,g:'all',hc:false,d:'pin',p:{[m2]:1,[m3]:1}}}});ck('member side in 벙',b.D.events.ev02b.sides.pinx.by===m3);await B.del('events','ev02b');
+  // 참가비 사이드와 브리킥
+  const act=(s,id,o)=>s.update('events','ev01x',{sides:{[id]:{act:1,...o}}}),X=(r,i)=>r.D.events.ev01x.sides[i];
+  e=await err(()=>sd(B,'brk0',{t:'br',d:'auto',g:0,amt:1000,p:{}}));ck('정기전 side by member refused',e?.final,e?.message);await A.refresh();await sd(A,'brk1',{t:'br',d:'auto',g:0,amt:1000,p:{[m1]:1}});ck('bracket open',X(op,'brk1').open===true&&X(op,'brk1').fee[m1]===1,X(op,'brk1'));
+  await B.refresh();await b.store.refresh();await act(b.store,'brk1',{p:{[m3]:1}});ck('join waits for cash',X(b,'brk1').p[m3]===1&&!X(b,'brk1').fee[m3]);e=await err(()=>act(b.store,'brk1',{p:{[m2]:1}}));ck('join other refused',e?.final,e?.message);e=await err(()=>act(b.store,'brk1',{p:{[m3]:1},fee:{[m3]:1}}));ck('self confirm refused',e?.final,e?.message);
+  await act(B,'brk1',{p:{[m2]:1}});await A.refresh();await act(A,'brk1',{p:{[m3]:1},fee:{[m3]:1}});ck('op confirms',X(op,'brk1').fee[m3]===1&&!X(op,'brk1').fee[m2]);await b.store.refresh();e=await err(()=>act(b.store,'brk1',{p:{[m3]:0},fee:{[m3]:0}}));ck('leave after paid refused',e?.ko?.includes('운영진'),e?.message);
+  e=await err(()=>act(b.store,'brk1',{open:false}));ck('start by member refused',e?.final,e?.message);await act(A,'brk1',{open:false,draw:['x'],win:{}});ck('draw only paid',X(op,'brk1').draw.length===2&&!X(op,'brk1').draw.includes(m2)&&X(op,'brk1').open===false,X(op,'brk1'));
+  await B.refresh();e=await err(()=>act(B,'brk1',{p:{[m2]:0},fee:{[m2]:0}}));ck('closed',e?.ko?.includes('마감'),e?.message);await act(A,'brk1',{win:{'0-0':m1}});ck('tie win',X(op,'brk1').win['0-0']===m1);e=await err(()=>act(A,'brk1',{win:{'0-0':m2}}));ck('win by outsider refused',e?.final,e?.message);
+  await act(A,'brk1',{open:true,draw:null,win:null});ck('reopen',X(op,'brk1').open&&!X(op,'brk1').draw);await B.refresh();await act(B,'brk1',{p:{[m2]:0},fee:{[m2]:0}});ck('cancel ask',!X(a,'brk1').p[m2]);await A.refresh();await act(A,'brk1',{p:{[m3]:0},fee:{[m3]:0}});ck('op removes',!X(op,'brk1').fee[m3]);
+  e=await err(()=>sd(A,'brk2',{t:'br',d:'cu',g:0,amt:1000,a:[1],p:{}}));ck('bracket cu refused',e?.final,e?.message);e=await err(()=>sd(A,'brk3',{d:'auto',amt:1000}));ck('auto only for entry',e?.final,e?.message);
+  // 참가비 송금
+  e=await err(()=>B.update('events','ev01x',{pay:{[m2]:'sent'}}));ck('no fee, no pay',e?.final,e?.message);await A.update('events','ev01x',{fee:20000});await B.refresh();await B.update('events','ev01x',{pay:{[m2]:'sent'}});ck('pay sent',a.D.events.ev01x.pay[m2]==='sent');
+  e=await err(()=>B.update('events','ev01x',{pay:{[m2]:'ok'}}));ck('self pay ok refused',e?.final,e?.message);e=await err(()=>B.update('events','ev01x',{pay:{[m3]:'sent'}}));ck('pay for other refused',e?.final,e?.message);await A.refresh();await A.update('events','ev01x',{pay:{[m2]:'ok'}});await B.refresh();e=await err(()=>B.update('events','ev01x',{pay:{[m2]:''}}));ck('undo confirmed refused',e?.final,e?.message);
+  await b.store.set('events','ev03m',{kind:'회식',title:'c',place:'',date:'2099-01-02',time:'19:00',memo:'',by:m3,at:1,rsvp:{}});ck('member 회식',b.D.events.ev03m.by===m3);await b.store.del('events','ev03m');ck('own 회식 delete',!b.D.events.ev03m);
+  await A.update('events','ev01x',{minis:{q1:{n:'m',rule:'',pt:{}}},ac:{[m2]:{g0:1}},tp:{1:{g0:'O'}}});ck('minis',op.D.events.ev01x.minis.q1&&op.D.events.ev01x.tp[1].g0==='O');
+  const d2={...op.D.events.ev01x,teams:3,players:{[m1]:pl(0),[m2]:pl(1)}};delete d2.card;await A.set('events','ev01x',d2);ck('teams changed drops card, player',!op.D.events.ev01x.card&&!op.D.events.ev01x.players[m3]&&op.D.events.ev01x.sides.side9,op.D.events.ev01x);
+  await A.set('bills','z',{t:'회비',amt:20000,due:'',p:{[m2]:'',[m3]:''},at:1});await B.refresh();const bid=Object.keys(a.D.bills)[0];ck('own bill row',Object.keys(a.D.bills[bid].p).join()===m2,a.D.bills);
+  await B.update('bills',bid,{p:{[m2]:'sent'}});ck('sent',a.D.bills[bid].p[m2]==='sent');e=await err(()=>B.update('bills',bid,{p:{[m2]:'ok'}}));ck('self ok refused',e?.final,e?.message);
+  await A.refresh();await A.update('bills',bid,{p:{[m2]:'ok'}});ck('ok',op.D.bills[bid].p[m2]==='ok');await A.update('bills',bid,{p:{[m2]:''}});ck('un-ok',op.D.bills[bid].p[m2]==='');await A.del('bills',bid);ck('del bill',!Object.keys(op.D.bills).length);
+  e=await err(()=>B.set('club','main',{bank:'x',no:'',who:''}));ck('member club refused',e?.final,e?.message);await A.set('club','main',{bank:'은행',no:'1',who:'총무'});ck('club',op.D.club.main.bank==='은행');await A.set('club','main',{...op.D.club.main,notice:'공지예요'});await B.refresh();ck('notice',a.D.club.main.notice==='공지예요'&&a.D.club.main.bank==='은행',a.D.club);
+  await A.del('events','ev01x');ck('del event',!op.D.events.ev01x);console.log('failures',bad)
+})().catch(e=>{console.log('CRASH',e);process.exit(1)});

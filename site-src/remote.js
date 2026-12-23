@@ -1,0 +1,70 @@
+/* 진짜 저장소 연결. 화면 코드가 쓰는 on/set/update/del 모양을 그대로 지킨다 */
+const remote=({url,key,lib,api=url+'/rest/v1'})=>{
+  const sb=lib.createClient(url,key,{auth:{storageKey:'teamcode-login'}});
+  const KO={closed:'이미 지난 일정이라 참석을 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
+    input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',code:'클럽 코드가 맞지 않아요. 운영진에게 다시 물어봐 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
+  const fail=m=>{const k=Object.keys(KO).find(k=>m===k||k==='members_n_key'&&String(m).includes(k)),e=new Error(m||'network');if(k){e.ko=KO[k];e.final=true}else if(/permission denied|row-level security/.test(m||'')){e.ko=KO.forbidden;e.final=true}return e};
+  const go=async(q,n)=>{const r=await q;if(r.error)throw fail(r.error.message);if(n&&!r.data?.length)throw fail('forbidden');return r.data};
+  const rpc=(f,a)=>go(sb.rpc(f,a)),nul=v=>v===''||v===undefined?null:v,cb={};
+  const D={members:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
+  const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f(x)])),tell=(...k)=>k.forEach(c=>cb[c]?.(D[c]));
+  const load={
+    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid});
+      D.members=by(a.filter(m=>m.status==='ok'),f);D.wait=by(a.filter(m=>m.status==='wait'),f);tell('members','wait')},
+    async events(){const[a,d]=await Promise.all([go(sb.from('events').select('id,data')),go(sb.from('decks').select('*').order('idx'))]);decks={};
+      for(const c of d)((decks[c.event_id]??={})[c.team]??=[]).push({c:c.c,st:c.st,...(c.st?{g:c.g,fr:c.fr,to:c.target||''}:{}),i:c.idx});
+      D.events=by(a,x=>{const e=x.data;if(!e.card)return e;const k=decks[x.id];return{...e,card:{...e.card,...(k?{deck:Array.from({length:e.teams||0},(_,t)=>k[t]||[])}:{deck:[]})}}});tell('events')},
+    async bills(){const[a,p]=await Promise.all([go(sb.from('bills').select('*')),go(sb.from('bill_people').select('*'))]);
+      D.bills=by(a,b=>({t:b.t,amt:b.amt,due:b.due||'',at:+new Date(b.created_at),p:Object.fromEntries(p.filter(x=>x.bill_id===b.id).map(x=>[x.member_id,x.st]))}));tell('bills')},
+    async club(){D.club=by(await go(sb.from('club').select('*')),({bank,no,who,notice})=>({bank,no,who,notice}));tell('club')}};
+  const seq={},T={};
+  // 겹쳐 부르면 마지막 요청 뒤에 한 번만 더 읽는다
+  const pull=k=>{const q=seq[k]??={};if(q.run)return q.next??=q.run.catch(()=>{}).then(()=>{q.next=null;return pull(k)});return q.run=load[k]().finally(()=>q.run=null)};
+  const soon=k=>{clearTimeout(T[k]);T[k]=setTimeout(()=>pull(k).catch(()=>{}),150)},all=()=>Promise.all(Object.keys(load).map(pull));
+  const done=async(k,r)=>{await pull(k).catch(()=>soon(k));return r};
+  const mem=v=>({n:v.n,a:nul(v.a),w:!!v.w,h:nul(v.h),op:!!v.op});
+  const side=async(e,s,v)=>{const act=(a,who=null,val=null)=>rpc('side_act',{e,s,act:a,who,val});if(v.off)return rpc('side_off',{e,s});if(!v.act)return rpc('side_add',{e,s,p:v});
+    if(v.p){const[i,x]=Object.entries(v.p)[0];return act(!x?'leave':v.fee?'fee':'join',i)}if(v.win&&v.open==null){const[k,i]=Object.entries(v.win)[0];return act('win',i,k)}return act(v.open?'reopen':'start')};
+  const ev={
+    async deck(id,k){const was=D.events[id]?.card?.deck||[],same=k.deck.every((d,t)=>was[t]&&d.length===was[t].length&&d.every((c,i)=>c.c===was[t][i].c));
+      if(!was.length||!same)return rpc('card_deal',{e:id});
+      for(const[t,d]of k.deck.entries())for(const[i,c]of d.entries()){const o=was[t][i];if(c.st===o.st)continue;const n=o.i??i;
+        if(c.st==='in')await rpc('card_use',{e:id,i:n,g:c.g,fr:c.fr,target:nul(c.to)});else if(c.st==='out')await rpc('card_show',{e:id,t,i:n});else await rpc('card_back',{e:id,i:n})}},
+    async update(id,p){const{rsvp,sides,paid,card,pay,...o}=p;
+      if(pay)for(const[i,v]of Object.entries(pay)){const w=D.events[id]?.pay?.[i];await(i!==me.id||v==='ok'||w==='ok'?rpc('event_save',{e:id,p:{pay:{[i]:v}}}):rpc('pay_sent',{e:id,v:v==='sent'}))}
+      if(rsvp)for(const v of Object.values(rsvp))await rpc('rsvp',{e:id,v});
+      if(sides)for(const s in sides)await side(id,s,sides[s]);
+      if(paid)for(const k in paid){const[a,b]=k.split('_');await rpc('paid_set',{e:id,a,b,amt:paid[k]})}
+      if(card?.deck)await ev.deck(id,card);
+      if(Object.keys(o).length)await rpc('event_save',{e:id,p:o})},
+    async set(id,v){if(!D.events[id]){const{by,at,rsvp,...p}=v;return rpc('event_save',{e:id,p})}
+      const{games,teams,hw,players,plan}=v;await rpc('event_save',{e:id,p:{games,teams,hw,players,...(plan?{plan}:{})},rep:['players',...(v.card?[]:['card'])]})}};
+  const store={
+    on(c,f){cb[c]=f;f(D[c])},
+    async set(c,id,v){
+      if(c==='events')await ev.set(id,v);
+      else if(c==='members')await(D.members[id]||D.wait[id]?go(sb.from('members').update(mem(v)).eq('id',id).select('id'),1):go(sb.from('members').insert(mem(v))));
+      else if(c==='club')await go(sb.from('club').update(v).eq('id','main').select('id'),1);
+      else{const b=crypto.randomUUID();await go(sb.from('bills').insert({id:b,t:v.t,amt:v.amt,due:nul(v.due)}));
+        try{await go(sb.from('bill_people').insert(Object.keys(v.p).map(m=>({bill_id:b,member_id:m}))))}catch(e){await sb.from('bills').delete().eq('id',b);throw e}}
+      return done(c)},
+    async update(c,id,v){
+      if(c==='events')await ev.update(id,v);
+      else if(c==='members')await(Object.keys(v).join()==='a'&&id===me.id?rpc('avg_set',{v:nul(v.a)}):go(sb.from('members').update(v).eq('id',id).select('id'),1));
+      else if(c==='bills')for(const m in v.p){const n=v.p[m],o=D.bills[id]?.p[m];
+        if(n==='ok'||o==='ok')await go(sb.from('bill_people').update({st:n}).eq('bill_id',id).eq('member_id',m).select('st'),1);else await rpc('bill_sent',{b:id,v:n==='sent'})}
+      return done(c)},
+    async del(c,id){if(c==='events')await rpc('event_del',{e:id});else await go(sb.from(c).delete().eq('id',id).select('id'),1);return done(c)},
+    approve:async id=>{await go(sb.from('members').update({status:'ok'}).eq('id',id).select('id'),1);return done('members')},
+    refresh:all};
+  const call=async b=>{let r,j;try{r=await fetch(url+'/functions/v1/club-login',{method:'POST',headers:{'content-type':'application/json',apikey:key,...(b.do==='reset'?{authorization:'Bearer '+(await sb.auth.getSession()).data.session?.access_token}:{})},body:JSON.stringify(b)});j=await r.json()}catch(e){throw fail('server')}if(j.error)throw fail(j.error);return j};
+  const enter=async b=>{const s=await call(b),r=await sb.auth.setSession(s);if(r.error)throw fail('server');return who()};
+  async function who(){const s=(await sb.auth.getSession()).data.session;if(!s)return me=null;
+    const a=await go(sb.from('members').select('id,n,op,status').eq('uid',s.user.id));me=a[0]||null;if(!me)await sb.auth.signOut({scope:'local'});return me}
+  async function open(){await all();chan?.unsubscribe();
+    const map={members:'members',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
+    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));
+    let up=0;chan.subscribe(s=>{if(s==='SUBSCRIBED'){if(up++)all().catch(()=>{})}});return store}
+  return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,code)=>enter({do:'join',name,pin,code}),reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;await sb.auth.signOut({scope:'local'})}};
+};
+if(typeof module!=='undefined')module.exports=remote;
