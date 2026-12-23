@@ -1,4 +1,3 @@
-// 설명 영상 만들기: cap.js(앱 화면 캡처) -> r.js 0 4 ... 3 4(장면 그리기) -> ffmpeg. 경로는 /home/user/vid 기준
 const{chromium}=require('playwright'),fs=require('fs');const H=fs.readFileSync('/home/user/team-code-app/tests/preview.html');const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(H)}).listen(8128);
 (async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2.5,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile'}),p=await c.newPage();p.setDefaultTimeout(5000);await p.addInitScript(()=>{for(let i=1;i<13;i++)localStorage.setItem('tc-guide-m'+i,'1')});const meta={};
 const w=n=>p.waitForTimeout(n||150),ck=async(a,v)=>{await p.click(`#v [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}, #tabs [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`);await w()};
