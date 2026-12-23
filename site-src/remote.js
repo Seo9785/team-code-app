@@ -16,7 +16,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
       D.events=by(a,x=>{const e=x.data;if(!e.card)return e;const k=decks[x.id];return{...e,card:{...e.card,...(k?{deck:Array.from({length:e.teams||0},(_,t)=>k[t]||[])}:{deck:[]})}}});tell('events')},
     async bills(){const[a,p]=await Promise.all([go(sb.from('bills').select('*')),go(sb.from('bill_people').select('*'))]);
       D.bills=by(a,b=>({t:b.t,amt:b.amt,due:b.due||'',at:+new Date(b.created_at),p:Object.fromEntries(p.filter(x=>x.bill_id===b.id).map(x=>[x.member_id,x.st]))}));tell('bills')},
-    async club(){D.club=by(await go(sb.from('club').select('*')),({bank,no,who,notice})=>({bank,no,who,notice}));tell('club')}};
+    async club(){D.club=by(await go(sb.from('club').select('*')),({bank,no,who,notice,th})=>({bank,no,who,notice,th}));tell('club')}};
   const seq={},T={};
   // 겹쳐 부르면 마지막 요청 뒤에 한 번만 더 읽는다
   const pull=k=>{const q=seq[k]??={};if(q.run)return q.next??=q.run.catch(()=>{}).then(()=>{q.next=null;return pull(k)});return q.run=load[k]().finally(()=>q.run=null)};
