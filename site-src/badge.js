@@ -1,5 +1,7 @@
 /* 티어: 에버 구간에 따라 정한다. 뱃지는 직접 그린 그림이다 */
 const TIER=[[0,'아이언','#a49c94'],[130,'브론즈','#e0965f'],[145,'실버','#cbd6e2'],[160,'골드','#f5c451'],[170,'에메랄드','#43d694'],[180,'다이아','#7cc4ff'],[190,'마스터','#c68bff'],[200,'그랜드마스터','#ff6a5e'],[215,'챌린저','#ffe08a']];
+/* 다이아까지는 셋으로 나눈다. 숫자가 작을수록 높다. 마스터부터는 나누지 않는다 */
+const STEP=TIER.flatMap((t,i)=>i>5?[[t[0],i,0]]:[[0,110,120],[130,135,140],[145,150,155],[160,163,167],[170,173,177],[180,183,187]][i].map((lo,k)=>[lo,i,3-k])),tierName=(i,d)=>TIER[i][1]+(d?' '+d:'');
 /* 금속 다섯 톤(밝은 쪽부터), 가운데 보석 세 톤, 날개 톤 */
 const TONE=[
   {m:['#cfc8c0','#9b938b','#6d655e','#453f3a','#26221f'],g:['#6b645d','#453f3a','#26221f']},
@@ -40,6 +42,6 @@ const badgeDefs=()=>{
       :i<6?`${i===5?`<path d="M35 23l-5-11 9 6zM61 23l5-11-9 6z" fill="url(#w5a)" stroke="${t.m[4]}" stroke-width=".8"/>`:''}<path d="M48 3l9 10-9 14-9-14z" fill="url(#g${i})" stroke="${t.m[0]}" stroke-width="1.600"/><path d="M48 3v24l-9-14z" fill="#fff" opacity=".35"/><path d="M48 3l9 10H39z" fill="#fff" opacity=".3"/>`:crown(i,t);
     const foot=i<3?'':`<path d="M48 ${i<4?76:78}l${i>5?6:5} 6-${i>5?6:5} ${i>5?9:7}-${i>5?6:5}-${i>5?9:7}z" fill="${i===8?'#7fbcff':t.m[1]}" stroke="${t.m[4]}" stroke-width="1"/><path d="M48 ${i<4?76:78}v${i>5?15:13}l-${i>5?6:5}-${i>5?9:7}z" fill="#fff" opacity=".35"/>`;
     return`<defs>${defs}</defs><symbol id="bd${i}" viewBox="0 -2 96 98" overflow="visible">${halo}${wing}${mir(wing)}<path d="${s[0]}" fill="url(#m${i})" stroke="${t.m[4]}" stroke-width="1.600" stroke-linejoin="round"/><path d="${s[1]}" fill="url(#r${i})"/><path d="${s[2]}" fill="url(#g${i})"/>${facet}${mark}${top}${foot}</symbol>`}).join('')};
-const badgeSvg=i=>`<svg class="bd" viewBox="0 -2 96 98" aria-hidden="true"><use href="#bd${i}"/></svg>`;
+const badgeSvg=(i,d)=>`<svg class="bd" viewBox="0 -2 96 98" aria-hidden="true"><use href="#bd${i}"/>${d?`<path d="M60 60h26v17c0 8-6 12-13 16-7-4-13-8-13-16z" fill="#0c0d10" stroke="${TONE[i].m[1]}" stroke-width="2.500" stroke-linejoin="round"/><text x="73" y="83.500" text-anchor="middle" font-size="23" font-weight="800" style="fill:${TONE[i].m[0]}">${d}</text>`:''}</svg>`;
 const badgeArt=()=>`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${badgeDefs()}</svg>`;
-if(typeof module!=='undefined')module.exports={TIER,badgeSvg,badgeArt};
+if(typeof module!=='undefined')module.exports={TIER,STEP,tierName,badgeSvg,badgeArt};
