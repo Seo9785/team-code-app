@@ -693,6 +693,19 @@ document.addEventListener('keydown',e=>{const d=e.target.dataset;if(e.key!=='Ent
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!S.f&&!hold&&!V.contains(document.activeElement))render()}));
 addEventListener('hashchange',()=>{if(/^#guest=[0-9a-f]{32}$/.test(location.hash)&&location.hash.slice(7)!==INV&&!(op()||D.info[S.me]))return location.reload();const h=location.hash.slice(1);if(['home','game','bill','rank','club'].includes(h)&&h!==S.tab)A.tab(h)});
 
+/* 당겨서 새로고침: 맨 위에서 아래로 당기면 최신 기록과 새 버전을 함께 받는다. 적는 화면에서는 쓰지 않는다 */
+{const o=document.createElement('div'),MAX=96,ON=64;o.id='ptr';o.hidden=true;o.setAttribute('aria-hidden','true');o.innerHTML='<i></i>';document.body.append(o);
+  let y0=0,x0=0,on=0,d=0,run=false;const put=v=>{o.hidden=!v;o.style.transform=`translate(-50%,${v}px)`;o.classList.toggle('ok',v>=ON);o.firstChild.style.rotate=v*4+'deg'};
+  const can=e=>!run&&e.touches.length===1&&scrollY<=0&&!S.f&&!hold&&!lock&&!document.querySelector('dialog[open]')&&!e.target.closest('input,select,textarea');
+  const end=async go=>{const was=on;on=0;if(was!==2)return;if(!go||d<ON){d=0;return put(0)}
+    run=true;put(ON);o.classList.add('run');status('불러오는 중');const t0=Date.now();document.activeElement?.blur?.();let ok=true;
+    try{await Promise.all(Object.keys(pend).map(flush));if(navigator.onLine===false)throw 0;if(await window.fresh?.())return;const re=!store&&V.querySelector('[data-go=re]');if(re)re.click();else await store?.refresh?.()}catch(e){ok=false}
+    await nap(Math.max(0,500-(Date.now()-t0)));run=false;d=0;o.classList.remove('run');put(0);status(Object.keys({...pend,...busy}).length?'저장 안 됨':'저장됨');if(!ok)toast('인터넷 연결을 확인하고 다시 당겨 주세요.');else if(store)toast('최신 내용으로 바꿨어요.',0,1)};
+  document.addEventListener('touchstart',e=>{if(on===2&&e.touches.length>1)return void end(false);on=can(e)?1:0;d=0;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!on)return;const y=e.touches[0].clientY-y0,x=Math.abs(e.touches[0].clientX-x0);if(on===1){if(Math.abs(y)<8&&x<8)return;if(y<=x||scrollY>0)return void(on=0);on=2}
+    if(e.cancelable)e.preventDefault();d=Math.max(0,Math.min(MAX,(y-8)*.55));put(d)},{passive:false});
+  document.addEventListener('touchend',()=>end(true));document.addEventListener('touchcancel',()=>end(false))}
+
 /* 로그인 */
 async function gate(msg=''){
   document.body.classList.add('out');$('sum').hidden=true;V.innerHTML=skel;const R=LIVE.app??=remote({...LIVE,lib:window.supabase});let me;status('');

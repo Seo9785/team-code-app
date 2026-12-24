@@ -23,9 +23,10 @@
   /* 자동 업데이트: 앱을 켤 때, 다시 돌아왔을 때, 켜 둔 동안 10분마다 새 버전이 있는지 보고, 쓰는 중이 아닐 때 스스로 다시 연다 */
   const VER=document.documentElement.dataset.ver;if(!VER)return;let want='',seen=0,touch=0;
   const past=()=>{try{return JSON.parse(sessionStorage.getItem('tc-up')||'{}')}catch(e){return{}}};
-  const go=()=>{if(!want||!window.idle?.()||!document.hidden&&Date.now()-touch<8000)return;const p=past();if(p.v===want&&Date.now()-p.t<120000)return;
-    try{sessionStorage.setItem('tc-up',JSON.stringify({v:want,t:Date.now()}))}catch(e){return}window.keep?.();want='';location.reload()};
-  const look=async()=>{if(document.hidden||Date.now()-seen<20000)return;seen=Date.now();try{const r=await fetch('sw.js',{cache:'no-store'}),v=r.ok&&(await r.text()).match(/tc-([0-9a-f]{10})/)?.[1];if(v&&v!==VER){want=v;reg?.update().catch(()=>{});go()}else if(v)want=''}catch(e){seen=0}};
+  const go=now=>{if(!want||!window.idle?.()||!now&&!document.hidden&&Date.now()-touch<8000)return;const p=past();if(p.v===want&&Date.now()-p.t<120000)return;
+    try{sessionStorage.setItem('tc-up',JSON.stringify({v:want,t:Date.now()}))}catch(e){return}window.keep?.();want='';location.reload();return true};
+  const look=async now=>{now=now===true;if(document.hidden||!now&&Date.now()-seen<20000)return;seen=Date.now();try{const r=await fetch('sw.js',{cache:'no-store'}),v=r.ok&&(await r.text()).match(/tc-([0-9a-f]{10})/)?.[1];if(v&&v!==VER){want=v;reg?.update().catch(()=>{});return go(now)}else if(v)want=''}catch(e){seen=0}};
+  window.fresh=()=>look(true);
   for(const t of['pointerdown','keydown','scroll'])addEventListener(t,()=>touch=Date.now(),{passive:true,capture:true});
-  document.addEventListener('visibilitychange',()=>document.hidden?go():look());addEventListener('online',look);addEventListener('pageshow',look);setInterval(look,600000);setInterval(go,4000);
+  document.addEventListener('visibilitychange',()=>document.hidden?go():look());addEventListener('online',look);addEventListener('pageshow',look);setInterval(()=>look(),600000);setInterval(()=>go(),4000);
 })();
