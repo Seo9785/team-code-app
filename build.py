@@ -37,4 +37,4 @@ P=['표지','오늘 할 일 세 가지','안드로이드 폰에 깔기','아이�
 (D/'start/start.js').write_text("document.getElementById('slot').innerHTML=window.installCard?.()||'<div class=\"card\"><b class=\"ct\">앱이 깔려 있어요</b><a class=\"b go\" href=\"./\">앱 열기</a></div>';\n")
 L=['./','config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js','manifest.webmanifest','icons/logo.png','icons/icon3-192.png']
 sw=(S/'sw.js').read_text().replace('__FILES__',json.dumps(L));ver=hashlib.sha256(''.join(files.values()).encode()+sw.encode()).hexdigest()[:10]
-(D/'sw.js').write_text(sw.replace('__VER__',ver));(D/'.nojekyll').write_text('');print('ok',ver)
+(D/'sw.js').write_text(sw.replace('__VER__',ver));(D/'index.html').write_text(h.replace('<html lang="ko">',f'<html lang="ko" data-ver="{ver}">',1));(D/'.nojekyll').write_text('');print('ok',ver)

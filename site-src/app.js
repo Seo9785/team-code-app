@@ -410,7 +410,12 @@ function cheer(){const o=document.querySelector('[data-cheer]');if(!o)return;let
   try{localStorage.setItem('tc-cheer',JSON.stringify([...L,...N.map(x=>x.dataset.cheer)].slice(-200)))}catch(e){}
   N.forEach(x=>{mv(x,[{opacity:0,transform:'scale(.7)'},{transform:'scale(1.06)',offset:.65},{opacity:1,transform:'none'}],650,{delay:250});mv(x.querySelector('svg'),[{transform:'translateY(-40px) rotate(-18deg)',opacity:0},{transform:'none',opacity:1}],700,{delay:550,easing:'cubic-bezier(.3,1.6,.5,1)'})});confetti()}
 /* 시작 화면: 로고가 한 번 반짝인 뒤 첫 화면이 준비되면 걷힌다. 늦어도 5초 뒤에는 걷힌다 */
-const on1=()=>!!spot;const T0=Date.now();let up,opened=new Promise(r=>up=r);
+const on1=()=>!!spot;
+/* 새 버전을 받으려고 다시 열 때, 보던 화면을 그대로 이어서 연다. 다시 열어도 되는 때인지는 idle 이 정한다 */
+const AT=(()=>{try{const a=JSON.parse(sessionStorage.getItem('tc-at')||'null');sessionStorage.removeItem('tc-at');return a&&Date.now()-a.t<60000?a:null}catch(e){return null}})();
+window.idle=()=>!S.f&&!hold&&!lock&&!Object.keys({...pend,...busy}).length&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')&&![...V.querySelectorAll('form input')].some(x=>x.value);
+window.keep=()=>{const{me,f,...s}=S;try{sessionStorage.setItem('tc-at',JSON.stringify({t:Date.now(),s:store?s:null,y:scrollY}))}catch(e){}};
+const T0=Date.now()-(AT?5000:0);let up,opened=new Promise(r=>up=r);
 const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;setTimeout(()=>{o.classList.add('out');up();reveal.out=1;if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)},Math.max(0,(still()?500:1750)-(Date.now()-T0)))};
 setTimeout(()=>reveal(),2300);
 /* 불러오는 동안 보이는 뼈대는 index.html 의 첫 화면을 그대로 쓴다 */
@@ -680,9 +685,10 @@ function seed(){
 }
 function boot(d,st){
   if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','bill','rank','club'].includes(h))S.tab=h}
+  if(AT?.s)Object.assign(S,AT.s,gst()?{eid:S.eid}:{});
   store=st||localStore(seed());let on=0;
   for(const c in D)store.on(c,x=>{if(c==='events'){for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
-  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));reveal();if(!d?.S&&!gst()&&!seen())opened.then(guide);
+  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}reveal();if(!d?.S&&!gst()&&!seen())opened.then(guide);
 }
 window.claude?.hot?.snapshot?.(()=>({S,pend:Object.keys({...busy,...pend}).reduce((o,i)=>(o[i]=merge(busy[i]||{},pend[i]||{}),o),{})}));
 if(LIVE)gate();else window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
