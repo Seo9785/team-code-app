@@ -364,7 +364,7 @@ const F={
   <h2>낼 사람 ${n}명</h2><div class="chips">${btn('all','',n?'모두 빼기':'모두 넣기')}${next().concat(past().slice(0,2)).filter(e=>yes(e).length).slice(0,4).map(e=>btn('from',e.id,`${esc(e.title||e.kind)} 참석자`)).join('')}</div><div class="chips" style="margin-top:8px">${mlist().map(m=>btn('pick',m.id,esc(m.n),f.pick[m.id])).join('')}</div>${save('bsave','만들기')}`},
   mem:()=>`<h2>${S.f.id?'회원 고치기':'회원 추가'}</h2><div class="two">${inp('n','이름','maxlength="12"')}${inp('a','처음 에버',NUM)}${inp('h','개인 핸디',NUM+' placeholder="비우면 없음"')}</div>${S.f.id?`<h2>연락처</h2><div class="two">${INFO()}</div>`:''}<h2>성별과 권한</h2><div class="seg tg">${btn('tog','w',S.f.w?'여자':'남자',S.f.w)}${btn('tog','op',S.f.op?'운영진':'일반 회원',S.f.op)}</div>${save('msave','저장')}${S.f.id&&M[S.f.id]?.face&&X.ready()?`<button data-a="fdel" data-v="${esc(S.f.id)}" class="wide">프로필 사진 지우기</button>`:''}${LIVE&&S.f.id&&M[S.f.id]?.on&&S.f.id!==S.me?`<button data-a="mreset" data-v="${esc(S.f.id)}" class="wide">비밀번호 잊은 회원 다시 가입시키기</button>`:''}${S.f.id?'<p style="margin-top:28px"><button class="bad" data-a="mdel" style="width:100%">회원 지우기</button></p>':''}`,
   info:()=>`<h2>내 정보</h2>${X.ready()?`<div class="card man fc">${ava(S.me,nm(S.me),avg(S.me))}<span><b class="ct">프로필 사진</b><span class="soft">원하는 사람만 넣어요. 회원만 볼 수 있어요.</span></span></div><div class="yn" style="margin:0 0 16px">${M[S.me].face?'<button data-a="fdel">사진 지우기</button>':''}<button data-a="fadd" class="key">${M[S.me].face?'사진 바꾸기':'사진 고르기'}</button></div>`:''}<p class="soft" style="margin-bottom:12px">전화번호와 생년월일은 운영진과 본인만 볼 수 있어요.</p><div class="two">${INFO()}</div>${save('isave','저장')}`,
-  list:()=>{const L=mlist().map(m=>({...m,i:D.info[m.id]})),k=L.filter(m=>!m.i?.phone||!m.i?.birth).length;return`<h2>회원 명단 ${L.length}명</h2><p class="soft">운영진만 볼 수 있어요. 나이는 생일이 지나면 저절로 바뀌어요.${k?` 아직 안 적은 사람이 ${k}명 있어요.`:''}</p><div class="list" style="margin-top:12px">${L.map(m=>`<div class="man">${pb({...m,a:avg(m.id)})}<span><b>${esc(m.n)}</b><span class="soft">${born(m.i)||'생년월일 없음'}</span><span class="soft">${tel(m.i?.phone)||'전화번호 없음'}</span></span>${m.i?.phone?`<a class="go2" href="tel:${esc(m.i.phone)}">전화</a>`:''}<button data-a="medit" data-v="${esc(m.id)}">고치기</button></div>`).join('')}</div><button class="go wide" data-a="lcopy" style="margin-top:16px">명단 복사</button><textarea id="out" readonly hidden rows="6" aria-label="복사할 명단"></textarea><button data-a="cancel" class="wide">닫기</button>`},
+  list:()=>{const L=mlist().map(m=>({...m,i:D.info[m.id]})),k=L.filter(m=>!m.i?.phone||!m.i?.birth).length;return`<h2 class="hd"><span>회원 명단 ${L.length}명</span><button class="lk" data-a="madd">회원 추가</button></h2><p class="soft">연락처는 운영진만 볼 수 있어요. 나이는 생일이 지나면 저절로 바뀌어요.${k?` 아직 안 적은 사람이 ${k}명 있어요.`:''}</p><div class="list" style="margin-top:12px">${L.map(m=>`<div class="man">${pb({...m,a:avg(m.id)})}<span><b>${esc(m.n)}</b><span class="soft">${avg(m.id)?`${tname(avg(m.id))} ${one(avg(m.id))}`:'에버 없음'}${m.op?', 운영진':''}${LIVE&&!m.on?', 아직 가입 전':''}</span><span class="soft">${born(m.i)||'생년월일 없음'}</span><span class="soft">${tel(m.i?.phone)||'전화번호 없음'}</span></span>${m.i?.phone?`<a class="go2" href="tel:${esc(m.i.phone)}">전화</a>`:''}<button data-a="medit" data-v="${esc(m.id)}">고치기</button></div>`).join('')}</div><button class="go wide" data-a="lcopy" style="margin-top:16px">명단 복사</button><textarea id="out" readonly hidden rows="6" aria-label="복사할 명단"></textarea><button data-a="cancel" class="wide">닫기</button>`},
   acct:()=>`<h2>입금 계좌</h2><div class="two">${inp('bank','은행','maxlength="20"')}${inp('who','예금주','maxlength="20"')}</div><div style="margin-top:12px">${inp('no','계좌번호','maxlength="30" inputmode="numeric" data-raw="1"')}</div>${save('acsave','저장')}`,
   note:()=>`<h2>공지</h2><label>회원 모두의 홈에 보여요<textarea id="f-notice" data-f="notice" maxlength="300" rows="4">${esc(S.f.notice)}</textarea></label>${save('nsave','공지 올리기')}`,
   card:()=>{const e=E[S.eid],f=S.f,c=e.card.deck[f.t][f.i],k=C[c.c];return`<h2>${esc(c.c)} 카드 쓰기</h2><p>${k[1]}</p><h2>몇 번째 게임</h2>${seg('g',Array.from({length:e.games},(_,i)=>[i,i+1+'게임']))}<h2>프레임</h2>${seg('fr',[[3,'3프레임'],[6,'6프레임'],[10,'10프레임']])}${k[0]==='a'?`<div style="margin-top:16px">${sel('to','누구에게',[['','고르기'],...pl(e).filter(p=>p.team!==f.t).map(p=>[p.id,`${TN(p.team)} ${p.n}`])])}</div>`:''}${save('cuse','진행자에게 몰래 제출')}`},
@@ -430,7 +430,7 @@ const pline=(e,x,sub)=>`<div class="man ${x.r===1&&x.t?'first':''}"><span class=
 function resRot(e){const P=persons(e),hi=Math.max(0,...P.flatMap(p=>p.v));
   return`<h2>게임마다 1등 팀</h2>${Array.from({length:e.games},(_,g)=>{const L=gteams(e,g),w=L[0],any=L.some(t=>t.k);return`<div class="card line"><span><b class="ct">${g+1}게임 ${any?`${TN(w.team)}${L.done?' 1등':', 지금 1등'}`:'아직 안 쳤어요'}</b><span class="soft">${any?w.m.map(p=>esc(p.n)).join(', '):''}${any&&!w.same?', 1인 평균':''}${any&&w.th?`, 팀 핸디 +${w.th}`:''}</span></span><span class="n">${any?w.t:''}</span></div>`}).join('')}<h2>개인 순위</h2><div class="list">${P.map(x=>{const d=duel(e,x.id);return pline(e,x,`${det(x)}${d[1]?`, 팀 1등 ${d[1]}번`:''}`)}).join('')}</div>${hi?`<h2>하이게임 ${hi}</h2><p>${P.filter(p=>p.v.includes(hi)).map(p=>esc(p.n)).join(', ')}</p>`:''}<button class="go" data-a="copy" style="margin-top:20px">카톡용 결과 복사</button><textarea id="out" rows="6" readonly hidden aria-label="복사할 결과"></textarea>`}
 function vEvent(){
-  const e=E[S.eid],T=meal(e)?'':[['join','참석'],['score','점수'],['result','순위'],['mini','게임'],['side','사이드']].filter(x=>x[0]!=='mini'||!gst()).map(([v,t])=>btn('view',v,t+nb(v==='join'?sentIn(e):v==='side'?asks(e):0),S.view===v||v==='join'&&S.view==='names')).join('');
+  const e=E[S.eid],T=meal(e)?'':[['join','참석'],['score','점수'],['result','순위'],['side',gst()?'사이드':'게임']].map(([v,t])=>btn('view',v,t+nb(v==='join'?sentIn(e):v==='side'?asks(e):0),S.view===v||v==='join'&&S.view==='names'||v==='side'&&S.view==='mini')).join('');
   const edit=host(e)?'<button data-a="evedit" class="wide">일정 고치기</button>':'';
   if(S.view==='score'&&e.players&&!meal(e)){
     const ro=host(e)?'':'readonly',card=p=>`<div class="card"><div class="row sb">${pb(p)}<span><b class="ct">${esc(p.n)}</b>${p.h?`<span class="soft">핸디 +${esc(p.h)}</span>`:''}</span><span class="n" id="t-${esc(p.id)}"></span></div><div class="g" style="grid-template-columns:repeat(${e.games>4?3:e.games},minmax(0,1fr))">${Array.from({length:e.games},(_,g)=>`<label>${g+1}게임<input id="s-${esc(p.id)}-${g}" data-p="${esc(p.id)}" data-g="${g}" ${NUM} ${ro} enterkeyhint="next" value="${esc(p.s?.['g'+g]??'')}"></label>`).join('')}</div></div>`;
@@ -439,7 +439,7 @@ function vEvent(){
       B:`${gseg(e,e.games,gapW(e,lineup(e,S.eid)))}${gapCard(e,lineup(e,S.eid),g)}${ro?`<p class="soft" style="margin:0 2px 10px">점수는 ${e.kind==='벙'?'벙을 만든 사람과 운영진만':'운영진만'} 적을 수 있어요.</p>`:''}${Array.from({length:e.teams},(_,t)=>`<h2 class="hd"><span>${TN(t)}</span>${thChip(e,g,t)}${q.lanes.length?`<span class="chip">${lanes(q,e.teams,t,g)}번 레인</span>`:''}</h2><div class="list">${pl(e).filter(p=>tm(p,g)===t).map(one).join('')}</div>`).join('')}${g+1<e.games?`<button data-a="g" data-v="${g+1}" class="go" style="margin-top:14px">${g+2}게임 팀 보기</button>`:'<button data-a="view" data-v="result" class="go" style="margin-top:14px">결과 보기</button>'}${edit}`}}
     return{T,Q:`<div class="row"><h2 id="q1"></h2><span class="soft" id="prog"></span></div><p class="big" id="q2"></p>${e.teams?`<div class="cells">${Array.from({length:e.teams},(_,t)=>`<div id="c-${t}"><span>${TN(t)}</span><b id="T-${t}"></b></div>`).join('')}</div>`:''}`,
     B:(e.teams?gapCard(e,lineup(e,S.eid),0)+Array.from({length:e.teams},(_,t)=>`<h2 class="hd"><span>${TN(t)}</span>${thChip(e,0,t)}${planOf(e).lanes.length?`<span class="soft">레인 ${Array.from({length:e.games},(_,g)=>`${g+1}게임 ${lanes(planOf(e),e.teams,t,g)}`).join(' · ')}</span>`:''}</h2>${pl(e).filter(p=>p.team===t).map(card).join('')}`).join(''):pl(e).map(card).join(''))+edit}}
-  return{T,Q:`<h2>${esc(e.title||e.kind)}</h2><p class="soft">${when(e)}</p><span class="soft" id="prog"></span>`,B:W[meal(e)?'join':S.view](e)+(meal(e)||S.view==='join'||S.view==='result'?pics(S.eid):'')+edit};
+  return{T,Q:`<h2>${esc(e.title||e.kind)}</h2><p class="soft">${when(e)}</p><span class="soft" id="prog"></span>`,B:(!meal(e)&&!gst()&&(S.view==='side'||S.view==='mini')?`<div class="seg">${btn('view','side','사이드와 브리킥',S.view==='side')}${btn('view','mini','미니게임',S.view==='mini')}</div>`:'')+W[meal(e)?'join':S.view](e)+(meal(e)||S.view==='join'||S.view==='result'?pics(S.eid):'')+edit};
 }
 function vBill(){
   const m=mine(),L=Object.entries(D.bills).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),done=L.filter(([,b])=>b.p[S.me]==='ok');
@@ -475,7 +475,7 @@ const guide=()=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
   const L=[['참석 버튼만 누르면 돼요','참석하면 볼링장 명단에 이름이 올라가고 팀도 바로 나뉘어요. 못 오게 되면 한 번 더 눌러 취소해요.',`<b class="ct">12월 정기전</b><span class="big">D-3</span>${f('참석하기','go')}`],
     ['참가비는 토스로 보내요','정기전에 참가비가 있으면 참석한 뒤 토스 송금 화면이 열려요. 보내고 돌아와서 송금 완료를 누르면 운영진이 확인해요.',`<b class="ct">참가비 20,000원</b>${f('토스로 보내기')}${f('송금 완료','go')}`],
     ['팀과 레인은 게임마다 바뀌어요','실력이 고르게 섞이도록 자동으로 나눠요. 점수는 운영진이 적고, 팀 합계와 1등은 바로 나와요.',`${ln('<b>1게임</b>','A팀, 5번 레인')}${ln('<b>2게임</b>','B팀, 6번 레인')}${ln('<b>3게임</b>','A팀, 6번 레인')}`],
-    ['사이드와 브리킥','일정에서 사이드를 열고 참여를 누른 뒤, 참가비를 운영진에게 현금으로 주세요. 운영진이 참여 완료를 눌러야 참가자가 돼요. 상금은 앱이 계산해요.',`${f('참여하기')}<span class="soft">참가비를 현금으로 전달</span>${f('참여 완료','go')}`],
+    ['사이드와 브리킥','일정의 게임 탭에서 참여를 누른 뒤, 참가비를 운영진에게 현금으로 주세요. 운영진이 참여 완료를 눌러야 참가자가 돼요. 상금은 앱이 계산해요.',`${f('참여하기')}<span class="soft">참가비를 현금으로 전달</span>${f('참여 완료','go')}`],
     ['내 티어를 올려 보세요','메뉴에서 내 에버를 한 번만 적어 주세요. 그다음부터는 정기전 점수로 저절로 바뀌고 티어도 따라 올라가요.',`<div class="bds">${bd(3,2)}${bd(5,1)}${bd(8)}</div>`],
     ...(op()?[['운영진이 할 일','가입한 회원은 메뉴에서 승인해 주세요. 정기전은 일정에서 만들고, 참가비 확인과 사이드 참여 완료도 여기서 눌러요.',`${ln('<b>새 회원</b>',f('가입 승인'))}${ln('<b>정기전</b>',f('일정 만들기'))}${ln('<b>사이드</b>',f('참여 완료'))}`]]:[])];
   document.getElementById('guide')?.remove();const d=document.createElement('dialog');d.id='guide';d.setAttribute('aria-label','사용 설명');let i=0;const end=k=>{if(k)see();d.close();d.remove()};
@@ -487,7 +487,7 @@ function vClub(){
   const c=stats('').find(x=>x.id===S.me),W_=Object.entries(D.wait||{});
   return`${tierCard(S.me)}${c?'<p class="soft" style="margin:0 2px">정기전 점수가 들어올 때마다 에버가 저절로 바뀌어요.</p>':`<div class="card"><label>내 에버<input id="myavg" ${NUM} value="${esc(M[S.me].a)}"></label><button data-a="myavg" class="go wide">내 에버 저장</button><span class="soft" style="margin-top:8px">처음 한 번만 적으면 돼요. 정기전 점수가 들어오면 그때부터 저절로 바뀌어요.</span></div>`}
   ${op()&&W_.length?`<h2>가입을 기다리는 사람 ${W_.length}명</h2>${W_.map(([id,m])=>`<div class="card"><div class="man">${face(m.n)}<b class="ct">${esc(m.n)}</b></div><div class="yn"><button data-a="deny" data-v="${esc(id)}">거절</button><button class="go" data-a="approve" data-v="${esc(id)}">가입 승인</button></div></div>`).join('')}`:''}
-  <h2 class="hd"><span>회원 ${Object.keys(M).length}명</span>${op()?'<button class="lk" data-a="madd">회원 추가</button>':''}</h2>${op()?'<button class="go wide" data-a="list" style="margin:0 0 12px">회원 명단 보기</button>':''}<div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="${op()?'medit':'who'}" data-v="${esc(m.id)}">${ava(m.id,m.n,v)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>
+  ${op()?`<button class="card line" data-a="list" style="margin-top:18px"><span><b class="ct">회원 ${Object.keys(M).length}명</b><span class="soft">명단 보기, 고치기, 회원 추가</span></span><span class="go2">보기</span></button>`:`<h2>회원 ${Object.keys(M).length}명</h2><div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="who" data-v="${esc(m.id)}">${ava(m.id,m.n,v)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>`}
   ${P.sup?`<div class="card man" style="margin-top:24px"><span><b class="ct">폰 알림</b><span class="soft">${P.on?'새 일정, 팀, 회비를 알려 드려요':'지금은 꺼져 있어요'}</span></span><button data-a="${P.on?'pushoff':'pushon'}" class="${P.on?'':'go2'}">${P.on?'끄기':'켜기'}</button></div>`:''}<button data-a="info" class="wide" style="margin-top:${P.sup?8:24}px">${X.ready()?"내 정보와 프로필 사진":"내 정보"}</button>${X.ready()?'<button data-a="album" data-v="all" class="wide" style="margin-top:8px">사진첩</button>':""}${op()?'<button data-a="thc" class="wide" style="margin-top:8px">티어 핸디 표</button>':''}<button data-a="guide" class="wide" style="margin-top:8px">사용 설명 다시 보기</button>
   ${LIVE?'<button data-a="logout" class="wide" style="margin-top:8px">로그아웃</button>':''}`;
 }
@@ -575,7 +575,20 @@ function motion(){
     wins[id]=seenW[id]}
   cheer()}
 document.addEventListener('click',e=>{const b=e.target.closest?.('button[data-a]');tapEl=b;tapped=b?{a:b.dataset.a,v:b.dataset.v,k:b.dataset.k}:null},true);
+/* 폰의 뒤로 가기. 화면이 한 단계 깊어질 때마다 기록을 남기고, 앱 안의 목록·취소·저장으로 돌아오면 그 기록을 도로 뺀다. 같은 화면 안의 탭은 단계로 세지 않는다 */
+const HK=['tab','eid','view','g','pid','sea','al','rv'],fk=f=>f?f.k+(f.id||''):'',hkey=()=>[S.tab,S.eid,S.pid,S.sea?1:0,S.al,fk(S.f)].join('|');
+function nav(){if(!store)return;const k=hkey(),h=history.state?.k!=null?history.state:null,n=Object.fromEntries(HK.map(x=>[x,S[x]??'']));if(nav.skip){if(nav.skip!==k)return;nav.skip=''}
+  if(!nav.on){nav.on=1;return history.replaceState({k,n,p:h&&h.p!==k?h.p:'',y:0},'')}
+  if(h?.k===k){if(JSON.stringify(h.n)!==JSON.stringify(n))history.replaceState({...h,n},'');return}
+  const url=gst()?location.href:'#'+S.tab,left=h&&/\|[^|]+$/.test(h.k)&&!S.f;
+  if(!h)return history.replaceState({k,n,p:'',y:0},'',url);
+  if(h.p===k&&h.p){nav.skip=k;return history.back()}
+  if(left)return history.replaceState({k,n,p:h.p,y:0},'',url);
+  history.replaceState({...h,y:nav.y||0},'');history.pushState({k,n,p:h.k,y:0},'',url)}
+try{history.scrollRestoration='manual'}catch(e){}
+addEventListener('popstate',e=>{const h=e.state;if(!store||h?.k==null)return;nav.skip='';if(h.k===hkey())return;const f=S.f;for(const x of HK)S[x]=h.n[x];S.f=f?.back&&h.k.endsWith('|'+fk(f.back))?f.back:null;if(S.eid&&!E[S.eid])S.eid='';$('toast').hidden=true;const k=hkey();if(k!==h.k)history.replaceState({...h,k},'');render();scrollTo(0,h.y||0)});
 function render(){
+  nav.y=scrollY;
   dirty=false;if(S.eid&&!E[S.eid])S.eid='',S.f=null;
   let h=S.f?F[S.f.k]():S.tab==='home'?vHome():S.tab==='bill'?vBill():S.tab==='rank'?vRank():S.tab==='club'?vClub():S.eid?vEvent():vList();
   if(typeof h==='string')h={T:'',Q:'',B:h};
@@ -583,7 +596,7 @@ function render(){
   const e=S.tab==='game'&&E[S.eid];$('bk').hidden=!e;$('logo').hidden=!!e;$('nm').hidden=!e;$('nm').textContent=e?e.title||e.kind:'';
   if($('who'))$('who').innerHTML=mlist().map(m=>`<option value="${esc(m.id)}" ${m.id===S.me?'selected':''}>${esc(m.n)}${m.op?' (운영진)':' (회원)'}</option>`).join('');
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  last=sig();patch();per();const w=$('sw');if(w)w.onscroll=()=>{const i=Math.round(w.scrollLeft/(w.scrollWidth/w.children.length));document.querySelectorAll('.dots i').forEach((d,j)=>d.classList.toggle('on',i===j));S.sx=w.scrollLeft};if(w&&S.sx)w.scrollLeft=S.sx;badges();motion();deco(V);deco($('sum'));deco($('nm'),1);fill();
+  last=sig();patch();per();const w=$('sw');if(w)w.onscroll=()=>{const i=Math.round(w.scrollLeft/(w.scrollWidth/w.children.length));document.querySelectorAll('.dots i').forEach((d,j)=>d.classList.toggle('on',i===j));S.sx=w.scrollLeft};if(w&&S.sx)w.scrollLeft=S.sx;badges();motion();deco(V);deco($('sum'));deco($('nm'),1);fill();nav();
 }
 const cuA=f=>{const n=Object.keys(f.pick).length,pot=(+f.amt||0)*n,x=[f.a1,f.a2,f.a3].map(v=>+v||0),blank=f.a1===''||f.a1==null;if(blank)x[0]=pot-x[1]-x[2];return{n,pot,x,sum:x.reduce((a,b)=>a+b,0)}};
 const per=()=>{const o=$('per');if(o&&S.f.k==='side'){const f=S.f,q=cuA(f);o.textContent=!+f.amt||q.n<2?'':f.m==='fee'||f.m==='br'?f.g==='each'?`${q.n}명이면 게임마다 ${won(q.pot)}이 모이고 ${prizeTx({t:f.m,d:f.d,amt:+f.amt},q.n)}이에요. 한 사람이 처음에 ${won(f.amt*E[S.eid].games)}을 내요.`:`${q.n}명이면 모인 돈은 ${won(q.pot)}이고 ${prizeTx({t:f.m,d:f.d,amt:+f.amt},q.n)}이에요.`:f.m==='pin'?`100핀 차이면 ${won(f.amt*100)}이에요.`:`${q.n}명이면 ${f.g==='each'?'게임마다 ':''}모인 돈은 ${won(q.pot)}이에요.`+(f.d!=='cu'?'':q.x[0]<0||q.sum>q.pot?` 등수별 금액이 ${won(Math.max(q.sum,q.x[1]+q.x[2])-q.pot)} 많아요.`:q.sum<q.pot?` ${won(q.pot-q.sum)}이 남아요.`:` ${q.x.map((v,i)=>v?`${i+1}등 ${won(v)}`:'').filter(Boolean).join(', ')}을 받아요.`)}else if(o){const n=Object.keys(S.f.pick).length;o.textContent=`한 사람 ${won(Math.ceil((+S.f.amt||0)/n/100)*100)} (100원 단위로 올림)`}};
@@ -618,7 +631,7 @@ const upd=(p,id=S.eid)=>write(async()=>{await flush(id);await store.update('even
 const deck=f=>{const e=E[S.eid],k=structuredClone(e.card);f(k);return upd({card:k})};
 const A={
   guide(){guide()},
-  none(){},tab(v){S.tab=v;S.pid='';S.sea='';S.al='';if(v==='rank')S.rv='me';S.f=null;S.eid='';if(location.hash.slice(1)!==v)location.hash=v;go()},
+  none(){},tab(v){S.tab=v;S.pid='';S.sea='';S.al='';if(v==='rank')S.rv='me';S.f=null;S.eid='';go()},
   open(v){S.tab='game';S.eid=v;S.view='join';S.g=0;go()},back(){S.eid='';go()},cancel(){S.f=S.f?.back||null;go()},
   season(v){S.sea=v;S.pid='';S.rv='rank';S.tab='rank';go()},scopy(v,b){return clip(seaText(v),b,1)},
   album(v){S.al=v;S.tab='club';if(v==='all')X.days=null;go()},
@@ -718,7 +731,7 @@ const A={
   async paid(v){const[k,m]=v.split('|');if(await upd({paid:{[k]:E[S.eid].paid?.[k]===+m?0:+m}}))render()},
   /* 회원 */
   async myavg(){const a=num($('myavg').value);if(!a)return no('에버를 숫자로 적어 주세요.','myavg');if(await write(()=>store.update('members',S.me,{a}))){toast('내 에버를 저장했어요.',0,1);render()}},
-  madd(){S.f={k:'mem',n:'',a:'',w:false,h:'',op:false};go()},medit(v){S.f={k:'mem',id:v,h:'',...infoOf(v),...M[v],back:S.f?.k==='list'?S.f:null};go()},list(){S.f={k:'list'};go()},info(){S.f={k:'info',...infoOf(S.me)};go()},
+  madd(){S.f={k:'mem',n:'',a:'',w:false,h:'',op:false,back:S.f?.k==='list'?S.f:null};go()},medit(v){S.f={k:'mem',id:v,h:'',...infoOf(v),...M[v],back:S.f?.k==='list'?S.f:null};go()},list(){S.f={k:'list'};go()},info(){S.f={k:'info',...infoOf(S.me)};go()},
   async isave(){const f=S.f;if(!f.phone)return no('핸드폰 번호를 적어 주세요.','phone');if(!f.birth)return no('생년월일을 적어 주세요.','birth');if(infoBad(f))return;if(await write(()=>store.set('info',S.me,{phone:f.phone,birth:iso(f.birth)}))){S.f=null;go()}},
   lcopy(v,b){return clip(['이름\t생년월일\t나이\t전화번호',...mlist().map(m=>{const i=D.info[m.id];return[m.n,i?.birth||'',i?.birth?'만 '+age(i.birth):'',tel(i?.phone)].join('\t')})].join('\n'),b,1)},
   async invite(v,b,fresh){let t;if(!LIVE)return toast('진짜 앱에서 누르면 초대 링크가 만들어져요.');if(!await write(async()=>{t=await store.link(S.eid,fresh)}))return;const u=location.origin+location.pathname+'#guest='+t,e=E[S.eid];
@@ -808,6 +821,7 @@ function seed(){
 }
 function boot(d,st){
   if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','bill','rank','club'].includes(h))S.tab=h;const m=h.match(/^ev=([a-z0-9]{4,40})$/);if(m){S.tab='game';S.eid=m[1];S.view='join'}else if(h==='season'){S.tab='rank';S.rv='rank';S.sea='x'}}
+  if(!d?.S&&!gst()&&!INV&&history.state?.k!=null)for(const x of HK)S[x]=history.state.n[x];
   if(AT?.s)Object.assign(S,AT.s,gst()?{eid:S.eid}:{});
   store=st||localStore(seed());let on=0;store.photo?.on?.(e=>{X.days=null;if(e&&X.L[e]!==undefined)pull(e);else if(S.al==='all')soft()});if(LIVE&&!gst())setTimeout(()=>op()&&store.photo.sweep().catch(()=>{}),15000);
   for(const c in D)store.on(c,x=>{if(c==='events'){for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
