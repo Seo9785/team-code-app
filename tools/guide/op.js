@@ -9,7 +9,7 @@ p.rg=async(n,a,z)=>{const r=await p.evaluate(([a,z])=>{const g=s=>{const[q,t]=s.
 const run=async(n,f)=>{let p=await mk();try{await f(p)}catch(e){console.log('X',n,e.message.slice(0,300))}};
 const open=async(p,id)=>{await p.tab('game');await p.ck('open',id)};
 await Promise.all([
-run('club',async p=>{await p.tab('club');await p.rg('o_appr','#v h2::가입을','#v .card:has([data-a=approve])');await p.ck('list');await p.rg('o_list','#v h2','#v .list .man:nth-child(4),#v .list>:nth-child(4)');await p.ck('medit','m4');await p.rg('o_medit','#v h2','#v [data-a=msave]')}),
+run('club',async p=>{await p.tab('club');await p.rg('o_newm','#v h2::새로 가입한','#v .card:has([data-a=kick][data-v=m12])');await p.ck('list');await p.rg('o_list','#v h2','#v .list .man:nth-child(4),#v .list>:nth-child(4)');await p.ck('medit','m4');await p.rg('o_medit','#v h2','#v [data-a=msave]')}),
 run('ev',async p=>{await p.tab('game');await p.ck('evnew','정기전');await p.fill('#f-title','신년 정기전');await p.fill('#f-place','예시볼링장');await p.evaluate(()=>{for(const[k,v,t]of[['date','2027. 01. 12.'],['time','오후 07:00']]){const e=document.querySelector('#f-'+k);e.type='text';e.value=v}document.activeElement.blur()});await p.rg('o_new','#v h2','#v [data-a=evsave]')}),
 run('pay',async p=>{await open(p,'e1');await p.locator('#v details[data-pay] summary').click();await p.rg('o_pay','#v details[data-pay]','#v details[data-pay] .row:nth-of-type(4)');await p.rg('o_inv','#v .card:has([data-a=invite])','#v .card:has([data-a=invite])')}),
 run('ping',async p=>{await open(p,'e1');await p.rg('o_ping','#v [data-a=nudge]','#v [data-a=ping]')}),
@@ -21,5 +21,5 @@ run('bill',async p=>{await p.tab('bill');for(const x of await p.locator('#v deta
 run('xls',async p=>{await p.tab('club');await p.rg('o_more','#v [data-a=xls]','#v [data-a=xls]');await p.locator('header [data-a=idea]').click();await p.waitForTimeout(160);await p.rg('o_head','header','header .row');await p.rg('o_idea','#v h2::받은','#v .card:has(.id),#v .id')}),
 run('th',async p=>{await open(p,'e3');await p.ck('view','side');await p.locator('[data-a=thx]').click();await p.waitForTimeout(150);await p.rg('o_th','#v [data-a=thx]','#v [data-a=thc]')}),
 run('home',async p=>{await p.tab('home');await p.ck('nedit');await p.rg('o_not','#v h2','#v [data-a=nsave]')}),
-run('res',async p=>{await open(p,'e3');await p.ck('view','result');await p.rg('o_res','#v h2::팀 순위','#v .list .li:nth-child(2),#v .list>:nth-child(3)');await p.rg('o_copy','#v [data-a=copy]','#v [data-a=copy]')}),
+run('res',async p=>{await open(p,'e3');await p.ck('view','result');await p.rg('o_res','#v h2::팀 순위','#v .list .li:nth-child(2),#v .list>:nth-child(3)');await p.rg('o_rimg','#v [data-a=rimg]','#v p.soft::공유 창에서');await p.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async d=>{const R=new FileReader();R.onload=()=>window.__png=R.result;R.readAsDataURL(d.files[0])};return document.fonts.ready});await p.waitForTimeout(700);await p.ck('rimg');await p.waitForFunction(()=>window.__png);require('fs').writeFileSync(`${O}/o_shot.png`,Buffer.from((await p.evaluate(()=>window.__png)).split(',')[1],'base64'))}),
 ]);await b.close();s.close()})()
