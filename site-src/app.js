@@ -59,9 +59,10 @@ function teams(e){
   const same=a.every(t=>t.k===a[0].k);a.forEach(t=>{t.same=same;t.b=bonus(e,t.team);t.th=thOf(e,0,t.team)*Array.from({length:e.games},(_,g)=>pl(e).some(p=>p.team===t.team&&good(p.s?.['g'+g]))).filter(Boolean).length;t.t=(same?t.sum+t.th:Math.round((t.sum+t.th)/t.k*10)/10)+t.b});return rank(a);
 }
 const TN=t=>'ABCDEF'[t]+'팀';
+const inP=(e,from)=>typeof from==='function'?from(String(e.date)):String(e.date).startsWith(from);
 function stats(from){ // 날짜 앞부분('2026', '2026-12', '')이 맞는 정기전 점수만 모은다
   const o={};
-  for(const e of Object.values(E)){if(!e.players||e.kind!=='정기전'||!String(e.date).startsWith(from))continue;
+  for(const e of Object.values(E)){if(!e.players||e.kind!=='정기전'||!inP(e,from))continue;
     for(const p of pl(e)){if(p.guest)continue;const c=calc(e,p);if(!c.c)continue;
       const x=o[p.id]??={id:p.id,n:M[p.id]?.n||p.n,sum:0,c:0,hi:0,ac:0,pf:0};x.sum+=c.raw;x.c+=c.c;x.hi=Math.max(x.hi,...c.v);x.ac+=Object.values(e.ac?.[p.id]||{}).filter(Boolean).length;x.pf+=c.v.filter(v=>v===300).length}}
   return Object.values(o).map(x=>({...x,avg:Math.round(x.sum/x.c*10)/10}));
@@ -74,11 +75,21 @@ const mname=m=>`${m.slice(0,4)}년 ${+m.slice(5)}월`;
 function rise(m){const a=stats(m),b=Object.fromEntries(stats(prevM(m)).map(x=>[x.id,x.avg]));return rank(a.filter(x=>x.id in b).map(x=>({...x,was:b[x.id],up:Math.round((x.avg-b[x.id])*10)/10})).filter(x=>x.up>0),'up')}
 function attend(from){ // 지난 일정만. 점수판이 있으면 실제로 친 사람, 없으면 참석을 누른 사람
   const o={};
-  for(const e of Object.values(E)){if(meal(e)||e.date>day()||!String(e.date).startsWith(from))continue;
+  for(const e of Object.values(E)){if(meal(e)||e.date>day()||!inP(e,from))continue;
     const L=e.players?pl(e).filter(p=>!p.guest).map(p=>[p.id,p.n]):Object.entries(e.rsvp||{}).filter(x=>x[1]==='yes').map(x=>[x[0],M[x[0]]?.n]);
     for(const[id,n]of L){if(!n)continue;const x=o[id]??={id,n:M[id]?.n||n,reg:0,bung:0,ev:0};x[e.kind==='벙'?'bung':'reg']++;x.ev++}}
   return rank(Object.values(o),'ev');
 }
+/* 시즌 결산: 석 달마다 정기전 점수로 저절로 만든다. MVP는 그 분기 게임을 절반 넘게 친 사람 가운데 에버 1위 */
+const qOf=d=>`${d.slice(0,4)}-${Math.ceil(+d.slice(5,7)/3)}`,qName=q=>`${q.slice(0,4)}년 ${q.slice(5)}분기`,qMon=q=>`${q.slice(5)*3-2}월부터 ${q.slice(5)*3}월까지`,qPrev=q=>{const[y,n]=q.split('-').map(Number);return n>1?`${y}-${n-1}`:`${y-1}-4`};
+const quarters=()=>[...new Set(Object.values(E).filter(e=>e.players&&e.kind==='정기전'&&e.date<=day()&&pl(e).some(p=>!p.guest&&calc(e,p).c)).map(e=>qOf(e.date)))].sort().reverse();
+function recap(q){
+  const inQ=d=>qOf(d)===q&&d<=day(),A=stats(inQ),max=Math.max(0,...A.map(x=>x.c)),was=Object.fromEntries(stats(d=>qOf(d)===qPrev(q)).map(x=>[x.id,x.avg])),W={};
+  for(const e of Object.values(E))if(e.kind==='정기전'&&e.players&&inQ(e.date))for(const p of pl(e))if(!p.guest)W[p.id]=(W[p.id]||0)+duel(e,p.id)[1];
+  const top=(L,k)=>rank(L.filter(x=>x[k]>0),k).filter(x=>x.r===1),N=attend(d=>inQ(d));
+  return{q,done:q<qOf(day()),n:Object.values(E).filter(e=>e.kind==='정기전'&&e.players&&inQ(e.date)&&pl(e).some(p=>calc(e,p).c)).length,A,
+    mvp:top(A.filter(x=>x.c>=max/2).map(x=>({...x})),'avg'),up:top(A.filter(x=>x.id in was).map(x=>({...x,was:was[x.id],up:Math.round((x.avg-was[x.id])*10)/10})),'up'),hi:top(A.map(x=>({...x})),'hi'),win:top(A.map(x=>({...x,win:W[x.id]||0})),'win'),ev:top(N,'ev'),ac:top(A.map(x=>({...x})),'ac')}}
+const AWARDS=[['up','성장왕',x=>`지난 분기 ${one(x.was)}에서 ${one(x.avg)}`,x=>'+'+one(x.up)],['hi','하이게임',()=>'한 게임 최고 점수',x=>x.hi],['win','승리 요정',()=>'팀전에서 1등한 횟수',x=>x.win+'번'],['ev','개근왕',x=>`정기전 ${x.reg}회, 벙 ${x.bung}회`,x=>x.ev+'회'],['ac','올커버왕',()=>'오픈 없이 친 게임',x=>x.ac+'회']];
 const hc=(m,h)=>m.h===''||m.h==null?(m.w?h:0):+m.h;
 /* 팀 짜기: 티어가 팀마다 고루 섞이고, 팀 평균이 비슷하고, 게임마다 새 사람과 만나게 맞바꾼다.
    같은 참석자면 어느 폰에서나 같은 결과가 나오도록 정해진 난수를 쓴다 */
@@ -243,9 +254,19 @@ const evCard=(e,many)=>{const v=e.rsvp?.[S.me],b=(k,t)=>`<button data-a="rsvp" d
 const tierCard=(id,big)=>{const v=avg(id),t=tier(v);if(!v)return`<div class="card"><b class="ct">아직 에버가 없어요</b><span class="soft">메뉴에서 내 에버를 한 번 적으면 티어가 나와요.</span></div>`;
   return big?`<div class="card tc" style="--t:${t.c}"><div class="man">${badge(t,'lg')}<span><b class="tt">${t.n}</b><span class="soft">${t.hi?t.lo?`에버 ${t.lo}부터 ${t.hi-.1}까지`:`에버 ${t.hi} 아래`:`에버 ${t.lo} 이상`}</span></span></div><div class="dd"><span class="big">${one(v)}<small>에버</small></span>${t.nx?`<span class="soft"><i class="tn" style="--t:${t.nc}">${t.nx}</i>까지 <b>${one(t.gap)}</b></span>`:''}</div>${bar(t)}</div>`
   :`<button class="card tc" style="--t:${t.c}" data-a="tab" data-v="rank"><div class="man">${badge(t)}<span><b class="tt">${t.n}</b></span><span class="n">${one(v)}<small>에버</small></span></div>${bar(t)}${t.nx?`<span class="soft"><i class="tn" style="--t:${t.nc}">${t.nx}</i>까지 ${one(t.gap)}점 남았어요</span>`:''}</button>`};
+/* 폰 알림. 이 폰에서 켰는지는 폰에 적고, 켜 둔 폰은 앱을 열 때마다 주소를 다시 알려 준다. 아이폰은 홈 화면에 깐 앱에서만 된다 */
+const P={sup:false,on:false,mark(v){try{localStorage.setItem('tc-push',v)}catch(e){}},ask(){try{return!localStorage.getItem('tc-push')&&Notification.permission==='default'}catch(e){return false}},
+  async init(){if(!LIVE||gst()||!store.push||!('PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator))return;if(!await store.push.key().catch(()=>''))return;P.sup=true;let was='';try{was=localStorage.getItem('tc-push')}catch(e){}
+    if(was==='on'&&Notification.permission==='granted')P.on=await P.sub().catch(()=>false);if(!S.f&&(S.tab==='home'||S.tab==='club')&&!V.contains(document.activeElement))render()},
+  async sub(){const r=await navigator.serviceWorker.ready,k=await store.push.key();if(!k)return false;const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));let s=await r.pushManager.getSubscription();
+    if(s&&s.options.applicationServerKey&&String(new Uint8Array(s.options.applicationServerKey))!==String(raw)){await s.unsubscribe();s=null}
+    s??=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});await store.push.save(s);return true},
+  async turn(v){try{if(v){if(await Notification.requestPermission()!=='granted')return'no';P.on=await P.sub();if(P.on)P.mark('on');return P.on?'ok':'bad'}
+      P.on=false;P.mark('off');const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await store.push.off(s.endpoint).catch(()=>{});await s.unsubscribe()}return'ok'}catch(e){return'bad'}}};
 function vHome(){
   const n=next().slice(0,6),m=mine(),wb=Object.values(D.bills).reduce((a,b)=>a+Object.values(b.p).filter(x=>x==='sent').length,0),we=evs().filter(e=>Object.values(e.pay||{}).includes('sent')),wait=wb+we.reduce((a,e)=>a+Object.values(e.pay).filter(x=>x==='sent').length,0),m0=months()[0],ups=m0?rise(m0):[],note=acct().notice;
   return{T:'',Q:'',B:`${LIVE&&window.installCard?.(1)||''}${n.length?`<div class="swipe" id="sw">${n.map(e=>evCard(e,n.length>1)).join('')}</div>${n.length>1?`<div class="dots" aria-hidden="true">${n.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="card"><b class="ct">잡힌 일정이 없어요</b><span class="soft">새 일정을 만들면 회원들이 참석을 누를 수 있어요.</span><button data-a="evnew" class="go wide">일정 만들기</button></div>`}
+  ${P.sup&&!P.on&&P.ask()?'<div class="card"><b class="ct">폰 알림을 켜 둘까요?</b><span class="soft">새 일정, 팀, 회비가 나오면 앱이 닫혀 있어도 알려 드려요.</span><div class="yn"><button data-a="pushlater">나중에 하기</button><button data-a="pushon" class="go">알림 켜기</button></div></div>':''}${(q=>q&&q===qPrev(qOf(day()))&&(new Date(day())-new Date(`${day().slice(0,4)}-${String(qOf(day()).slice(5)*3-2).padStart(2,'0')}-01`))<14*864e5?seaCard(q):'')(quarters().find(x=>x<qOf(day())))}
   ${D.info[S.me]?.phone&&D.info[S.me]?.birth?'':'<button class="card line" data-a="info"><span><b>내 정보를 적어 주세요</b><span class="soft">핸드폰 번호와 생년월일이에요</span></span><span class="go2">적기</span></button>'}
   ${next().filter(owes).map(e=>payCard(e,e.id,1)).join('')}${tierCard(S.me)}
   ${op()&&wait?`<button class="card line" ${wb?'data-a="tab" data-v="bill"':`data-a="payopen" data-v="${esc(we[0]?.id)}"`}><span><b>입금 확인할 사람 ${wait}명</b><span class="soft">보냈다고 한 사람을 확인해 주세요</span></span><span class="go2">확인하기</span></button>`:''}
@@ -365,14 +386,27 @@ function vBill(){
 }
 const line=(x,sub,v)=>`<div class="li ${x.r===1?'first':''}"><span class="n r">${x.r}등</span><span><b>${esc(x.n)}</b><span class="soft">${sub}</span></span><span class="n">${v}</span></div>`;
 const upLine=x=>line(x,`${x.was} → ${x.avg}`,'+'+x.up);
+const seaCard=q=>{const r=recap(q);return`<button class="card line sea" data-a="season" data-v="${q}"><span><b class="ct">${qName(q)} 결산</b><span class="soft">${r.done?(r.mvp.length?`MVP ${esc(r.mvp.map(x=>x.n).join(', '))}`:'결산이 나왔어요'):'지금까지의 중간 결과예요'}</span></span><span class="go2">보기</span></button>`};
+function vSeason(){
+  const Q=quarters(),q=Q.includes(S.sea)?S.sea:Q[0];if(!q)return`<div class="card"><b class="ct">아직 결산할 기록이 없어요</b><span class="soft">정기전 점수가 쌓이면 석 달마다 저절로 나와요.</span></div><button data-a="season" data-v="" class="wide">랭킹으로</button>`;
+  const r=recap(q),me=r.A.find(x=>x.id===S.me),pos=me&&rank(r.A.map(x=>({...x})),'avg').find(x=>x.id===S.me).r,who=L=>L.slice(0,3).map(x=>esc(x.n)).join(', ')+(L.length>3?` 외 ${L.length-3}명`:'');
+  return`<div class="man who"><b class="ct">시즌 결산</b><button data-a="season" data-v="">랭킹으로</button></div>${Q.length>1?`<div class="seg">${Q.slice(0,4).map(x=>btn('season',x,`${x.slice(2,4)}년 ${x.slice(5)}분기`,x===q)).join('')}</div>`:''}
+  <p class="soft" style="margin:0 2px 10px">${qMon(q)} 정기전 ${r.n}번의 기록이에요.${r.done?'':' 분기가 끝나면 확정돼요.'}</p>
+  ${r.mvp.length?`<div class="champ">${CROWN}<span class="soft">${r.done?'':'지금 '}${q.slice(5)}분기 MVP</span><b>${who(r.mvp)}</b><span class="gold">에버 ${one(r.mvp[0].avg)}</span></div>`:''}
+  <div class="list">${AWARDS.map(([k,t,f,v])=>{const L=r[k],x=L[0];return`<div class="man">${x&&avg(x.id)?badge(tier(avg(x.id))):face(x?x.n:'?')}<span><b>${x?who(L):'아직 없어요'}</b><span class="soft">${t}${x?`, ${f(x)}`:k==='up'?', 지난 분기 기록이 있어야 나와요':''}</span></span>${x?`<span class="n">${v(x)}</span>`:''}</div>`}).join('')}</div>
+  ${me?`<h2>나의 ${q.slice(5)}분기</h2><div class="tri"><div><span>에버</span><b>${one(me.avg)}</b></div><div><span>에버 순위</span><b>${pos}위</b></div><div><span>하이게임</span><b>${me.hi}</b></div></div>`:''}
+  <button data-a="scopy" data-v="${q}" class="go wide" style="margin-top:14px">카톡에 보낼 글 복사</button><p class="soft" style="margin:10px 2px 0">MVP는 이 분기 게임을 절반 이상 친 사람 가운데 에버가 가장 높은 사람이에요.</p><textarea id="out" rows="8" readonly hidden></textarea>`}
+const seaText=q=>{const r=recap(q),N=L=>L.map(x=>x.n).join(', ');return[`[Team CODE] ${qName(q)} ${r.done?'결산':'중간 결산'}`,`정기전 ${r.n}번`,'',...(r.mvp.length?[`MVP ${N(r.mvp)} (에버 ${one(r.mvp[0].avg)})`]:[]),...AWARDS.filter(a=>r[a[0]].length).map(([k,t,,v])=>`${t} ${N(r[k])} (${v(r[k][0])})`)].join('\n')};
 function vRank(){
   const k=S.sort,sg=btn('rv','me','내 기록',S.rv!=='rank')+btn('rv','rank','랭킹',S.rv==='rank');
   if(S.pid&&M[S.pid]&&S.rv==='rank')return{T:sg,Q:'',B:vMe(S.pid)};
   if(S.rv!=='rank')return{T:sg,Q:'',B:vMe(S.me)};
+  if(S.sea)return{T:sg,Q:'',B:vSeason()};
   const ys=[...new Set(evs().filter(e=>e.date<=day()).map(e=>e.date.slice(0,4)))].sort().reverse(),ms=months(),yr=S.year==='all'?'':S.year,L=(a,f,g,m)=>a.length?`<div class="list">${a.map(x=>person(x,f(x),g(x))).join('')}</div>`:`<div class="card"><b class="ct">${m}</b><span class="soft">정기전 점수가 쌓이면 저절로 나와요.</span></div>`;let b;
   if(k==='up'){const m=ms.includes(S.month)?S.month:ms[0];b=m?`<label>어느 달<select id="mon">${ms.map(x=>`<option value="${esc(x)}" ${x===m?'selected':''}>${esc(mname(x))}</option>`).join('')}</select></label><p class="soft" style="margin:8px 2px 12px">바로 전달보다 에버가 오른 사람이에요. 두 달 모두 친 사람만 비교해요.</p>${L(rise(m),x=>`${one(x.was)}에서 ${one(x.avg)}`,x=>'+'+one(x.up),'이달에는 오른 사람이 없어요')}`:L([],0,0,'아직 기록이 없어요')}
   else{b=`<div class="seg">${btn('year','all','전체',S.year==='all')}${ys.map(y=>btn('year',y,esc(y)+'년',S.year===y)).join('')}</div>`+(k==='ev'?L(attend(yr),x=>`정기전 ${x.reg}회, 벙 ${x.bung}회`,x=>x.ev+'회','지난 일정이 없어요'):L(rank(season(),k).filter(x=>k!=='ac'||x.ac),x=>k==='avg'?`${tname(x.avg)} ${x.c}게임`:`${x.c}게임, 에버 ${one(x.avg)}`,x=>k==='avg'?one(x.avg):x[k]+(k==='ac'?'회':''),'아직 기록이 없어요'))}
-  return{T:sg,Q:'',B:`<div class="seg five">${[['avg','에버'],['up','상승'],['ev','참석'],['hi','하이'],['ac','올커버']].map(([v,t])=>btn('sort',v,t,k===v)).join('')}</div>${b}`};
+  const q0=quarters()[0];
+  return{T:sg,Q:'',B:`${q0?seaCard(q0):''}<div class="seg five">${[['avg','에버'],['up','상승'],['ev','참석'],['hi','하이'],['ac','올커버']].map(([v,t])=>btn('sort',v,t,k===v)).join('')}</div>${b}`};
 }
 /* 사용 설명. 처음 들어오면 열리고, 메뉴에서 다시 볼 수 있다 */
 const gkey=()=>'tc-guide-'+S.me,seen=()=>{try{return localStorage.getItem(gkey())}catch(e){return 1}},see=()=>{try{localStorage.setItem(gkey(),'1')}catch(e){}};
@@ -392,7 +426,7 @@ function vClub(){
   return`${tierCard(S.me)}${c?'<p class="soft" style="margin:0 2px">정기전 점수가 들어올 때마다 에버가 저절로 바뀌어요.</p>':`<div class="card"><label>내 에버<input id="myavg" ${NUM} value="${esc(M[S.me].a)}"></label><button data-a="myavg" class="go wide">내 에버 저장</button><span class="soft" style="margin-top:8px">처음 한 번만 적으면 돼요. 정기전 점수가 들어오면 그때부터 저절로 바뀌어요.</span></div>`}
   ${op()&&W_.length?`<h2>가입을 기다리는 사람 ${W_.length}명</h2>${W_.map(([id,m])=>`<div class="card"><div class="man">${face(m.n)}<b class="ct">${esc(m.n)}</b></div><div class="yn"><button data-a="deny" data-v="${esc(id)}">거절</button><button class="go" data-a="approve" data-v="${esc(id)}">가입 승인</button></div></div>`).join('')}`:''}
   <h2 class="hd"><span>회원 ${Object.keys(M).length}명</span>${op()?'<button class="lk" data-a="madd">회원 추가</button>':''}</h2>${op()?'<button class="go wide" data-a="list" style="margin:0 0 12px">회원 명단 보기</button>':''}<div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="${op()?'medit':'who'}" data-v="${esc(m.id)}">${v?badge(tier(v)):face(m.n)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>
-  <button data-a="info" class="wide" style="margin-top:24px">내 정보</button>${op()?'<button data-a="thc" class="wide" style="margin-top:8px">티어 핸디 표</button>':''}<button data-a="guide" class="wide" style="margin-top:8px">사용 설명 다시 보기</button>
+  ${P.sup?`<div class="card man" style="margin-top:24px"><span><b class="ct">폰 알림</b><span class="soft">${P.on?'새 일정, 팀, 회비를 알려 드려요':'지금은 꺼져 있어요'}</span></span><button data-a="${P.on?'pushoff':'pushon'}" class="${P.on?'':'go2'}">${P.on?'끄기':'켜기'}</button></div>`:''}<button data-a="info" class="wide" style="margin-top:${P.sup?8:24}px">내 정보</button>${op()?'<button data-a="thc" class="wide" style="margin-top:8px">티어 핸디 표</button>':''}<button data-a="guide" class="wide" style="margin-top:8px">사용 설명 다시 보기</button>
   ${LIVE?'<button data-a="logout" class="wide" style="margin-top:8px">로그아웃</button>':''}`;
 }
 const sig=()=>S.eid&&E[S.eid]?JSON.stringify([S.eid,{...E[S.eid],players:0},pl(E[S.eid]).map(p=>[p.id,p.n,p.h,p.team,p.t])]):'';
@@ -456,14 +490,14 @@ function shared(r,to){if(!r||!to||still())return;const R=to.getBoundingClientRec
   const c=to.cloneNode(true);c.classList.add('fly');c.setAttribute('aria-hidden','true');c.style.cssText=`left:${R.left}px;top:${R.top}px;width:${R.width}px;height:${R.height}px`;document.body.append(c);to.style.visibility='hidden';
   c.animate([{transform:`translate(${r.left-R.left}px,${r.top-R.top}px) scale(${r.width/R.width},${r.height/R.height})`},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,.9,.25,1)'}).onfinish=()=>{c.remove();to.style.visibility=''}}
 /* Staggering: 일정, 랭킹, 회원 목록의 줄만 차례로 나온다 */
-const rows=()=>S.f?[]:S.tab==='game'&&!S.eid?[...V.querySelectorAll('[data-a=open]')]:S.tab==='club'||S.tab==='rank'&&S.rv==='rank'&&!S.pid?[...V.querySelectorAll('.list>*')]:[];
+const rows=()=>S.f?[]:S.tab==='game'&&!S.eid?[...V.querySelectorAll('[data-a=open]')]:S.tab==='club'||S.tab==='rank'&&S.rv==='rank'&&!S.pid&&!S.sea?[...V.querySelectorAll('.list>*')]:[];
 /* 세그먼트 컨트롤: 고른 표시가 옛 자리에서 새 자리로 미끄러진다 */
 let thumbs={};
 function segs(){const now={};document.querySelectorAll('#tabs:not([hidden]),#v .seg:not(.mk):not(.tg)').forEach(s=>{const f=s.querySelector('button'),b=s.querySelector('button.on');if(!b)return;const k=s.id+f.dataset.a+(f.dataset.k||'')+(s.id?f.dataset.v:''),r=now[k]={x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth},o=thumbs[k];if(o)s.dataset.keep=1;if(!o||still()||o.x===r.x&&o.y===r.y)return;
   const i=document.createElement('i');i.className='th';i.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${b.offsetHeight}px`;s.append(i);b.classList.add('sl');mv(b,[{color:'#a9acb5'},{color:'#16171b'}],240);i.animate([{transform:`translate(${o.x-r.x}px,${o.y-r.y}px)`,width:o.w+'px'},{transform:'none',width:r.w+'px'}],{duration:300,easing:'cubic-bezier(.3,1.2,.4,1)'}).onfinish=()=>{i.remove();b.classList.remove('sl')}});thumbs=now}
 let leap=false;
 function motion(){
-  const now={tab:S.tab,eid:S.tab==='game'?S.eid:'',view:S.view,g:S.g||0,f:S.f?.k||'',pid:S.pid||'',rv:S.rv||''},was=spot;spot=now;
+  const now={tab:S.tab,eid:S.tab==='game'?S.eid:'',view:S.view,g:S.g||0,f:S.f?.k||'',pid:S.pid||'',rv:S.rv||'',sea:S.sea||''},was=spot;spot=now;
   const moved=was&&Object.keys(now).find(k=>now[k]!==was[k]);
   segs();ever();if(!was&&reveal.on)[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0},{opacity:1}],300));
   if(moved){const ix=(k,v)=>ORD[k]?ORD[k].indexOf(v):0,d=moved==='tab'||moved==='view'?Math.sign(ix(moved,now[moved])-ix(moved,was[moved]))||1:moved==='g'?Math.sign(now.g-was.g):now[moved]?1:-1;
@@ -522,9 +556,12 @@ const upd=(p,id=S.eid)=>write(async()=>{await flush(id);await store.update('even
 const deck=f=>{const e=E[S.eid],k=structuredClone(e.card);f(k);return upd({card:k})};
 const A={
   guide(){guide()},
-  none(){},tab(v){S.tab=v;S.pid='';if(v==='rank')S.rv='me';S.f=null;S.eid='';if(location.hash.slice(1)!==v)location.hash=v;go()},
+  none(){},tab(v){S.tab=v;S.pid='';S.sea='';if(v==='rank')S.rv='me';S.f=null;S.eid='';if(location.hash.slice(1)!==v)location.hash=v;go()},
   open(v){S.tab='game';S.eid=v;S.view='join';S.g=0;go()},back(){S.eid='';go()},cancel(){S.f=S.f?.back||null;go()},
-  rv(v){S.rv=v;S.pid='';go()},who(v,b){const was=S.pid,r=(v?b?.querySelector('.tb'):V.querySelector('.tc .tb.lg'))?.getBoundingClientRect();S.pid=v;S.tab='rank';S.rv='rank';fly=!!r;go();fly=false;shared(r,V.querySelector(v?'.tc .tb.lg':`.list [data-a=who][data-v="${CSS.escape(was)}"] .tb`))},ups(){S.tab='rank';S.rv='rank';S.sort='up';S.pid='';go()},nedit(){S.f={k:'note',notice:acct().notice||''};go()},async nsave(){if(await write(()=>store.set('club','main',{...acct(),notice:S.f.notice.trim()}))){S.f=null;go()}},view(v){S.view=v;render()},year(v){S.year=v;render()},sort(v){S.sort=v;render()},
+  season(v){S.sea=v;S.pid='';S.rv='rank';S.tab='rank';go()},scopy(v,b){return clip(seaText(v),b,1)},
+  async pushon(v,b){b.disabled=true;const r=await P.turn(true);b.disabled=false;render();toast(r==='ok'?'알림을 켰어요. 곧 확인 알림이 와요.':r==='no'?'알림이 막혀 있어요. 폰 설정의 앱 알림에서 Team CODE를 켜 주세요.':'알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.',0,r==='ok')},
+  async pushoff(){await P.turn(false);render();toast('이 폰의 알림을 껐어요.',0,1)},pushlater(){try{localStorage.setItem('tc-push','later')}catch(e){}render()},
+  rv(v){S.rv=v;S.pid='';S.sea='';go()},who(v,b){const was=S.pid,r=(v?b?.querySelector('.tb'):V.querySelector('.tc .tb.lg'))?.getBoundingClientRect();S.pid=v;S.tab='rank';S.rv='rank';fly=!!r;go();fly=false;shared(r,V.querySelector(v?'.tc .tb.lg':`.list [data-a=who][data-v="${CSS.escape(was)}"] .tb`))},ups(){S.tab='rank';S.sea='';S.rv='rank';S.sort='up';S.pid='';go()},nedit(){S.f={k:'note',notice:acct().notice||''};go()},async nsave(){if(await write(()=>store.set('club','main',{...acct(),notice:S.f.notice.trim()}))){S.f=null;go()}},view(v){S.view=v;render()},year(v){S.year=v;render()},sort(v){S.sort=v;render()},
   set(v,b){const k=b.dataset.k,f=S.f;f[k]=/^\d+$/.test(v)?+v:v;if(k==='m'){if(v==='br'){if(!(+f.g>=0))f.g=0;if(f.d!=='auto')f.d='auto'}else{f.g='all';f.d=v==='fee'?'auto':'w1'}if(E[S.eid].kind==='벙')f.amt=''}render()},tog(v){S.f[v]=!S.f[v];render()},
   sway(v){S.f.g=v==='one'?0:v;render()},
   tho(v){const e=E[S.eid],L=lineup(e,S.eid);S.f={k:'tho',g:L.rot?+v:0};for(let g=0;g<(L.rot?L.G:1);g++)for(let t=0;t<L.T;t++)S.f[`t${g}_${t}`]=thOf(e,g,t);go()},
@@ -622,7 +659,7 @@ const A={
   async gleave(v,b){if(twice(b,'gleave','한 번 더 누르면 취소돼요')&&await write(()=>store.leave())){try{localStorage.removeItem('tc-guest')}catch(e){}location.hash='';location.reload()}},
   async msave(){const f=S.f,n=f.n.trim();if(!n)return no('이름을 적어 주세요.','n');if(mlist().some(m=>m.n===n&&m.id!==f.id))return no('같은 이름의 회원이 있어요. 구분되게 적어 주세요.','n');if(!f.op&&!mlist().some(m=>m.op&&m.id!==f.id))return toast('운영진은 한 명 이상 있어야 해요.');if(f.id&&infoBad(f))return;if(await write(async()=>{await store.set('members',f.id||uid(),{n,a:num(f.a),w:!!f.w,h:num(f.h),op:!!f.op,...(M[f.id]?.tint?{tint:M[f.id].tint}:{})});const o=infoOf(f.id);if(f.id&&(o.phone!==f.phone||o.birth!==f.birth))await store.set('info',f.id,{phone:f.phone,birth:iso(f.birth)})})){S.f=f.back||null;go()}},
   async approve(v){const n=D.wait[v].n;if(await write(()=>store.approve(v))){render();toast(n+'님이 이제 앱을 쓸 수 있어요.',0,1)}},async deny(v,b){if(twice(b,'deny'+v,'한 번 더 누르면 거절돼요')&&await write(()=>store.del('members',v)))render()},
-  async mreset(v,b){if(!twice(b,'mreset','한 번 더 누르면 초기화돼요'))return;if(await write(()=>LIVE.app.reset(v))){S.f=null;go();toast('같은 이름과 새 비밀번호로 다시 가입하면 기록이 그대로 이어져요.')}},async logout(v,b){if(!twice(b,'out','한 번 더 누르면 로그아웃돼요'))return;await LIVE.app.logout();location.reload()},
+  async mreset(v,b){if(!twice(b,'mreset','한 번 더 누르면 초기화돼요'))return;if(await write(()=>LIVE.app.reset(v))){S.f=null;go();toast('같은 이름과 새 비밀번호로 다시 가입하면 기록이 그대로 이어져요.')}},async logout(v,b){if(!twice(b,'out','한 번 더 누르면 로그아웃돼요'))return;if(P.on)await P.turn(false);await LIVE.app.logout();location.reload()},
   async mdel(v,b){const f=S.f;if(M[f.id].op&&!mlist().some(m=>m.op&&m.id!==f.id))return toast('운영진은 한 명 이상 있어야 해요.');if(f.id===S.me)return toast('지금 보고 있는 사람은 지울 수 없어요.');if(twice(b,'mdel','한 번 더 누르면 지워져요')&&await write(()=>store.del('members',f.id))){S.f=null;go()}}
 };
 let lock=false;
@@ -644,7 +681,10 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{const d=e.target.dataset;if(e.key!=='Enter'||e.isComposing)return;
   if(d.p){const L=[...V.querySelectorAll(`[data-g="${d.g}"]`)],n=L[L.indexOf(e.target)+1]||V.querySelector(`[data-g="${+d.g+1}"]`);n?n.focus():e.target.blur()}else if(d.f==='gn'||d.f==='ga')A.gadd()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!S.f&&!hold&&!V.contains(document.activeElement))render()}));
-addEventListener('hashchange',()=>{if(/^#guest=[0-9a-f]{32}$/.test(location.hash)&&location.hash.slice(7)!==INV&&!(op()||D.info[S.me]))return location.reload();const h=location.hash.slice(1);if(['home','game','bill','rank','club'].includes(h)&&h!==S.tab)A.tab(h)});
+/* 알림을 누르면 그 일정이나 화면을 연다. 적는 중이면 그대로 둔다 */
+const jump=h=>{if(!store||S.f)return false;const m=h.match(/^ev=([a-z0-9]{4,40})$/);if(m)E[m[1]]?A.open(m[1]):A.tab('game');else if(h==='season'&&!gst())A.season(quarters().find(q=>q<qOf(day()))||quarters()[0]||'x');else if(['home','game','bill','club'].includes(h))A.tab(h);else return false;return true};
+navigator.serviceWorker?.addEventListener?.('message',async e=>{if(typeof e.data?.go!=='string'||!store)return;await store.refresh?.().catch(()=>{});jump(e.data.go)});
+addEventListener('hashchange',()=>{if(/^#(ev=|season)/.test(location.hash))return void jump(location.hash.slice(1));if(/^#guest=[0-9a-f]{32}$/.test(location.hash)&&location.hash.slice(7)!==INV&&!(op()||D.info[S.me]))return location.reload();const h=location.hash.slice(1);if(['home','game','bill','rank','club'].includes(h)&&h!==S.tab)A.tab(h)});
 
 /* 당겨서 새로고침: 맨 위에서 아래로 당기면 최신 기록과 새 버전을 함께 받는다. 적는 화면에서는 쓰지 않는다 */
 {const o=document.createElement('div'),MAX=96,ON=64;o.id='ptr';o.hidden=true;o.setAttribute('aria-hidden','true');o.innerHTML='<i></i>';document.body.append(o);
@@ -697,11 +737,11 @@ function seed(){
   club:{main:{bank:'예시은행',no:'000-0000-000000',who:'김하늘(총무)',notice:'다음 정기전은 4게임이에요. 끝나고 뒤풀이도 있으니 참석 여부를 꼭 눌러 주세요.'}}};
 }
 function boot(d,st){
-  if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','bill','rank','club'].includes(h))S.tab=h}
+  if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','bill','rank','club'].includes(h))S.tab=h;const m=h.match(/^ev=([a-z0-9]{4,40})$/);if(m){S.tab='game';S.eid=m[1];S.view='join'}else if(h==='season'){S.tab='rank';S.rv='rank';S.sea='x'}}
   if(AT?.s)Object.assign(S,AT.s,gst()?{eid:S.eid}:{});
   store=st||localStore(seed());let on=0;
   for(const c in D)store.on(c,x=>{if(c==='events'){for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
-  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}reveal();if(!d?.S&&!gst()&&!seen())opened.then(guide);
+  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}reveal();P.init();if(!d?.S&&!gst()&&!seen())opened.then(guide);
 }
 window.claude?.hot?.snapshot?.(()=>({S,pend:Object.keys({...busy,...pend}).reduce((o,i)=>(o[i]=merge(busy[i]||{},pend[i]||{}),o),{})}));
 if(LIVE)gate();else window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();

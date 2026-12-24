@@ -59,6 +59,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     async del(c,id){if(c==='events')await rpc('event_del',{e:id});else await go(sb.from(c).delete().eq('id',id).select('id'),1);return done(c)},
     approve:async id=>{await go(sb.from('members').update({status:'ok'}).eq('id',id).select('id'),1);return done('members')},
     link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
+    push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
     refresh:all};
   // 게스트: 로그인 없이 초대받은 일정 하나만 읽는다. 실시간 대신 잠깐씩 다시 읽는다
   async function guest(k,onGone){let last='',v;const G={members:{},info:{},wait:{},events:{},bills:{},club:{}},cb={};

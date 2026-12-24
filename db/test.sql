@@ -90,3 +90,33 @@ select t.c('try '||i,'svc',$q$select svc_try('z',3)$q$,'n='||case when i<=3 then
 select t.c('login delete keeps member','svc','select count(*) from members','n=4');
 delete from auth.users where id='00000000-0000-0000-0000-000000000002';
 select t.c('uid cleared','01',$q$select count(*) from members where uid is null$q$,'n=1');
+-- 폰 알림: 누구에게 무엇이 가는지. 보내는 곳은 시험용으로 바꿔 둔다
+create schema if not exists net; create table net.q(b jsonb); create function net.http_post(url text, body jsonb) returns bigint language sql as $$ insert into net.q values(body) returning 1::bigint $$;
+insert into private.settings values('push_url','http://x') on conflict do nothing;
+insert into auth.users values('00000000-0000-0000-0000-000000000002'); update public.members set uid='00000000-0000-0000-0000-000000000002',status='ok' where id=:'m2';
+create function t.ep(x text) returns text language sql as $$ select 'https://fcm.googleapis.com/fcm/send/'||x $$;
+create function t.last() returns text language sql security definer as $$ select title||'|'||cardinality(ids) from private.push_out order by at desc, ctid desc limit 1 $$;
+select t.c('push bad host','02',format($q$select push_save('https://evil.example/x','%s','%s')$q$,repeat('a',87),repeat('b',22)),'push_subs_endpoint_check'),
+ t.c('push lookalike host','02',format($q$select push_save('https://fcm.googleapis.com.evil.example/x','%s','%s')$q$,repeat('a',87),repeat('b',22)),'push_subs_endpoint_check'),
+ t.c('push not member','05',format($q$select push_save('%s','%s','%s')$q$,t.ep('9'),repeat('a',87),repeat('b',22)),'not_member'),t.c('push anon','anon','select push_key()','permission denied');
+select t.c('push on '||x,x,format($q$select push_save('%s','%s','%s')$q$,t.ep(x),repeat('a',87),repeat('b',22)),'ok') from unnest(array['01','02','03']) x;
+select t.c('push hello','svc','select t.last()','n=알림을 켰어요|1');
+select t.c('push subs hidden','02','select count(*) from private.push_subs','permission denied'),t.c('push direct','02',$q$select private.push('{}','a','b','c')$q$,'permission denied'),t.c('push take member','02',$q$select svc_push_take(gen_random_uuid())$q$,'permission denied');
+do $$ begin perform pg_sleep(.01); end $$;
+select t.c('push ev new','01',$q$select event_save('evtp','{"kind":"정기전","title":"시험","date":"2099-01-01","time":"19:00","place":"볼링장"}')$q$,'ok');select t.c('push ev new who','svc','select t.last()','n=새 정기전이 올라왔어요|3');
+select t.c('push rsvp','02',$q$select rsvp('evtp','yes')$q$,'ok');select t.c('push no spam on rsvp','svc',$q$select count(*) from private.push_out where title='새 정기전이 올라왔어요'$q$,'permission denied');
+select t.c('push ev move','01',$q$select event_save('evtp','{"time":"20:00"}')$q$,'ok');select t.c('push ev move who','svc','select t.last()','n=정기전 일정이 바뀌었어요|1');
+select t.c('push ev team','01',format($q$select event_save('evtp','{"games":3,"teams":2,"players":{"%s":{"n":"가"},"%s":{"n":"나"},"qx":{"n":"손님","guest":true}}}')$q$,:'m2',:'m3'),'ok');select t.c('push ev team who','svc','select t.last()','n=팀이 나왔어요|2');
+select t.c('push score','01',format($q$select event_save('evtp','{"players":{"%s":{"s":{"g0":"200"}}}}')$q$,:'m2'),'ok');select t.c('push score silent','svc','select t.last()','n=팀이 나왔어요|2');
+select t.c('push past ev','01',$q$select event_save('evto','{"kind":"벙","date":"2020-01-01"}')$q$,'ok');select t.c('push past silent','svc','select t.last()','n=팀이 나왔어요|2');
+insert into public.bills(id,t,amt,due) values('20000000-0000-0000-0000-000000000009','이달 회비',20000,(now() at time zone 'Asia/Seoul')::date+1);
+insert into public.bill_people values('20000000-0000-0000-0000-000000000009',:'m2'),('20000000-0000-0000-0000-000000000009',:'m3');select t.c('push bill','svc','select t.last()','n=낼 돈이 생겼어요|2');
+update public.events set data=data||jsonb_build_object('date',to_char((now() at time zone 'Asia/Seoul')::date+1,'YYYY-MM-DD'),'fee',20000) where id='evtp';
+select set_config('request.jwt.claim.sub','',false);truncate private.push_out; select private.push_daily();
+select t.c('push daily',null,null,'x') where false;
+do $$ begin if (select string_agg(title||cardinality(ids),',' order by title) from private.push_out)='내일 정기전이 있어요2,내일까지 내 주세요2' and (select bool_or(body like '참가비를 아직%') from private.push_out) then raise notice 'PASS push daily'; else raise notice 'FAIL push daily %',(select string_agg(title||cardinality(ids)||body,',') from private.push_out); end if; end $$;
+do $$ declare j uuid:=(select id from private.push_out limit 1); a jsonb; b jsonb; begin a:=public.svc_push_take(j); b:=public.svc_push_take(j); if jsonb_array_length(a->'subs')=2 and b is null then raise notice 'PASS push once'; else raise notice 'FAIL push once % %',a,b; end if;
+ perform public.svc_push_done(j,1,1,array[t.ep('03')]); if (select count(*) from private.push_subs)=2 then raise notice 'PASS push gone'; else raise notice 'FAIL push gone'; end if; end $$;
+select t.c('push del','01',$q$select event_del('evtp')$q$,'ok');select t.c('push del who','svc','select t.last()','n=정기전이 취소됐어요|1');
+select t.c('push off','02',format($q$select push_off('%s')$q$,t.ep('02')),'ok');
+do $$ begin drop function net.http_post(text,jsonb); insert into public.events values('evtz','{"kind":"벙","date":"2099-01-01"}'); raise notice 'PASS push error keeps save'; exception when others then raise notice 'FAIL push error keeps save %',sqlerrm; end $$;

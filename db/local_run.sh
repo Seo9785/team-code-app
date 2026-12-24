@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."; P=$(mktemp -d /tmp/clubpg.XXXX); chown postgres $P; B=/
 trap 'kill $R 2>/dev/null; su postgres -c "$B/pg_ctl -D $P/d -m fast stop" >/dev/null; rm -rf "$P"' EXIT
 su postgres -c "$B/initdb -D $P/d -A trust >/dev/null && $B/pg_ctl -D $P/d -o '-p 5499 -k $P' -l $P/log -w start" >/dev/null
 S="psql -h $P -p 5499 -U postgres -v ON_ERROR_STOP=1 -q"
-$S -f db/local_stub.sql 2>/dev/null; $S -f db/001_schema.sql; $S -f db/002_side_pins.sql; $S -f db/003_side_entry.sql; $S -f db/004_meal.sql; $S -f db/005_tier_handicap.sql; $S -f db/006_info_guest.sql
+$S -f db/local_stub.sql 2>/dev/null; $S -f db/001_schema.sql; $S -f db/002_side_pins.sql; $S -f db/003_side_entry.sql; $S -f db/004_meal.sql; $S -f db/005_tier_handicap.sql; $S -f db/006_info_guest.sql ; $S -f db/007_push.sql
 $S <<'Q'
 create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(coalesce(nullif(current_setting('request.jwt.claims',true),'')::json->>'sub',current_setting('request.jwt.claim.sub',true)),'')::uuid $$;
 insert into auth.users select ('00000000-0000-0000-0000-00000000000'||x)::uuid from generate_series(1,5) x;
