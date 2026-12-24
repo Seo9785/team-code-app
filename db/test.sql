@@ -148,3 +148,21 @@ select t.c('left none','01','select count(*) from photo_left()','n=0'),t.c('left
 select t.c('face op clear','01',format($q$select face_set(null,'%s')$q$,:'m2'),'ok'),t.c('left face','01','select count(*) from photo_left()','n=1');
 delete from public.events where id='evph';
 select t.c('ph gone with event','01','select count(*) from photos','n=0'),t.c('left all','01','select count(*) from photo_left()','n=2'),t.c('op file del','01',$q$with d as (delete from storage.objects returning 1) select count(*) from d$q$,'n=2');
+-- 응원과 한마디
+insert into public.events values('evsy','{"kind":"정기전","date":"2026-01-01"}'),('evsz','{"kind":"정기전","date":"2026-01-01"}');
+insert into public.photos(id,event_id,w,h) values('30000000-0000-0000-0000-000000000009','evsy',1,1);
+select t.c('say like','02',format($q$insert into says(event_id,by) values('evsy','%s')$q$,:'m2'),'ok'),
+ t.c('say like twice','02',format($q$insert into says(event_id,by) values('evsy','%s')$q$,:'m2'),'says_once'),
+ t.c('say like photo','02',format($q$insert into says(event_id,photo_id,by) values('evsy','30000000-0000-0000-0000-000000000009','%s')$q$,:'m2'),'ok'),
+ t.c('say photo other event','02',format($q$insert into says(event_id,photo_id,by) values('evsz','30000000-0000-0000-0000-000000000009','%s')$q$,:'m2'),'foreign key'),
+ t.c('say text','02',format($q$insert into says(event_id,by,body) values('evsy','%s','좋아요')$q$,:'m2'),'ok'),
+ t.c('say blank','02',format($q$insert into says(event_id,by,body) values('evsy','%s','')$q$,:'m2'),'check constraint'),
+ t.c('say long','02',format($q$insert into says(event_id,by,body) values('evsy','%s',repeat('가',61))$q$,:'m2'),'check constraint'),
+ t.c('say as other','03',format($q$insert into says(event_id,by,body) values('evsy','%s','x')$q$,:'m2'),'row-level security'),
+ t.c('say see','03','select count(*) from says','n=3'),t.c('say hidden','05','select count(*) from says','n=0'),t.c('say anon','anon','select count(*) from says','permission denied'),
+ t.c('say no edit','02',$q$update says set body='x'$q$,'permission denied');
+select t.c('say del other','03',$q$with d as (delete from says returning 1) select count(*) from d$q$,'n=0'),t.c('say del op','01',$q$with d as (delete from says returning 1) select count(*) from d$q$,'n=1'),t.c('say unlike','02',$q$with d as (delete from says where photo_id is null returning 1) select count(*) from d$q$,'n=1');
+insert into public.says(event_id,by,body) select 'evsz',:'m2','x' from generate_series(1,100);
+select t.c('say full','02',format($q$insert into says(event_id,by,body) values('evsz','%s','x')$q$,:'m2'),'say_full');
+delete from public.photos where id='30000000-0000-0000-0000-000000000009';delete from public.events where id='evsz';
+select t.c('say gone','02','select count(*) from says','n=0');delete from public.events where id='evsy';
