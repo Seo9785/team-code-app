@@ -37,6 +37,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
       if(sides)for(const s in sides)await side(id,s,sides[s]);
       if(paid)for(const k in paid){const[a,b]=k.split('_');await rpc('paid_set',{e:id,a,b,amt:paid[k]})}
       if(card?.deck)await ev.deck(id,card);
+      const x=D.events[id];if(o.players&&!D.members[me.id]?.op&&x?.kind==='정기전'){await rpc('score_set',{e:id,s:Object.fromEntries(Object.entries(o.players).map(([i,p])=>[i,p.s||{}]))});delete o.players}
       if(Object.keys(o).length)await rpc('event_save',{e:id,p:o})},
     async set(id,v){if(!D.events[id]){const{by,at,rsvp,...p}=v;return rpc('event_save',{e:id,p})}
       const{games,teams,hw,players,plan}=v;await rpc('event_save',{e:id,p:{games,teams,hw,players,...(plan?{plan}:{})},rep:['players',...(v.card?[]:['card'])]})}};
@@ -76,7 +77,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     approve:async id=>{await go(sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'),1);return done('members')},
     // 명단에 있던 사람이면 이번 신청(로그인)만 지우고 기록은 남긴다
     deny:async id=>{if(D.wait[id]?.prior){await call({do:'reset',id});await go(sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'),1)}else await go(sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
-    ping:e=>rpc('event_ping',{e}),nudge:e=>rpc('event_nudge',{e}),link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
+    ping:e=>rpc('event_ping',{e}),ever:async(e,v)=>{await rpc('event_ever',{e,v});return done('events')},nudge:e=>rpc('event_nudge',{e}),link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
     push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
     photo,say,ideas:{list:()=>go(sb.from('ideas').select('id,by,t:body,done,at').order('at',{ascending:false}).limit(200)),add:t=>go(sb.from('ideas').insert({by:me.id,body:t})),
       done:(id,v)=>go(sb.from('ideas').update({done:v}).eq('id',id).select('id'),1),del:id=>go(sb.from('ideas').delete().eq('id',id).select('id'),1)},refresh:all};

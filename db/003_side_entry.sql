@@ -1,4 +1,4 @@
--- 참가비 사이드(fee)와 브리킥(br): 회원이 참여를 누르고, 참가비를 현금으로 받은 운영진(벙이면 만든 사람)이 참여 완료를 눌러야 참가자가 된다
+-- 참가비 사이드(fee)와 브리킷(br): 회원이 참여를 누르고, 참가비를 현금으로 받은 운영진(벙이면 만든 사람)이 참여 완료를 눌러야 참가자가 된다
 create or replace function private.side_add(e text, s text, p jsonb) returns void language plpgsql security definer set search_path='' as $$
 declare m uuid:=private.guard(); d jsonb; n int; way text:=coalesce(p->>'d',''); t text:=p->>'t'; a jsonb; begin
   select data into d from public.events where id=e for update;

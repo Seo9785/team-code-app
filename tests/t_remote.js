@@ -43,7 +43,7 @@ const err=async f=>{try{await f();return null}catch(e){return e}};
   await B.set('events','ev02b',{kind:'벙',title:'b',place:'',date:'2099-01-02',time:'19:00',memo:'',by:m2,at:1,rsvp:{[m2]:'yes'}});await B.set('events','ev02b',{...a.D.events.ev02b,games:3,teams:0,hw:0,players:{[m2]:{n:'x',a:1,h:0,o:0,s:{}},[m3]:{n:'y',a:1,h:0,o:1,s:{}}}});
   await B.update('events','ev02b',{players:{[m3]:{s:{g0:'150'}}}});ck('host scores 벙',a.D.events.ev02b.players[m3].s.g0==='150',a.D.events.ev02b);await b.store.refresh();e=await err(()=>b.store.update('events','ev02b',{players:{[m3]:{s:{g0:'300'}}}}));ck('other member cannot score',e?.final,e?.message);
   e=await err(()=>B.update('events','ev02b',{kind:'정기전'}));ck('host cannot turn into 정기전',e?.final,e?.message);await b.store.update('events','ev02b',{sides:{pinx:{n:'s',amt:100,g:'all',hc:false,d:'pin',p:{[m2]:1,[m3]:1}}}});ck('member side in 벙',b.D.events.ev02b.sides.pinx.by===m3);await B.del('events','ev02b');
-  // 참가비 사이드와 브리킥
+  // 참가비 사이드와 브리킷
   const act=(s,id,o)=>s.update('events','ev01x',{sides:{[id]:{act:1,...o}}}),X=(r,i)=>r.D.events.ev01x.sides[i];
   e=await err(()=>sd(B,'brk0',{t:'br',d:'auto',g:0,amt:1000,p:{}}));ck('정기전 side by member refused',e?.final,e?.message);await A.refresh();await sd(A,'brk1',{t:'br',d:'auto',g:0,amt:1000,p:{[m1]:1}});ck('bracket open',X(op,'brk1').open===true&&X(op,'brk1').fee[m1]===1,X(op,'brk1'));
   await B.refresh();await b.store.refresh();await act(b.store,'brk1',{p:{[m3]:1}});ck('join waits for cash',X(b,'brk1').p[m3]===1&&!X(b,'brk1').fee[m3]);e=await err(()=>act(b.store,'brk1',{p:{[m2]:1}}));ck('join other refused',e?.final,e?.message);e=await err(()=>act(b.store,'brk1',{p:{[m3]:1},fee:{[m3]:1}}));ck('self confirm refused',e?.final,e?.message);

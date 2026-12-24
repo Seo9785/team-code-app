@@ -40,6 +40,7 @@ bell=(0,24,96,.9);pno=(1,12,84,.8);piz=(2,12,80,.5);brs=(6,0,58,.8);ch=(7,12,46,
 t=0;back("C C",0,5,0);mel("G':1 E':1 C':1 G:1 A:.5 B:.5 C':1 G:2",0,5,[(0,12,80,.9)]);t=8
 s=t;mel(JB1+JB2,s,5,[bell,pno,piz]);t=back(cJ,s,5)            # F장조
 s=t;mel(DK,s,5,[pno,(8,12,72,.8),piz]);t=back("C C G C C C G C G C G7 G C C F C",s,5)
+if 'long' in sys.argv:s=t;mel(JB1+'G:1 G:1 A:1 B:1 ',s,5,[bell,pno,piz]);t=back('C C C C7 F C D7 G G7',s,5) # 회원용: 9마디 더
 s=t;mel(JB2,s,7,[bell,pno,brs,ch]);t=back("C C C C7 F C G7 C",s,7)  # 한 음 올려 마무리
 s=t;mel("E':1 E':1 G':1 G':1 C'':3",s,7,[bell,pno,brs]);back("C",s,7);
 for n in(0,4,7,12):add(s+4,1,60+7+n,4,90);add(s+4,6,60+7+n,3,64)
