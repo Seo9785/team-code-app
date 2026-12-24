@@ -835,10 +835,13 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{const d=e.target.dataset;if(e.key!=='Enter'||e.isComposing)return;
   if(d.p){const L=[...V.querySelectorAll(`[data-g="${d.g}"]`)],n=L[L.indexOf(e.target)+1]||V.querySelector(`[data-g="${+d.g+1}"]`);n?n.focus():e.target.blur()}else if(d.f==='gn'||d.f==='ga')A.gadd()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!S.f&&!hold&&!V.contains(document.activeElement))render()}));
+/* 알림에서 참석한 뒤: 참가비 화면을 보여 주고 토스를 연다. 폰이 저절로 여는 것을 막으면 화면의 토스로 보내기를 누르면 된다 */
+function goPay(id){if(location.hash.startsWith('#pay='))history.replaceState(history.state,'',location.pathname+location.search);const e=E[id];if(!e||!owes(e)||e.pay?.[S.me]||!acct().no)return;
+  opened.then(()=>toast('참석했어요. 토스로 참가비를 보내 주세요.',null,true));if(phone)location.href=tossUrl(feeOf(e))}
 /* 알림을 누르면 그 일정이나 화면을 연다. 적는 중이면 그대로 둔다 */
-const jump=h=>{if(!store||S.f)return false;const m=h.match(/^ev=([a-z0-9]{4,40})$/);if(m)E[m[1]]?A.open(m[1]):A.tab('game');else if(h==='season'&&!gst())A.season(quarters().find(q=>q<qOf(day()))||quarters()[0]||'x');else if(['home','game','photo','bill','club'].includes(h))A.tab(h);else return false;return true};
+const jump=h=>{if(!store||S.f)return false;const m=h.match(/^(?:ev|pay)=([a-z0-9]{4,40})$/);if(m){E[m[1]]?A.open(m[1]):A.tab('game');if(h[0]==='p')goPay(m[1])}else if(h==='season'&&!gst())A.season(quarters().find(q=>q<qOf(day()))||quarters()[0]||'x');else if(['home','game','photo','bill','club'].includes(h))A.tab(h);else return false;return true};
 navigator.serviceWorker?.addEventListener?.('message',async e=>{if(typeof e.data?.go!=='string'||!store)return;await store.refresh?.().catch(()=>{});jump(e.data.go)});
-addEventListener('hashchange',()=>{if(/^#(ev=|season)/.test(location.hash))return void jump(location.hash.slice(1));if(/^#guest=[0-9a-f]{32}$/.test(location.hash)&&location.hash.slice(7)!==INV&&!(op()||D.info[S.me]))return location.reload();const h=location.hash.slice(1);if(['home','game','photo','bill','rank','club'].includes(h)&&h!==S.tab)A.tab(h)});
+addEventListener('hashchange',()=>{if(/^#(ev=|pay=|season)/.test(location.hash))return void jump(location.hash.slice(1));if(/^#guest=[0-9a-f]{32}$/.test(location.hash)&&location.hash.slice(7)!==INV&&!(op()||D.info[S.me]))return location.reload();const h=location.hash.slice(1);if(['home','game','photo','bill','rank','club'].includes(h)&&h!==S.tab)A.tab(h)});
 
 /* 당겨서 새로고침: 맨 위에서 아래로 당기면 최신 기록과 새 버전을 함께 받는다. 적는 화면에서는 쓰지 않는다 */
 {const o=document.createElement('div'),MAX=96,ON=64;o.id='ptr';o.hidden=true;o.setAttribute('aria-hidden','true');o.innerHTML='<i></i>';document.body.append(o);
@@ -891,12 +894,12 @@ function seed(){
   club:{main:{bank:'예시은행',no:'000-0000-000000',who:'김하늘(총무)',notice:'다음 정기전은 4게임이에요. 끝나고 뒤풀이도 있으니 참석 여부를 꼭 눌러 주세요.'}}};
 }
 function boot(d,st){
-  if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','photo','bill','rank','club'].includes(h))S.tab=h;const m=h.match(/^ev=([a-z0-9]{4,40})$/);if(m){S.tab='game';S.eid=m[1];S.view='join'}else if(h==='season'){S.tab='rank';S.rv='rank';S.sea='x'}}
+  if(d?.S){Object.assign(S,d.S);pend=d.pend||{}}else{const h=location.hash.slice(1);if(['game','photo','bill','rank','club'].includes(h))S.tab=h;const m=h.match(/^(?:ev|pay)=([a-z0-9]{4,40})$/);if(m){S.tab='game';S.eid=m[1];S.view='join'}else if(h==='season'){S.tab='rank';S.rv='rank';S.sea='x'}}
   if(!d?.S&&!gst()&&!INV&&history.state?.k!=null)for(const x of HK)S[x]=history.state.n[x];
   if(AT?.s)Object.assign(S,AT.s,gst()?{eid:S.eid}:{});
   store=st||localStore(seed());let on=0;store.say?.on?.(e=>{if(e)Y.L[e]!==undefined&&hear(e);else{const k=S.eid||S.al;if(k&&Y.L[k])hear(k)}});store.photo?.on?.(e=>{X.days=null;if(e&&X.L[e]!==undefined)pull(e);else if(S.tab==='photo'&&!S.al)getDays()});if(LIVE&&!gst())setTimeout(()=>op()&&store.photo.sweep().catch(()=>{}),15000);
   for(const c in D)store.on(c,x=>{if(c==='events'){for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
-  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}reveal();P.init();if(op())pullQ();if(!d?.S&&!gst()&&!seen())opened.then(guide);
+  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}reveal();P.init();if(op())pullQ();{const m=!d?.S&&location.hash.match(/^#pay=([a-z0-9]{4,40})$/);if(m)goPay(m[1])}if(!d?.S&&!gst()&&!seen())opened.then(guide);
 }
 window.claude?.hot?.snapshot?.(()=>({S,pend:Object.keys({...busy,...pend}).reduce((o,i)=>(o[i]=merge(busy[i]||{},pend[i]||{}),o),{})}));
 if(LIVE)gate();else window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
