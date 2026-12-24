@@ -569,7 +569,6 @@ function vClub(){
   ${op()&&W_.length?`<h2>가입을 기다리는 사람 ${W_.length}명</h2>${W_.map(([id,m])=>`<div class="card"><div class="man">${face(m.n)}<b class="ct">${esc(m.n)}</b></div><div class="yn"><button data-a="deny" data-v="${esc(id)}">거절</button><button class="go" data-a="approve" data-v="${esc(id)}">가입 승인</button></div></div>`).join('')}`:''}
   ${op()?`<button class="card line" data-a="list" style="margin-top:18px"><span><b class="ct">회원 ${Object.keys(M).length}명</b><span class="soft">명단 보기, 고치기, 회원 추가</span></span><span class="go2">보기</span></button>`:`<h2>회원 ${Object.keys(M).length}명</h2><div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="who" data-v="${esc(m.id)}">${ava(m.id,m.n,v)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>`}
   ${P.sup?`<div class="card man" style="margin-top:24px"><span><b class="ct">폰 알림</b><span class="soft">${P.on?'새 일정, 팀, 회비를 알려 드려요':'지금은 꺼져 있어요'}</span></span><button data-a="${P.on?'pushoff':'pushon'}" class="${P.on?'':'go2'}">${P.on?'끄기':'켜기'}</button></div>`:''}<button data-a="info" class="wide" style="margin-top:${P.sup?8:24}px">${X.ready()?"내 정보와 프로필 사진":"내 정보"}</button>
-  ${Q_.on()?`<button data-a="idea" class="wide" style="margin-top:8px">${op()?`회원 의견 ${Q_.open()?`${Q_.open()}개`:'보기'}`:'의견 보내기'}</button>`:''}
   ${op()?'<button data-a="xls" class="wide" style="margin-top:8px">점수와 회비 엑셀로 받기</button><p class="soft" style="margin:8px 2px 0">연락처와 생년월일은 들어가지 않아요.</p>':''}
   ${LIVE?'<button data-a="logout" class="wide" style="margin-top:8px">로그아웃</button>':''}`;
 }
@@ -627,7 +626,7 @@ let bw={};
 function badges(){
   const k='tc-new-'+S.me,ids=next().map(e=>e.id);let old=[];try{old=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
   if(S.tab==='game'){old=ids;try{localStorage.setItem(k,JSON.stringify(ids))}catch(e){}}
-  const N={game:evs().filter(e=>e.by!==S.me&&e.date>=day()&&!old.includes(e.id)).length+evs().reduce((n,e)=>n+sentIn(e)+(e.date>=day()?asks(e):0),0),bill:mine().filter(b=>b.p[S.me]!=='sent').length+(op()?Object.values(D.bills).reduce((n,b)=>n+Object.values(b.p).filter(x=>x==='sent').length,0):0),club:op()?Object.keys(D.wait||{}).length+Q_.open():0};
+  const N={game:evs().filter(e=>e.by!==S.me&&e.date>=day()&&!old.includes(e.id)).length+evs().reduce((n,e)=>n+sentIn(e)+(e.date>=day()?asks(e):0),0),bill:mine().filter(b=>b.p[S.me]!=='sent').length+(op()?Object.values(D.bills).reduce((n,b)=>n+Object.values(b.p).filter(x=>x==='sent').length,0):0),club:op()?Object.keys(D.wait||{}).length:0,idea:Q_.open()};
   for(const v in N)document.querySelectorAll(`nav [data-v=${v}],header .row [data-v=${v}]`).forEach(b=>{b.querySelector('.nb')?.remove();b.insertAdjacentHTML('beforeend',nb(N[v]));if(N[v]>(bw[v]||0))mv(b.querySelector('.nb'),[{transform:'scale(0)'},{transform:'scale(1.35)'},{transform:'none'}],420)});bw=N}
 /* Rolling numbers: 바뀐 자리만 굴러간다. 글자 하나하나를 세로 띠로 만들고, 다 굴러가면 원래 글자로 되돌린다 */
 function roll(o,a,b){
@@ -738,7 +737,7 @@ async function clip(t,b,o){try{await navigator.clipboard.writeText(t);const x=b.
 const upd=(p,id=S.eid)=>write(async()=>{await flush(id);await store.update('events',id,p)});
 const deck=f=>{const e=E[S.eid],k=structuredClone(e.card);f(k);return upd({card:k})};
 const A={
-  idea(){S.f={k:'idea',t:''};go();pullQ()},async isend(){const t=S.f.t.trim();if(!t)return no('의견을 적어 주세요.','t');if(await write(()=>store.ideas.add(t))){S.f={k:'idea',t:''};go();toast('의견을 보냈어요. 고마워요.',0,1);await pullQ()}},async idone(v){const x=Q_.L.find(q=>q.id===v);if(await write(()=>store.ideas.done(v,!x.done)))await pullQ()},async idel(v,b){if(!twice(b,'id'+v,'한 번 더'))return;if(await write(()=>store.ideas.del(v)))await pullQ()},awx(){S.aw=!S.aw;render()},vsall(){S.va=!S.va;render()},xls(v,b){return giveXls(b)},guide(){guide()},thx(){S.th=!S.th;render()},
+  idea(){if(S.f?.k==='idea')return;S.f={k:'idea',t:'',back:S.f||null};go();pullQ()},async isend(){const t=S.f.t.trim();if(!t)return no('의견을 적어 주세요.','t');if(await write(()=>store.ideas.add(t))){S.f={k:'idea',t:'',back:S.f.back};go();toast('의견을 보냈어요. 고마워요.',0,1);await pullQ()}},async idone(v){const x=Q_.L.find(q=>q.id===v);if(await write(()=>store.ideas.done(v,!x.done)))await pullQ()},async idel(v,b){if(!twice(b,'id'+v,'한 번 더'))return;if(await write(()=>store.ideas.del(v)))await pullQ()},awx(){S.aw=!S.aw;render()},vsall(){S.va=!S.va;render()},xls(v,b){return giveXls(b)},guide(){guide()},thx(){S.th=!S.th;render()},
   none(){},tab(v){S.tab=v;S.pid='';S.sea='';S.al='';if(v==='rank')S.rv='me';S.f=null;S.eid='';if(v==='photo'&&X.ready())getDays();go()},
   open(v){S.tab='game';S.eid=v;S.view='join';S.g=0;go()},back(){S.eid='';go()},cancel(){S.f=S.f?.back||null;go()},
   season(v){S.sea=v;S.pid='';S.rv='rank';S.tab='rank';go()},scopy(v,b){return clip(seaText(v),b,1)},
