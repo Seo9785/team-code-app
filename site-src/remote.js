@@ -2,14 +2,14 @@
 const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const sb=lib.createClient(url,key,{auth:{storageKey:'teamcode-login'}});
   const KO={ping_wait:'방금 알림을 보냈어요. 10분 뒤에 다시 보낼 수 있어요.',idea_full:'아직 확인하지 않은 의견이 20개예요. 운영진이 확인하면 더 보낼 수 있어요.',say_full:'한 일정에 한마디는 100개까지 남길 수 있어요.',photo_full:'한 일정에는 사진을 500장까지 올릴 수 있어요.',closed:'이미 지난 일정이라 참석을 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
-    input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',code:'클럽 코드가 맞지 않아요. 운영진에게 다시 물어봐 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',phone:'핸드폰 번호를 확인해 주세요.',birth:'생년월일을 확인해 주세요.',guest_link:'초대 링크가 끝났거나 바뀌었어요. 새 링크를 받아 주세요.',guest_name:'같은 이름의 게스트가 있어요. 이름 뒤에 숫자를 붙여 주세요.',guest_input:'이름과 에버를 확인해 주세요.',guest_full:'게스트가 너무 많아요. 운영진에게 말해 주세요.',guest_gone:'초대가 끝났어요. 새 링크를 받아 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
+    pin:'비밀번호는 생년월일이나 111111, 123456처럼 맞히기 쉬운 숫자로 만들 수 없어요.',input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',code:'클럽 코드가 맞지 않아요. 운영진에게 다시 물어봐 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',phone:'핸드폰 번호를 확인해 주세요.',birth:'생년월일을 확인해 주세요.',guest_link:'초대 링크가 끝났거나 바뀌었어요. 새 링크를 받아 주세요.',guest_name:'같은 이름의 게스트가 있어요. 이름 뒤에 숫자를 붙여 주세요.',guest_input:'이름과 에버를 확인해 주세요.',guest_full:'게스트가 너무 많아요. 운영진에게 말해 주세요.',guest_gone:'초대가 끝났어요. 새 링크를 받아 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
   const fail=m=>{const k=Object.keys(KO).find(k=>m===k||k==='members_n_key'&&String(m).includes(k)),e=new Error(m||'network');if(k){e.ko=KO[k];e.final=true}else if(/permission denied|row-level security/.test(m||'')){e.ko=KO.forbidden;e.final=true}return e};
   const go=async(q,n)=>{const r=await q;if(r.error)throw fail(r.error.message);if(n&&!r.data?.length)throw fail('forbidden');return r.data};
   const rpc=(f,a)=>go(sb.rpc(f,a)),nul=v=>v===''||v===undefined?null:v,cb={};
   const D={members:{},info:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
   const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f(x)])),tell=(...k)=>k.forEach(c=>cb[c]?.(D[c]));
   const load={
-    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint,face')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||'',face:m.face||''});
+    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint,face,prior')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||'',face:m.face||'',...(m.prior?{prior:m.prior}:{})});
       D.members=by(a.filter(m=>m.status==='ok'),f);D.wait=by(a.filter(m=>m.status==='wait'),f);tell('members','wait')},
     async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||''}));tell('info')},
     async events(){const[a,d]=await Promise.all([go(sb.from('events').select('id,data')),go(sb.from('decks').select('*').order('idx'))]);decks={};
@@ -63,8 +63,8 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
       else if(c==='members')await(D.members[id]||D.wait[id]?go(sb.from('members').update(mem(v)).eq('id',id).select('id'),1):go(sb.from('members').insert(mem(v))));
       else if(c==='info')await go(sb.from('member_info').upsert({member_id:id,phone:v.phone,birth:nul(v.birth)}));
       else if(c==='club')await go(sb.from('club').update(v).eq('id','main').select('id'),1);
-      else{const b=crypto.randomUUID();await go(sb.from('bills').insert({id:b,t:v.t,amt:v.amt,due:nul(v.due)}));
-        try{await go(sb.from('bill_people').insert(Object.keys(v.p).map(m=>({bill_id:b,member_id:m}))))}catch(e){await sb.from('bills').delete().eq('id',b);throw e}}
+      else{const b=/^[0-9a-f-]{36}$/.test(id)?id:crypto.randomUUID(),r=await sb.from('bills').insert({id:b,t:v.t,amt:v.amt,due:nul(v.due)}),had=r.error?.code==='23505';if(r.error&&!had)throw fail(r.error.message);// 같은 번호가 이미 있으면 답을 못 받아 다시 누른 저장이다
+        try{await go(sb.from('bill_people').upsert(Object.keys(v.p).map(m=>({bill_id:b,member_id:m})),{onConflict:'bill_id,member_id',ignoreDuplicates:true}))}catch(e){if(!had)await sb.from('bills').delete().eq('id',b);throw e}}
       return done(c)},
     async update(c,id,v){
       if(c==='events')await ev.update(id,v);
@@ -73,7 +73,9 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
         if(n==='ok'||o==='ok')await go(sb.from('bill_people').update({st:n}).eq('bill_id',id).eq('member_id',m).select('st'),1);else await rpc('bill_sent',{b:id,v:n==='sent'})}
       return done(c)},
     async del(c,id){if(c==='events')await rpc('event_del',{e:id});else await go(sb.from(c).delete().eq('id',id).select('id'),1);return done(c)},
-    approve:async id=>{await go(sb.from('members').update({status:'ok'}).eq('id',id).select('id'),1);return done('members')},
+    approve:async id=>{await go(sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'),1);return done('members')},
+    // 명단에 있던 사람이면 이번 신청(로그인)만 지우고 기록은 남긴다
+    deny:async id=>{if(D.wait[id]?.prior){await call({do:'reset',id});await go(sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'),1)}else await go(sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
     ping:e=>rpc('event_ping',{e}),link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
     push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
     photo,say,ideas:{list:()=>go(sb.from('ideas').select('id,by,t:body,done,at').order('at',{ascending:false}).limit(200)),add:t=>go(sb.from('ideas').insert({by:me.id,body:t})),

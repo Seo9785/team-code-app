@@ -49,8 +49,8 @@ update public.decks set c=case when idx=0 then '반대손' else '방패' end;
 select t.c('attack no target','02',$q$select card_use('evt1',0,0,3)$q$,'bad'),t.c('attack own','02',format($q$select card_use('evt1',0,0,3,'%s')$q$,:'m2'),'bad'),t.c('attack','02',format($q$select card_use('evt1',0,0,3,'%s')$q$,:'m3'),'ok'),
  t.c('one per frame','02',$q$select card_use('evt1',1,0,3)$q$,'one_card'),t.c('bad frame','02',$q$select card_use('evt1',1,0,5)$q$,'bad'),t.c('other cannot see','03','select count(*) from decks where team=1','n=0'),
  t.c('member show','03',$q$select card_show('evt1',1,0)$q$,'forbidden'),t.c('back','02',$q$select card_back('evt1',0)$q$,'ok'),t.c('reuse','02',format($q$select card_use('evt1',0,0,3,'%s')$q$,:'m3'),'ok'),t.c('show','01',$q$select card_show('evt1',1,0)$q$,'ok'),t.c('now visible','03','select count(*) from decks where team=1','n=1'),t.c('no back after show','02',$q$select card_back('evt1',0)$q$,'bad');
-select t.c('bung players','02',format($q$select event_save('bung','{"players":{"%s":{},"%s":{},"%s":{}}}')$q$,:'m1',:'m2',:'m3'),'ok'),t.c('member 정기전 side','02',format($q$select side_add('evt1','side1','{"n":"a","amt":5000,"g":"g0","d":"w1","p":{"%s":1}}')$q$,:'m2'),'forbidden');
-select t.c('side','02',format($q$select side_add('bung','side1','{"n":"a","amt":5000,"g":"g0","d":"w1","p":{"%s":1,"%s":1}}')$q$,:'m2',:'m3'),'ok'),t.c('side null d','02',format($q$select side_add('bung','side2','{"n":"a","amt":5000,"p":{"%s":1}}')$q$,:'m2'),'bad'),t.c('side nonplayer','02',$q$select side_add('bung','side3','{"amt":5000,"d":"w1","p":{"zz":1}}')$q$,'bad'),
+select t.c('bung players','02',format($q$select event_save('bung','{"players":{"%s":{},"%s":{},"%s":{}}}')$q$,:'m1',:'m2',:'m3'),'ok'),t.c('member 정기전 side','02',format($q$select side_add('evt1','side1','{"n":"a","amt":5000,"g":0,"d":"w1","p":{"%s":1}}')$q$,:'m2'),'forbidden');
+select t.c('side','02',format($q$select side_add('bung','side1','{"n":"a","amt":5000,"g":0,"d":"w1","p":{"%s":1,"%s":1}}')$q$,:'m2',:'m3'),'ok'),t.c('side null d','02',format($q$select side_add('bung','side2','{"n":"a","amt":5000,"p":{"%s":1}}')$q$,:'m2'),'bad'),t.c('side nonplayer','02',$q$select side_add('bung','side3','{"amt":5000,"d":"w1","p":{"zz":1}}')$q$,'bad'),
  t.c('side off other','03',$q$select side_off('bung','side1')$q$,'forbidden'),t.c('side off own','02',$q$select side_off('bung','side1')$q$,'ok'),
  t.c('paid own','02',format($q$select paid_set('evt1','%s','%s',5000)$q$,:'m2',:'m3'),'ok'),t.c('paid others','02',format($q$select paid_set('evt1','%s','%s',5000)$q$,:'m1',:'m3'),'forbidden');
 select t.c('br add','01',$q$select side_add('evt1','brik','{"n":"b","amt":2000,"g":0,"d":"auto","t":"br","p":{}}')$q$,'ok'),t.c('br join','02',format($q$select side_act('evt1','brik','join','%s')$q$,:'m2'),'ok'),
@@ -186,3 +186,22 @@ select t.c('idea add','02',format($q$insert into ideas(by,body) values('%s','글
  t.c('idea edit','01',$q$update ideas set body='x'$q$,'permission denied'),t.c('idea del other','03',$q$with d as (delete from ideas returning 1) select count(*) from d$q$,'n=0');
 insert into public.ideas(by,body) select :'m2','x' from generate_series(1,20);
 select t.c('idea full','02',format($q$insert into ideas(by,body) values('%s','x')$q$,:'m2'),'idea_full');delete from public.ideas;
+-- 저장할 때의 검사
+select t.c('chk make','01',$q$select event_save('chk1','{"kind":"정기전","date":"2099-01-01","games":3,"teams":2}')$q$,'ok'),
+ t.c('chk html lanes','01',$q$select event_save('chk1','{"plan":{"lanes":["<img>"]}}')$q$,'bad'),t.c('chk html title ok','01',$q$select event_save('chk1','{"title":"3<4"}')$q$,'ok'),
+ t.c('chk null date','01',$q$select event_save('chk1','{"date":null}')$q$,'bad'),t.c('chk null kind','01',$q$select event_save('chk1','{"kind":null}')$q$,'bad'),
+ t.c('chk games','01',$q$select event_save('chk1','{"games":999}')$q$,'bad'),t.c('chk plan games','01',$q$select event_save('chk1','{"plan":{"games":999}}')$q$,'bad'),t.c('chk teams','01',$q$select event_save('chk1','{"teams":7}')$q$,'bad'),
+ t.c('chk plan auto','01',$q$select event_save('chk1','{"plan":{"games":4,"teams":"auto","rot":true,"lanes":[5,6]}}')$q$,'ok'),
+ t.c('chk players','01',$q$select event_save('chk1','{"players":[1]}')$q$,'bad');
+select t.c('chk name with bracket','01',format($q$select event_save('chk1','{"players":{"%s":{"n":"<3민수","team":0},"%s":{"n":"b","team":1}}}')$q$,:'m1',:'m2'),'ok'),
+ t.c('chk html in player','01',format($q$select event_save('chk1','{"players":{"%s":{"team":"<b>"}}}')$q$,:'m1'),'bad'),
+ t.c('chk score','01',format($q$select event_save('chk1','{"players":{"%s":{"s":{"g0":"222"}}}}')$q$,:'m2'),'ok'),
+ t.c('chk stale setup','01',format($q$select event_save('chk1','{"players":{"%s":{"n":"b","team":0,"s":{}}}}',array['players'])$q$,:'m2'),'ok');
+select t.c('chk score kept','01',$q$select count(*) from events where id='chk1' and jsonb_path_exists(data,'$.players.*.s.g0 ? (@=="222")') and (select count(*) from jsonb_object_keys(data->'players'))=1$q$,'n=1');
+select t.c('chk side html','01',$q$select side_add('chk1','chks0','{"n":"x","amt":1000,"g":"<b>","d":"auto","t":"fee","p":{}}')$q$,'bad'),t.c('chk side g','01',$q$select side_add('chk1','chks0','{"n":"x","amt":1000,"g":12,"d":"auto","t":"fee","p":{}}')$q$,'bad'),
+ t.c('chk side ok','01',$q$select side_add('chk1','chks1','{"n":"<x>","amt":1000,"g":"all","d":"auto","t":"fee","p":{}}')$q$,'ok'),t.c('chk side again','01',$q$select side_add('chk1','chks1','{"n":"y","amt":2000,"g":"all","d":"auto","t":"fee","p":{}}')$q$,'ok');
+select t.c('chk side once','01',$q$select count(*) from events where id='chk1' and data#>>'{sides,chks1,amt}'='1000'$q$,'n=1');delete from public.events where id='chk1';
+insert into public.members(n,a,status,prior) values('옛회원',170,'wait','diff');
+select t.c('prior kept','01',$q$with d as (delete from members where n='옛회원' returning 1) select count(*) from d$q$,'n=0'),t.c('prior member set','02',$q$with d as (update members set prior=null where n='옛회원' returning 1) select count(*) from d$q$,'n=0'),
+ t.c('prior back','01',$q$with d as (update members set status='ok',prior=null where n='옛회원' returning 1) select count(*) from d$q$,'n=1');
+select t.c('prior then delete','01',$q$with d as (delete from members where n='옛회원' returning 1) select count(*) from d$q$,'n=1');

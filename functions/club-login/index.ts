@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     }
     if (!name || name.length > 12 || !/^\d{6}$/.test(pin)) return out({ error: 'input' }, 400);
     if (!await allow('ip:' + ip, 40)) return out({ error: 'slow' }, 429);
-    const nk = 'n:' + name, found = await db.from('members').select('id,uid').eq('n', name).maybeSingle();
+    const nk = 'n:' + name, found = await db.from('members').select('id,uid,status,prior').eq('n', name).maybeSingle();
     if (found.error) throw found.error;
     if (b.do === 'login') {
       if (!await allow(nk, 6)) return out({ error: 'slow' }, 429);
@@ -54,13 +54,19 @@ Deno.serve(async (req) => {
       const phone = String(b.phone ?? '').replace(/\D/g, ''), birth = String(b.birth ?? ''), bd = new Date(birth + 'T00:00:00Z');
       if (phone && !/^01\d{8,9}$/.test(phone)) return out({ error: 'phone' }, 400);
       if (birth && (!/^\d{4}-\d\d-\d\d$/.test(birth) || isNaN(+bd) || bd.toISOString().slice(0, 10) !== birth || birth < '1920-01-01' || +bd > Date.now())) return out({ error: 'birth' }, 400);
+      if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321' || (birth && pin === birth.slice(2).replace(/-/g, ''))) return out({ error: 'pin' }, 400);
+      // 명단에 있던 이름이면 옛 연락처를 지키고, 적은 것과 같은지만 운영진에게 알린다
+      const was = !!found.data && (found.data.status === 'ok' || !!found.data.prior);
+      const old = was ? await db.from('member_info').select('phone,birth').eq('member_id', found.data!.id).maybeSingle() : null;
+      if (old?.error) throw old.error;
+      const o = old?.data, prior = !was || owner ? null : !(o?.phone || o?.birth) ? 'none' : (!o.phone || o.phone === phone) && (!o.birth || o.birth === birth) ? 'same' : 'diff';
       let id = found.data?.id, made = false;
       if (!id) { const r = await db.from('members').insert({ n: name, status: 'wait' }).select('id').single(); if (r.error) return out({ error: 'taken' }, 409); id = r.data.id; made = true }
       const u = await db.auth.admin.createUser({ email: mail(id!), password: await pw(id!, pin), email_confirm: true });
       if (u.error) { if (made) await db.from('members').delete().eq('id', id!); throw u.error }
-      const r = await db.from('members').update({ uid: u.data.user.id, status: owner ? 'ok' : 'wait', ...(typeof b.w === 'boolean' ? { w: b.w } : {}), ...(owner ? { op: true } : {}) }).eq('id', id!).is('uid', null).select('id');
+      const r = await db.from('members').update({ uid: u.data.user.id, status: owner ? 'ok' : 'wait', prior, ...(typeof b.w === 'boolean' && (!was || prior === 'none') ? { w: b.w } : {}), ...(owner ? { op: true } : {}) }).eq('id', id!).is('uid', null).select('id');
       if (r.error || !r.data.length) { await db.auth.admin.deleteUser(u.data.user.id); return out({ error: 'taken' }, 409) }
-      if (phone || birth) { const i = await db.from('member_info').upsert({ member_id: id, phone, birth: birth || null }); if (i.error) console.error('info', i.error.message) }
+      if (phone || birth) { const i = await db.from('member_info').upsert({ member_id: id, phone: o?.phone || phone, birth: o?.birth || birth || null }); if (i.error) console.error('info', i.error.message) }
       return out(await session(id!, pin) ?? { error: 'server' });
     }
     return out({ error: 'input' }, 400);
