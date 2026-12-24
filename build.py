@@ -32,7 +32,7 @@ files['index.html']=h
 files['manifest.webmanifest']=json.dumps({'id':'./','name':'Team CODE','short_name':'Team CODE','description':'Team CODE 볼링 클럽 회원용 앱','lang':'ko','start_url':'./','scope':'./','display':'standalone','orientation':'portrait','background_color':'#0c0d10','theme_color':'#1c1810','icons':[{'src':'icons/icon3-192.png','sizes':'192x192','type':'image/png'},{'src':'icons/icon3-512.png','sizes':'512x512','type':'image/png'},{'src':'icons/mask3-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'}]},ensure_ascii=False,indent=1)
 for k,v in files.items():(D/k).write_text(v)
 # 카톡으로 보내는 안내 화면 (docs/start/). 그림과 영상은 tools/guide 로 만든 것
-P=['표지','오늘 할 일 세 가지','안드로이드 폰에 깔기','아이폰에 깔기','가입하기','앱 둘러보기','참석과 참가비','폰 알림','팀과 레인','점수와 순위','티어 뱃지','티어 핸디','개인 사이드','브리킷','벙과 회식, 게스트','사진첩과 응원','랭킹과 내 기록','업적 뱃지','맞대결과 시즌 결산','자주 묻는 것','새해 인사']
+P=['표지','오늘 할 일 세 가지','안드로이드 폰에 깔기','아이폰에 깔기','가입하기','앱 둘러보기','참석과 참가비','폰 알림','팀과 레인','점수와 순위','티어 뱃지','티어 핸디','개인 사이드','브리킷','벙과 게스트','응원과 한마디','랭킹과 내 기록','업적 뱃지','맞대결과 시즌 결산','자주 묻는 것','새해 인사']
 (D/'start/index.html').write_text((S/'start.html').read_text().replace('__PAGES__',''.join((f'<a href="start/#slot">' if i in(3,21) else '')+f'<img src="start/p{i:02d}.webp" width="810" height="1440" loading="lazy" alt="{i}쪽 {t}">'+('</a>' if i in(3,21) else '') for i,t in enumerate(P,1))))
 (D/'start/start.js').write_text("document.getElementById('slot').innerHTML=window.installCard?.()||'<div class=\"card\"><b class=\"ct\">앱이 깔려 있어요</b><a class=\"b go\" href=\"./\">앱 열기</a></div>';\n")
 L=['./','config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js','manifest.webmanifest','icons/logo.png','icons/icon3-192.png','icons/badge.png']

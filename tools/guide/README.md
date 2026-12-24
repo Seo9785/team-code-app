@@ -7,3 +7,4 @@
 
 운영진용: `mkdir o && node op.js`, `python3 mkop.py`, `node shots.js guide_op po 2.5`, `SC=./scenes_op.js node render.js 60 v60o`, `bash mux.sh v60o guide_op op`
 카톡 안내 화면(docs/start/)은 site-src/start.html 이 원본이고 build.py 가 만든다. 쪽 그림 p01~p21.webp 와 guide.mp4(720p)는 회원용을 바꾸면 다시 만들어 넣는다.
+장면의 `pre` 안 `js:...` 와 동작의 `run:"..."` 은 예시 앱 화면 안에서 그대로 실행한다 (회원 화면에서 운영진이 참석자를 넣어 준 것처럼 보일 때 쓴다).

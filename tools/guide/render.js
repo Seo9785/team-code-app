@@ -18,10 +18,10 @@ const K='teamcode-preview-12';
     const ck=async x=>{await f.locator(x).first().evaluate(e=>e.click());for(let i=0;i<4;i++){await p.waitForTimeout(40);await tk(5)}};
     const who=async v=>{await f.evaluate(v=>{const s=document.querySelector('#who');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},v);await tk(3)},tab=async v=>{await f.evaluate(v=>document.querySelector(`nav [data-v=${v}]`).click(),v);await tk(8)};
     if(s.edit){ // 저장소에 한 번 쓰게 한 다음 고친다
-     await who('m1');await tab('game');await ck('#v [data-a=open][data-v=e2]');await ck('#v [data-a=rsvp]');
-     if(s.edit==='side'){await tab('game');await ck('#v [data-a=open][data-v=e1]');await ck('#v [data-a=rsvp]');await ck('#v [data-a=setup]');await ck('#v [data-a=start]');await ck('#tabs [data-v=side]');await ck('#v [data-a=snew]');await ck('#v [data-a=ssave]')}
+     await who('m1');await tab('game');await ck('#v [data-a=open][data-v=e2]');await ck('#v [data-a=att]');await ck('#v [data-a=attsave]');
+     if(s.edit==='side'){await tab('game');await ck('#v [data-a=open][data-v=e1]');await ck('#v [data-a=setup]');await ck('#v [data-a=start]');await ck('#tabs [data-v=side]');await ck('#v [data-a=snew]');await ck('#v [data-a=ssave]')}
      await f.evaluate(([K,m])=>{const d=JSON.parse(localStorage.getItem(K)),e=d.events.e3;if(m==='score'){e.players.m1.s.g3='';e.players.m3.s.g3='';}if(m==='gap')d.events.e1.rsvp={m11:'yes',m10:'yes',m6:'yes',m4:'yes'};if(m==='br'){for(const i in e.players)e.players[i].s.g2='';delete e.sides.x1;delete e.sides.x5}localStorage.setItem(K,JSON.stringify(d));localStorage.removeItem('tc-cheer')},[K,s.edit]);f=await load();await tk(30)}
-    await who(s.me);await tab(s.tab);if(s.open)await ck(`#v [data-a=open][data-v=${s.open}]`);if(s.view)await ck(`#tabs [data-a=view][data-v=${s.view}]`);for(const x of s.pre||[])x.startsWith('who:')?await who(x.slice(4)):await ck(x);
+    await who(s.me);await tab(s.tab);if(s.open)await ck(`#v [data-a=open][data-v=${s.open}]`);if(s.view)await ck(`#tabs [data-a=view][data-v=${s.view}]`);for(const x of s.pre||[])if(x.startsWith('who:'))await who(x.slice(4));else if(x.startsWith('js:')){await f.evaluate(x.slice(3));await tk(8)}else await ck(x);
     if(s.n==='br')await f.evaluate(K=>{window.__fin=()=>{const G={m3:225,m1:193,m2:172},p={};for(const i of['m1','m2','m3','m4','m5','m6','m7','m8'])p[i]={s:{g2:String(G[i]||160)}};window.__st.update('events','e3',{players:p})}},K);
     await tk(60);if(s.preScroll)await f.evaluate(([x,o])=>scrollTo(0,document.querySelector(x).getBoundingClientRect().top+scrollY-o),s.preScroll)}
    await p.waitForTimeout(150)}
