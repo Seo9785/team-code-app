@@ -166,3 +166,13 @@ insert into public.says(event_id,by,body) select 'evsz',:'m2','x' from generate_
 select t.c('say full','02',format($q$insert into says(event_id,by,body) values('evsz','%s','x')$q$,:'m2'),'say_full');
 delete from public.photos where id='30000000-0000-0000-0000-000000000009';delete from public.events where id='evsz';
 select t.c('say gone','02','select count(*) from says','n=0');delete from public.events where id='evsy';
+-- 의견
+select t.c('idea add','02',format($q$insert into ideas(by,body) values('%s','글씨가 작아요')$q$,:'m2'),'ok'),
+ t.c('idea as other','03',format($q$insert into ideas(by,body) values('%s','x')$q$,:'m2'),'row-level security'),
+ t.c('idea blank','02',format($q$insert into ideas(by,body) values('%s',' ')$q$,:'m2'),'check constraint'),
+ t.c('idea set done','02',format($q$insert into ideas(by,body,done) values('%s','x',true)$q$,:'m2'),'permission denied'),
+ t.c('idea own','02','select count(*) from ideas','n=1'),t.c('idea hidden','03','select count(*) from ideas','n=0'),t.c('idea op','01','select count(*) from ideas','n=1'),t.c('idea anon','anon','select 1 from ideas','permission denied'),
+ t.c('idea done member','02',$q$with d as (update ideas set done=true returning 1) select count(*) from d$q$,'n=0'),t.c('idea done op','01',$q$with d as (update ideas set done=true returning 1) select count(*) from d$q$,'n=1'),
+ t.c('idea edit','01',$q$update ideas set body='x'$q$,'permission denied'),t.c('idea del other','03',$q$with d as (delete from ideas returning 1) select count(*) from d$q$,'n=0');
+insert into public.ideas(by,body) select :'m2','x' from generate_series(1,20);
+select t.c('idea full','02',format($q$insert into ideas(by,body) values('%s','x')$q$,:'m2'),'idea_full');delete from public.ideas;
