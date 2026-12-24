@@ -76,7 +76,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     approve:async id=>{await go(sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'),1);return done('members')},
     // 명단에 있던 사람이면 이번 신청(로그인)만 지우고 기록은 남긴다
     deny:async id=>{if(D.wait[id]?.prior){await call({do:'reset',id});await go(sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'),1)}else await go(sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
-    ping:e=>rpc('event_ping',{e}),link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
+    ping:e=>rpc('event_ping',{e}),nudge:e=>rpc('event_nudge',{e}),link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
     push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
     photo,say,ideas:{list:()=>go(sb.from('ideas').select('id,by,t:body,done,at').order('at',{ascending:false}).limit(200)),add:t=>go(sb.from('ideas').insert({by:me.id,body:t})),
       done:(id,v)=>go(sb.from('ideas').update({done:v}).eq('id',id).select('id'),1),del:id=>go(sb.from('ideas').delete().eq('id',id).select('id'),1)},refresh:all};

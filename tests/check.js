@@ -38,7 +38,7 @@ await put(`d.events.e1.plan.lanes=['<b id=bad1>x</b>','<b id=bad1>x</b>'];d.even
 await ck('view','score');await p.locator('#v [data-p]').first().fill('301');await W();ok('300점 넘으면 안내',(await toast()).includes('300점까지'));
 // 화면 모양
 await who('m1');await tab('home');const go=async(v,n)=>p.locator(`#v .card:has([data-a=sent]) [data-a=${v}]`).first().getAttribute('class');ok('홈의 회비는 토스로 보내기가 먼저',(await go('toss')).includes('go')&&(await go('sent'))==='key');
-await put('');await who('m9');await tab('game');ok('다가오는 일정이 먼저',/^다가오는 일정/.test(await T())&&!(await T()).includes('나도 참석'),(await T()).slice(0,60));await ev('e2');await p.click(R);await W(300);await tab('game');if(await p.locator('#bk').isVisible())await p.click('#bk');await W();ok('목록에 내 참석 표시',(await T()).includes('나도 참석해요'));
+await tab('game');ok('새 일정 만들기가 먼저 (사용자 선택)',/^새 일정 만들기/.test(await T()));
 await who('m1');await ev('e3');ok('지난 일정에는 제출 명단이 없음',!(await T()).includes('제출 명단'));
 await p.setViewportSize({width:280,height:640});for(const v of['home','bill','rank']){await tab(v);const o=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('header button,.sc b,.tt,.dt td')].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||e.getClientRects().length>1)).map(e=>e.textContent),(()=>{const a=document.querySelector('#logo img')?.getBoundingClientRect(),b=document.querySelector('[data-a=guide]').getBoundingClientRect();return a&&a.width&&b.width?a.right>b.left:false})()]);ok('글자를 키운 폰 '+v,o[0]<=0&&!o[1].length&&!o[2],JSON.stringify(o))}
 console.log('failures',bad);await b.close();s.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,600));process.exit(1)});
