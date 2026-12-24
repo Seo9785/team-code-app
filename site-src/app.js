@@ -21,7 +21,7 @@ let tapEl=null;const shake=o=>o&&mv(o,[0,-9,8,-6,5,-2,0].map(x=>({transform:`tra
 const no=(t,k)=>{const o=k&&($('f-'+k)||$(k));toast(t);if(o){o.classList.add('bx');o.focus()}shake(o||tapEl)};
 const toast=(t,un,ok=!!un)=>{$('toast').innerHTML=(ok?CK:'')+'<span></span>';$('toast').querySelector('span').textContent=t;if(un){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=()=>{$('toast').hidden=true;un()};$('toast').append(b)}$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ok&&!un?2200:4000)};
 const status=t=>$('st').textContent=t;
-async function write(fn,msg){status('저장 중');try{await fn();status('저장됨');did++;return true}catch(e){status('저장 안 됨');toast(e?.ko||msg||'저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');return false}}
+async function write(fn,msg){const end=morph(tapEl);status('저장 중');try{await fn();status('저장됨');did++;await end?.(1);return true}catch(e){await end?.();status('저장 안 됨');toast(e?.ko||msg||'저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');return false}}
 const timers={};
 function queue(id,patch,wait=400){pend[id]=merge(pend[id]||{},patch);status('저장 중');clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),wait)}
 async function flush(id){
@@ -411,7 +411,7 @@ function cheer(){const o=document.querySelector('[data-cheer]');if(!o)return;let
   N.forEach(x=>{mv(x,[{opacity:0,transform:'scale(.7)'},{transform:'scale(1.06)',offset:.65},{opacity:1,transform:'none'}],650,{delay:250});mv(x.querySelector('svg'),[{transform:'translateY(-40px) rotate(-18deg)',opacity:0},{transform:'none',opacity:1}],700,{delay:550,easing:'cubic-bezier(.3,1.6,.5,1)'})});confetti()}
 /* 시작 화면: 로고가 한 번 반짝인 뒤 첫 화면이 준비되면 걷힌다. 늦어도 5초 뒤에는 걷힌다 */
 const on1=()=>!!spot;const T0=Date.now();let up,opened=new Promise(r=>up=r);
-const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;setTimeout(()=>{o.classList.add('out');up();if(on1())count(1);[...V.children].slice(0,10).forEach((x,i)=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80+i*45}));setTimeout(()=>o.remove(),450)},Math.max(0,(still()?500:1750)-(Date.now()-T0)))};
+const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;setTimeout(()=>{o.classList.add('out');up();reveal.out=1;if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)},Math.max(0,(still()?500:1750)-(Date.now()-T0)))};
 setTimeout(()=>reveal(),2300);
 /* 불러오는 동안 보이는 뼈대는 index.html 의 첫 화면을 그대로 쓴다 */
 const skel=V.innerHTML;
@@ -425,26 +425,49 @@ function badges(){
   if(S.tab==='game'){old=ids;try{localStorage.setItem(k,JSON.stringify(ids))}catch(e){}}
   const N={game:evs().filter(e=>e.by!==S.me&&e.date>=day()&&!old.includes(e.id)).length+evs().reduce((n,e)=>n+sentIn(e)+(e.date>=day()?asks(e):0),0),bill:mine().filter(b=>b.p[S.me]!=='sent').length+(op()?Object.values(D.bills).reduce((n,b)=>n+Object.values(b.p).filter(x=>x==='sent').length,0):0),club:op()?Object.keys(D.wait||{}).length:0};
   for(const v in N)document.querySelectorAll(`nav [data-v=${v}],header .row [data-v=${v}]`).forEach(b=>{b.querySelector('.nb')?.remove();b.insertAdjacentHTML('beforeend',nb(N[v]));if(N[v]>(bw[v]||0))mv(b.querySelector('.nb'),[{transform:'scale(0)'},{transform:'scale(1.35)'},{transform:'none'}],420)});bw=N}
-/* 숫자 카운트업. 화면에 들어올 때는 0부터, 그 자리에서 바뀌면 옛 숫자부터 센다 */
-let nums=[];
-function count(fresh){
-  const R=/^([+]?)([\d,]+(?:\.\d)?)(점|원|회)?$/,L=[...document.querySelectorAll('#sum .big,#v .big,#v .n,#v .tri b,#v .champ .gold')].slice(0,40).map(o=>{const t=o.firstChild,m=t?.nodeType===3&&t.data.trim().match(R);return m?{t,p:m[1],v:+m[2].replace(/,/g,''),d:m[2].includes('.')?1:0,s:m[3]||'',end:t.data}:null}).filter(Boolean),old=nums;nums=L.map(x=>x.v);
-  if(still())return;const t0=performance.now(),J=L.map((x,i)=>({...x,a:fresh?0:old.length===L.length?old[i]:x.v})).filter(x=>x.a!==x.v);if(!J.length||!reveal.on)return;
-  const f=x=>x.d?x.toFixed(1):Math.round(x).toLocaleString('ko-KR'),step=n=>{const k=Math.min(1,Math.max(0,(n-t0)/650)),e=1-(1-k)**3;for(const x of J){if(x.last!=null&&x.t.data!==x.last)continue;x.t.data=x.last=k===1?x.end:x.p+f(x.a+(x.v-x.a)*e)+x.s}if(k<1)requestAnimationFrame(step)};step(t0)}
+/* Rolling numbers: 바뀐 자리만 굴러간다. 글자 하나하나를 세로 띠로 만들고, 다 굴러가면 원래 글자로 되돌린다 */
+function roll(o,a,b){
+  a=String(a).padStart(b.length);const w=document.createElement('span'),up=parseFloat(a)<=parseFloat(b);w.className='rw';w.setAttribute('role','img');w.setAttribute('aria-label',b);
+  if(o.firstChild)o.firstChild.replaceWith(b);else o.append(b);if(still())return;let n=0;
+  [...b].forEach((c,i)=>{const x=+a[a.length-b.length+i]||0,y=+c;if(!/\d/.test(c)||x===y){w.append(c);return}
+    const k=(up?y-x+10:x-y+10)%10,L=Array.from({length:k+1},(_,j)=>(x+(up?j:10-j))%10);if(!up)L.reverse();
+    const d=document.createElement('span'),t=document.createElement('span'),far=`translateY(${-100*k/(k+1)}%)`;d.className='rl';d.innerHTML=`<span>${c}</span>`;t.innerHTML=L.map(q=>`<i>${q}</i>`).join('');d.append(t);w.append(d);n++;
+    t.style.transform=up?far:'none';mv(t,[{transform:up?'none':far},{transform:up?far:'none'}],620,{delay:(b.length-1-i)*70,easing:'cubic-bezier(.2,.75,.2,1)'})});
+  if(!n)return;o.firstChild.replaceWith(w);setTimeout(()=>{if(w.isConnected)w.replaceWith(b)},640+b.length*70)}
+/* 내 에버는 앱을 켜고 처음 볼 때와 값이 바뀌었을 때만 굴러간다 */
+let evers={};
+function ever(){if(!reveal.out||S.f)return;const o=S.tab==='home'?V.querySelector('.tc>.man>.n'):S.tab==='rank'&&S.rv!=='rank'?V.querySelector('.tc .big'):null,t=o?.firstChild;if(t?.nodeType!==3)return;
+  const k=S.tab+S.me,v=t.data;if(evers[k]!==v)roll(o,evers[k]??v.replace(/\d/g,'0'),v);evers[k]=v}
+/* Morph: 저장이 되는 버튼은 동그란 스피너로 줄어들고 체크로 끝난다. 그동안 다른 소식이 와도 화면을 다시 그리지 않는다 */
+let hold=0;const MO=new Set('evsave psave start bsave acsave nsave msave isave ssave thsave thosave xsave myavg epay sent'.split(' ')),nap=t=>new Promise(r=>setTimeout(r,t));
+function morph(b,any){if(!b?.isConnected||still()||!any&&(!MO.has(b.dataset.a)||b.textContent.includes('취소')))return;
+  const h=b.offsetHeight/2,t0=Date.now(),full='inset(0 0 round 14px)',dot=`inset(0 calc(50% - ${h}px) round ${h}px)`;hold++;b.style.clipPath=dot;b.classList.add('mo','busy');mv(b,[{clipPath:full},{clipPath:dot}],260);
+  return async ok=>{await nap(Math.max(0,320-(Date.now()-t0)));hold--;
+    if(ok){b.classList.remove('busy');b.insertAdjacentHTML('beforeend',CK);mv(b.lastChild,[{transform:'scale(.4)'},{transform:'scale(1.2)',offset:.6},{transform:'none'}],320);mv(b.lastChild.querySelector('path'),[{strokeDashoffset:1},{strokeDashoffset:0}],260,{delay:60});hold++;await nap(420);hold--}
+    else{b.classList.remove('busy','mo');b.style.clipPath='';mv(b,[{clipPath:dot},{clipPath:full}],240);if(dirty)incoming()}}}
+/* Shared element: 목록의 작은 뱃지가 그 자리에서 커져 큰 뱃지가 되고, 돌아가면 다시 작아진다 */
+let fly=false;
+function shared(r,to){if(!r||!to||still())return;const R=to.getBoundingClientRect();if(!R.width||R.bottom<0||R.top>innerHeight)return;
+  const c=to.cloneNode(true);c.classList.add('fly');c.setAttribute('aria-hidden','true');c.style.cssText=`left:${R.left}px;top:${R.top}px;width:${R.width}px;height:${R.height}px`;document.body.append(c);to.style.visibility='hidden';
+  c.animate([{transform:`translate(${r.left-R.left}px,${r.top-R.top}px) scale(${r.width/R.width},${r.height/R.height})`},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,.9,.25,1)'}).onfinish=()=>{c.remove();to.style.visibility=''}}
+/* Staggering: 일정, 랭킹, 회원 목록의 줄만 차례로 나온다 */
+const rows=()=>S.f?[]:S.tab==='game'&&!S.eid?[...V.querySelectorAll('[data-a=open]')]:S.tab==='club'||S.tab==='rank'&&S.rv==='rank'&&!S.pid?[...V.querySelectorAll('.list>*')]:[];
 /* 세그먼트 컨트롤: 고른 표시가 옛 자리에서 새 자리로 미끄러진다 */
 let thumbs={};
 function segs(){const now={};document.querySelectorAll('#tabs:not([hidden]),#v .seg:not(.mk):not(.tg)').forEach(s=>{const f=s.querySelector('button'),b=s.querySelector('button.on');if(!b)return;const k=s.id+f.dataset.a+(f.dataset.k||'')+(s.id?f.dataset.v:''),r=now[k]={x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth},o=thumbs[k];if(o)s.dataset.keep=1;if(!o||still()||o.x===r.x&&o.y===r.y)return;
   const i=document.createElement('i');i.className='th';i.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${b.offsetHeight}px`;s.append(i);b.classList.add('sl');mv(b,[{color:'#a9acb5'},{color:'#16171b'}],240);i.animate([{transform:`translate(${o.x-r.x}px,${o.y-r.y}px)`,width:o.w+'px'},{transform:'none',width:r.w+'px'}],{duration:300,easing:'cubic-bezier(.3,1.2,.4,1)'}).onfinish=()=>{i.remove();b.classList.remove('sl')}});thumbs=now}
+let leap=false;
 function motion(){
   const now={tab:S.tab,eid:S.tab==='game'?S.eid:'',view:S.view,g:S.g||0,f:S.f?.k||'',pid:S.pid||'',rv:S.rv||''},was=spot;spot=now;
   const moved=was&&Object.keys(now).find(k=>now[k]!==was[k]);
-  segs();count(!was||moved);if(!was&&reveal.on)[...V.children].slice(0,10).forEach((x,i)=>mv(x,[{opacity:0},{opacity:1}],300,{delay:i*35}));
+  segs();ever();if(!was&&reveal.on)[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0},{opacity:1}],300));
   if(moved){const ix=(k,v)=>ORD[k]?ORD[k].indexOf(v):0,d=moved==='tab'||moved==='view'?Math.sign(ix(moved,now[moved])-ix(moved,was[moved]))||1:moved==='g'?Math.sign(now.g-was.g):now[moved]?1:-1;
-    [...($('sum').hidden||moved==='g'?[]:[$('sum')]),...V.children].filter(o=>!o.dataset.keep).slice(0,12).forEach((o,i)=>mv(o,[{opacity:0,transform:d?`translateX(${d*28}px)`:'translateY(14px)'},{opacity:1,transform:'none'}],280,{delay:Math.min(i,7)*32}));
-    V.querySelectorAll('.tbar i,.bar i').forEach(o=>mv(o,[{width:0},{}],700,{delay:160}));
-    if(moved==='tab')mv(document.querySelector('nav [aria-current] svg'),[{transform:'scale(.7)'},{transform:'scale(1.18)'},{transform:'none'}],320)}
-  else if(tapped){const q=[...document.querySelectorAll('#v button,#tabs button')].find(b=>b.dataset.a===tapped.a&&b.dataset.v===tapped.v&&b.dataset.k===tapped.k);if(q){mv(q,[{transform:'scale(.92)'},{transform:'scale(1.05)'},{transform:'none'}],260);mv(q.querySelector('.ck path'),[{strokeDashoffset:1},{strokeDashoffset:0}],380,{delay:120})}}
-  tapped=null;
+    const L=moved==='g'||fly?[]:rows().slice(0,12),O=[...($('sum').hidden||moved==='g'?[]:[$('sum')]),...V.children].filter(o=>!o.dataset.keep&&!L.includes(o)&&!(moved==='g'&&o.classList.contains('seg'))).slice(0,14);
+    if(moved==='g')O.forEach(o=>mv(o,[{opacity:.4},{opacity:1}],220));
+    else{O.forEach(o=>mv(o,[{opacity:0,transform:fly?'none':d?`translateX(${d*28}px)`:'translateY(14px)'},{opacity:1,transform:'none'}],260));L.forEach((o,i)=>mv(o,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],300,{delay:50+i*40}))}
+    V.querySelectorAll('.tbar i,.bar i').forEach(o=>mv(o,[{width:0},{}],700,{delay:160}))}
+  else if(tapped){const q=[...document.querySelectorAll('#v button,#tabs button')].find(b=>b.dataset.a===tapped.a&&b.dataset.v===tapped.v&&b.dataset.k===tapped.k);if(q){if(leap)mv(q,[{transform:'scale(.94,.84)'},{transform:'translateY(-5px) scale(1.03,1.1)',offset:.4},{transform:'scale(.99,.96)',offset:.72},{transform:'none'}],480);else if(!MO.has(tapped.a))mv(q,[{transform:'scale(.92)'},{transform:'scale(1.05)'},{transform:'none'}],260);mv(q.querySelector('.ck path'),[{strokeDashoffset:1},{strokeDashoffset:0}],380,{delay:120})}}
+  tapped=null;leap=false;
   const seenW={};V.querySelectorAll('[data-m]').forEach(m=>{const[id,k,w]=m.dataset.m.split('|');(seenW[id]??={})[k]=w});
   for(const id in seenW){const old=wins[id];if(!old||moved||S.drawn===id){V.querySelectorAll(`.rd`).forEach(r=>{const q=[...r.parentNode.children].indexOf(r);if(S.drawn!==id||q)mv(r,[{opacity:0,transform:'translateX(-16px)'},{opacity:1,transform:'none'}],360,{delay:140+q*170})})}
     else for(const k in seenW[id])if(seenW[id][k]&&seenW[id][k]!==old[k]){const[q,i]=k.split('-').map(Number),at=x=>V.querySelector(`[data-m^="${CSS.escape(id)}|${x}|"]`);mv(at(k)?.querySelector('.w'),[{background:'#f5c451'},{background:'transparent'}],900);mv(at(`${q+1}-${i>>1}`)?.children[i%2],[{opacity:0,transform:'translateX(-60px)'},{opacity:1,transform:'none'}],520,{delay:260})}
@@ -468,7 +491,7 @@ function patch(){
   const[c,t]=cnt(e);if($('prog'))$('prog').textContent=c<t?`${c} / ${t} 입력`:'입력 완료';
   if(S.view!=='score')return;
   pl(e).forEach(p=>{const x=calc(e,p),o=$('t-'+p.id);if(o)o.textContent=x.t;for(let g=0;g<e.games;g++){const i=$(`s-${p.id}-${g}`),v=p.s?.['g'+g]??'';if(!i)continue;if(i!==document.activeElement&&i.value!==v)i.value=v;const w=v!==''&&!good(v);if(w&&i.getAttribute('aria-invalid')==='false')shake(i);i.setAttribute('aria-invalid',w)}});
-  const ro_=isRot(e),gg=Math.min(S.g||0,e.games-1),Z=ro_?gteams(e,gg):teams(e),any=ro_?Z.some(t=>t.k):c,end=ro_?Z.done:c===t;Z.forEach(t=>{const o=$('T-'+t.team);if(o&&o.textContent!==String(t.t)){const f=o.textContent;o.textContent=t.t;if(f)mv(o,[{transform:'scale(1.25)'},{transform:'none'}],280)}});
+  const ro_=isRot(e),gg=Math.min(S.g||0,e.games-1),Z=ro_?gteams(e,gg):teams(e),any=ro_?Z.some(t=>t.k):c,end=ro_?Z.done:c===t;Z.forEach(t=>{const o=$('T-'+t.team);if(o&&o.dataset.n!==String(t.t)){const f=o.dataset.n;o.dataset.n=t.t;if(f)roll(o,f,String(t.t));else o.textContent=t.t}});
   const w=Z[0]||persons(e)[0];if($('q1')&&w){$('q1').textContent=any?`${ro_?gg+1+'게임 ':''}${end?'':'지금 '}1등 ${Z[0]?TN(w.team):w.n}`:'첫 점수를 적어 주세요';$('q2').textContent=w.t+'점'}
   const gk=`${S.eid}|${ro_?gg:'all'}|${Z[0]?.team}`;if($('q1')){if(end&&any&&Z[0]&&Z[1]?.r!==1){if(patch.live&&patch.live!==gk&&patch.at===`${S.eid}|${gg}`){mv($('sum'),[{transform:'scale(.96)'},{transform:'scale(1.03)'},{transform:'none'}],450);confetti()}patch.live=gk}else patch.live='-';patch.at=`${S.eid}|${gg}`}
   Z.forEach(t=>$('c-'+t.team)?.classList.toggle('on',!!any&&t.r===1));
@@ -477,7 +500,7 @@ function patch(){
 function incoming(){
   const a=document.activeElement,typing=document.body.contains(a)&&a.id!=='who'&&/INPUT|SELECT|TEXTAREA/.test(a.tagName);
   if(S.tab==='game'&&S.eid&&!S.f&&S.view==='score'&&E[S.eid]&&sig()===last)return patch();
-  typing||S.f?dirty=true:render();
+  typing||S.f||hold?dirty=true:render();
 }
 const go=()=>{$('toast').hidden=true;render();scrollTo(0,0)};
 function text(e){
@@ -496,7 +519,7 @@ const A={
   guide(){guide()},
   none(){},tab(v){S.tab=v;S.pid='';if(v==='rank')S.rv='me';S.f=null;S.eid='';if(location.hash.slice(1)!==v)location.hash=v;go()},
   open(v){S.tab='game';S.eid=v;S.view='join';S.g=0;go()},back(){S.eid='';go()},cancel(){S.f=S.f?.back||null;go()},
-  rv(v){S.rv=v;S.pid='';go()},who(v){S.pid=v;S.tab='rank';S.rv='rank';go()},ups(){S.tab='rank';S.rv='rank';S.sort='up';S.pid='';go()},nedit(){S.f={k:'note',notice:acct().notice||''};go()},async nsave(){if(await write(()=>store.set('club','main',{...acct(),notice:S.f.notice.trim()}))){S.f=null;go()}},view(v){S.view=v;render()},year(v){S.year=v;render()},sort(v){S.sort=v;render()},
+  rv(v){S.rv=v;S.pid='';go()},who(v,b){const was=S.pid,r=(v?b?.querySelector('.tb'):V.querySelector('.tc .tb.lg'))?.getBoundingClientRect();S.pid=v;S.tab='rank';S.rv='rank';fly=!!r;go();fly=false;shared(r,V.querySelector(v?'.tc .tb.lg':`.list [data-a=who][data-v="${CSS.escape(was)}"] .tb`))},ups(){S.tab='rank';S.rv='rank';S.sort='up';S.pid='';go()},nedit(){S.f={k:'note',notice:acct().notice||''};go()},async nsave(){if(await write(()=>store.set('club','main',{...acct(),notice:S.f.notice.trim()}))){S.f=null;go()}},view(v){S.view=v;render()},year(v){S.year=v;render()},sort(v){S.sort=v;render()},
   set(v,b){const k=b.dataset.k,f=S.f;f[k]=/^\d+$/.test(v)?+v:v;if(k==='m'){if(v==='br'){if(!(+f.g>=0))f.g=0;if(f.d!=='auto')f.d='auto'}else{f.g='all';f.d=v==='fee'?'auto':'w1'}if(E[S.eid].kind==='벙')f.amt=''}render()},tog(v){S.f[v]=!S.f[v];render()},
   sway(v){S.f.g=v==='one'?0:v;render()},
   tho(v){const e=E[S.eid],L=lineup(e,S.eid);S.f={k:'tho',g:L.rot?+v:0};for(let g=0;g<(L.rot?L.G:1);g++)for(let t=0;t<L.T;t++)S.f[`t${g}_${t}`]=thOf(e,g,t);go()},
@@ -508,7 +531,7 @@ const A={
   pick(v){const p=S.f.pick;p[v]?delete p[v]:p[v]=1;render()},
   all(){S.f.pick=Object.keys(S.f.pick).length?{}:Object.fromEntries(Object.keys(M).map(i=>[i,1]));render()},
   from(v){S.f.pick=Object.fromEntries(yes(E[v]).map(i=>[i,1]));if(!S.f.t)S.f.t=(E[v].title||E[v].kind)+' 비용';render()},
-  async rsvp(v,b){const id=b.dataset.e,on=E[id].rsvp?.[S.me]!==v;if(!await upd({rsvp:{[S.me]:on?v:''}},id))return;const pay=on&&owes(E[id])&&!E[id].pay?.[S.me]&&acct().no;if(pay)S.tossed=id;render();if(pay)openToss(feeOf(E[id]))},
+  async rsvp(v,b){const id=b.dataset.e,on=E[id].rsvp?.[S.me]!==v,cr=on&&!still()?b.animate([{transform:'none'},{transform:'scale(.94,.84)'}],{duration:190,easing:'ease-out',fill:'forwards'}):null;/* Anticipation: 움츠렸다가 튀어나온다 */hold++;const[ok]=await Promise.all([upd({rsvp:{[S.me]:on?v:''}},id),cr?.finished]);hold--;if(!ok){cr?.cancel();if(dirty)incoming();return}leap=!!cr;const pay=on&&owes(E[id])&&!E[id].pay?.[S.me]&&acct().no;if(pay)S.tossed=id;render();if(pay)openToss(feeOf(E[id]))},
   toss(v){const[n,id]=v.split('|');if(id)S.tossed=id;render();openToss(+n)},payopen(v){A.open(v);S.po=v;render()},
   async epay(v,b,u){const was=E[v].pay?.[S.me]||'';if(await upd({pay:{[S.me]:was?'':'sent'}},v)){render();if(!u)toast(was?'송금 완료를 취소했어요.':'운영진에게 송금했다고 알렸어요.',()=>A.epay(v,0,1))}},
   async eok(v,q,u){const[id,i]=v.split('|'),o=E[id].pay?.[i]||'',n=u??(o==='ok'?'':'ok');S.po=id;if(await upd({pay:{[i]:n}},id)){render();if(u==null)toast(`${nm(i)} ${n?'입금을 확인했어요.':'확인을 취소했어요.'}`,()=>A.eok(v,0,o))}},
@@ -615,23 +638,23 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{const d=e.target.dataset;if(e.key!=='Enter'||e.isComposing)return;
   if(d.p){const L=[...V.querySelectorAll(`[data-g="${d.g}"]`)],n=L[L.indexOf(e.target)+1]||V.querySelector(`[data-g="${+d.g+1}"]`);n?n.focus():e.target.blur()}else if(d.f==='gn'||d.f==='ga')A.gadd()});
-document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!S.f&&!V.contains(document.activeElement))render()}));
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!S.f&&!hold&&!V.contains(document.activeElement))render()}));
 addEventListener('hashchange',()=>{if(/^#guest=[0-9a-f]{32}$/.test(location.hash)&&location.hash.slice(7)!==INV&&!(op()||D.info[S.me]))return location.reload();const h=location.hash.slice(1);if(['home','game','bill','rank','club'].includes(h)&&h!==S.tab)A.tab(h)});
 
 /* 로그인 */
 async function gate(msg=''){
   document.body.classList.add('out');$('sum').hidden=true;V.innerHTML=skel;const R=LIVE.app??=remote({...LIVE,lib:window.supabase});let me;status('');
-  const show=(h,q)=>{reveal();$('sum').hidden=true;V.innerHTML=(h.includes('<form')&&!h.includes('data-guest')||h.includes('id="wt"')?window.installCard?.()||'':'')+h;const f=V.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.go'),t=b.textContent,x=$('er');x.textContent='';b.disabled=true;b.classList.add('busy');b.textContent='확인하는 중';try{await q(new FormData(f))}catch(err){x.textContent=err.ko||'인터넷 연결을 확인하고 다시 눌러 주세요.';b.disabled=false;b.classList.remove('busy');b.textContent=t;shake(f)}};V.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='in'?signin():b.dataset.go==='up'?signup():b.dataset.go==='out'?R.logout().then(()=>gate()):gate())};
+  const show=(h,q)=>{reveal();$('sum').hidden=true;V.innerHTML=(h.includes('<form')&&!h.includes('data-guest')||h.includes('id="wt"')?window.installCard?.()||'':'')+h;const f=V.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.go'),t=b.textContent,x=$('er');x.textContent='';b.disabled=true;b.textContent='확인하는 중';const end=morph(b,1);if(!end)b.classList.add('busy');let done;try{const nx=await q(new FormData(f));await end?.(1);done=1;await nx?.()}catch(err){if(!done)await end?.();b.classList.remove('mo');b.style.clipPath='';x.textContent=err.ko||'인터넷 연결을 확인하고 다시 눌러 주세요.';b.disabled=false;b.classList.remove('busy');b.textContent=t;shake(f)}};V.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='in'?signin():b.dataset.go==='up'?signup():b.dataset.go==='out'?R.logout().then(()=>gate()):gate())};
   const pin=(l,ac)=>`<label>${l}<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="${ac}" data-raw="1"></label>`,name='<label>이름<input name="name" maxlength="12" required autocomplete="username"></label>',sex='<label>성별<select name="w"><option value="0">남자</option><option value="1">여자</option></select></label>',er=`<p class="err" id="er" role="alert">${esc(msg)}</p>`;
-  const signin=()=>show(`<form class="card gate"><h2>로그인</h2>${name}${pin('비밀번호 숫자 6자리','current-password')}${er}<button class="go">로그인</button><button type="button" class="wide" data-go="up">처음이라면 가입하기</button></form><p class="soft" style="padding:0 4px">비밀번호를 잊었으면 운영진에게 말해 주세요. 다시 가입해도 기록은 이어져요.</p>`,async d=>{await R.login(d.get('name').trim(),d.get('pin'));gate()});
-  const signup=()=>show(`<form class="card gate"><h2>가입하기</h2><label>클럽 코드<input name="code" maxlength="12" required autocapitalize="characters" autocomplete="off"></label>${name}${pin('새 비밀번호 숫자 6자리','new-password')}<label>핸드폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" required autocomplete="tel" placeholder="01012345678"></label><label>생년월일 8자리<input name="birth" inputmode="numeric" maxlength="8" required autocomplete="off" placeholder="19900101"></label>${sex}<p class="soft" style="margin-top:10px">핸드폰 번호와 생년월일은 운영진과 본인만 볼 수 있어요.</p>${er}<button class="go">가입 신청하기</button><button type="button" class="wide" data-go="in">이미 가입했어요</button></form><p class="soft" style="padding:0 4px">이름은 회원들이 알아볼 수 있게 실제 이름으로 적어 주세요. 운영진이 승인하면 쓸 수 있어요.</p>`,async d=>{const ph=d.get('phone').replace(/\D/g,''),bi=iso(d.get('birth'));if(!telOk(ph))throw{ko:'핸드폰 번호를 확인해 주세요.'};if(!bi)throw{ko:'생년월일을 19900101처럼 8자리로 적어 주세요.'};await R.join(d.get('name').trim(),d.get('pin'),d.get('code'),{phone:ph,birth:bi,w:d.get('w')==='1'});gate()});
+  const signin=()=>show(`<form class="card gate"><h2>로그인</h2>${name}${pin('비밀번호 숫자 6자리','current-password')}${er}<button class="go">로그인</button><button type="button" class="wide" data-go="up">처음이라면 가입하기</button></form><p class="soft" style="padding:0 4px">비밀번호를 잊었으면 운영진에게 말해 주세요. 다시 가입해도 기록은 이어져요.</p>`,async d=>{await R.login(d.get('name').trim(),d.get('pin'));return()=>gate()});
+  const signup=()=>show(`<form class="card gate"><h2>가입하기</h2><label>클럽 코드<input name="code" maxlength="12" required autocapitalize="characters" autocomplete="off"></label>${name}${pin('새 비밀번호 숫자 6자리','new-password')}<label>핸드폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" required autocomplete="tel" placeholder="01012345678"></label><label>생년월일 8자리<input name="birth" inputmode="numeric" maxlength="8" required autocomplete="off" placeholder="19900101"></label>${sex}<p class="soft" style="margin-top:10px">핸드폰 번호와 생년월일은 운영진과 본인만 볼 수 있어요.</p>${er}<button class="go">가입 신청하기</button><button type="button" class="wide" data-go="in">이미 가입했어요</button></form><p class="soft" style="padding:0 4px">이름은 회원들이 알아볼 수 있게 실제 이름으로 적어 주세요. 운영진이 승인하면 쓸 수 있어요.</p>`,async d=>{const ph=d.get('phone').replace(/\D/g,''),bi=iso(d.get('birth'));if(!telOk(ph))throw{ko:'핸드폰 번호를 확인해 주세요.'};if(!bi)throw{ko:'생년월일을 19900101처럼 8자리로 적어 주세요.'};await R.join(d.get('name').trim(),d.get('pin'),d.get('code'),{phone:ph,birth:bi,w:d.get('w')==='1'});return()=>gate()});
   try{me=await R.who()}catch(e){return show('<div class="card"><b class="ct">연결이 안 돼요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 연결하기</button></div>')}
   if(!me){let g;try{g=JSON.parse(localStorage.getItem('tc-guest'))}catch(e){}
     const gone=()=>{try{localStorage.removeItem('tc-guest')}catch(e){}if(location.hash.startsWith('#guest='))history.replaceState(null,'',location.pathname);show('<div class="card"><b class="ct">게스트 초대가 끝났어요</b><span class="soft">다시 참여하려면 새 초대 링크를 받아 주세요.</span><button class="wide" data-go="in">회원 로그인</button></div>')};
     const enter=async k=>{const st=await R.guest(k,()=>location.reload());S.me=st.me;S.tab='game';S.eid=st.id;S.view='join';document.body.classList.remove('out');document.body.classList.add('gst');boot(null,st)};
     if(g&&(!INV||g.t===INV))try{return await enter(g.k)}catch(e){if(e.message==='guest_gone')return gone();return show('<div class="card"><b class="ct">연결이 안 돼요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 연결하기</button></div>')}
     if(INV){let e;try{e=await R.peek(INV)}catch(x){return show(`<div class="card"><b class="ct">${esc(x.ko||'연결이 안 돼요')}</b><button class="go wide" data-go="re">다시 확인하기</button><button class="wide" data-go="in">회원 로그인</button></div>`)}
-      return show(`<form class="card gate" data-guest="1"><h2>${esc(e.title||e.kind)}에 초대받았어요</h2><p class="soft">${when(e)}</p><label>이름<input name="n" maxlength="12" required autocomplete="off"></label><label>에버 (모르면 비워 두세요)<input name="a" inputmode="numeric" maxlength="3" autocomplete="off"></label>${sex}${er}<button class="go">게스트로 참석하기</button><button type="button" class="wide" data-go="in">회원 로그인</button></form>`,async d=>{const k=await R.gjoin(INV,d.get('n').trim(),d.get('a'),d.get('w')==='1');try{localStorage.setItem('tc-guest',JSON.stringify({k,t:INV}))}catch(x){}await enter(k)})}
+      return show(`<form class="card gate" data-guest="1"><h2>${esc(e.title||e.kind)}에 초대받았어요</h2><p class="soft">${when(e)}</p><label>이름<input name="n" maxlength="12" required autocomplete="off"></label><label>에버 (모르면 비워 두세요)<input name="a" inputmode="numeric" maxlength="3" autocomplete="off"></label>${sex}${er}<button class="go">게스트로 참석하기</button><button type="button" class="wide" data-go="in">회원 로그인</button></form>`,async d=>{const k=await R.gjoin(INV,d.get('n').trim(),d.get('a'),d.get('w')==='1');try{localStorage.setItem('tc-guest',JSON.stringify({k,t:INV}))}catch(x){}return()=>enter(k)})}
     return signin()}
   if(me.status!=='ok')return show(`<div class="card" id="wt"><b class="ct">${esc(me.n)}님, 가입 신청을 보냈어요</b><span class="soft">운영진이 승인하면 바로 쓸 수 있어요. 승인됐다고 들으면 아래 버튼을 눌러 주세요.</span><button class="go wide" data-go="re">승인됐는지 확인하기</button><button class="wide" data-go="out">다른 이름으로 로그인</button></div>`);
   try{const st=await R.open();S.me=me.id;document.body.classList.remove('out');boot(null,st)}catch(e){show('<div class="card"><b class="ct">기록을 불러오지 못했어요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 불러오기</button></div>')}
