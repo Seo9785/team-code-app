@@ -13,7 +13,7 @@ const K='teamcode-preview-12';
   if(s.url){const load=async()=>{await p.evaluate(u=>new Promise(r=>{const f=document.getElementById('f');f.onload=r;f.src=u}),s.url+'?'+Math.random());return p.frames().find(f=>f.url().includes(s.url))};let f=await load();const tk=async n=>{for(let i=0;i<n;i++){await f.evaluate(()=>{__tick(100);document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})});}};
    if(s.url==='/pv'){await tk(30);
     if(s.edit)await f.evaluate(([K,m])=>{const d=JSON.parse(localStorage.getItem(K))||null;if(!d)throw Error('저장소 없음')},[K,s.edit]).catch(async()=>{await f.evaluate(()=>{const s=document.querySelector('#who');s.value='m2';s.dispatchEvent(new Event('change',{bubbles:true}));});});
-    const ck=async x=>{await f.locator(x).first().evaluate(e=>e.click());await tk(8)};
+    const ck=async x=>{await f.locator(x).first().evaluate(e=>e.click());for(let i=0;i<4;i++){await p.waitForTimeout(40);await tk(5)}};
     const who=async v=>{await f.evaluate(v=>{const s=document.querySelector('#who');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},v);await tk(3)},tab=async v=>{await f.evaluate(v=>document.querySelector(`nav [data-v=${v}]`).click(),v);await tk(8)};
     if(s.edit){ // 저장소에 한 번 쓰게 한 다음 고친다
      await who('m1');await tab('game');await ck('#v [data-a=open][data-v=e2]');await ck('#v [data-a=rsvp]');
