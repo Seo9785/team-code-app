@@ -104,6 +104,10 @@ select t.c('push hello','svc','select t.last()','n=알림을 켰어요|1');
 select t.c('push subs hidden','02','select count(*) from private.push_subs','permission denied'),t.c('push direct','02',$q$select private.push('{}','a','b','c')$q$,'permission denied'),t.c('push take member','02',$q$select svc_push_take(gen_random_uuid())$q$,'permission denied');
 do $$ begin perform pg_sleep(.01); end $$;
 select t.c('push ev new','01',$q$select event_save('evtp','{"kind":"정기전","title":"시험","date":"2099-01-01","time":"19:00","place":"볼링장"}')$q$,'ok');select t.c('push ev new who','svc','select t.last()','n=새 정기전이 올라왔어요|3');
+create table t.k as select m.id m,null::uuid k from public.members m where false;grant select on t.k to public;
+do $$ declare a jsonb:=public.svc_push_take((select id from private.push_out where ev='evtp')); begin insert into t.k select member_id,x.k from private.push_tok x where event_id='evtp'; if jsonb_array_length(a->'subs')=2 and (select bool_and(s->>'k' in (select k::text from t.k)) from jsonb_array_elements(a->'subs') s) then raise notice 'PASS push tok'; else raise notice 'FAIL push tok %',a; end if; end $$;
+select t.c('push yes','anon',format('select push_yes(%L)->>%L',(select k from t.k where m=:'m3'),'line'),'n=시험 · 1월 1일 목요일 19:00 · 볼링장');select t.c('push yes saved','01',format('select data->%L->>%L from events where id=%L','rsvp',:'m3','evtp'),'n=yes');select t.c('push yes guess','anon','select push_yes(gen_random_uuid())','closed');select t.c('push tok hidden','02','select count(*) from private.push_tok','permission denied');
+select t.c('push yes undo','03',$q$select rsvp('evtp','')$q$,'ok');
 select t.c('push rsvp','02',$q$select rsvp('evtp','yes')$q$,'ok');select t.c('push no spam on rsvp','svc',$q$select count(*) from private.push_out where title='새 정기전이 올라왔어요'$q$,'permission denied');
 select t.c('push ev move','01',$q$select event_save('evtp','{"time":"20:00"}')$q$,'ok');select t.c('push ev move who','svc','select t.last()','n=정기전 일정이 바뀌었어요|1');
 select t.c('push ev team','01',format($q$select event_save('evtp','{"games":3,"teams":2,"players":{"%s":{"n":"가"},"%s":{"n":"나"},"qx":{"n":"손님","guest":true}}}')$q$,:'m2',:'m3'),'ok');select t.c('push ev team who','svc','select t.last()','n=팀이 나왔어요|2');
@@ -117,6 +121,30 @@ select t.c('push daily',null,null,'x') where false;
 do $$ begin if (select string_agg(title||cardinality(ids),',' order by title) from private.push_out)='내일 정기전이 있어요2,내일까지 내 주세요2' and (select bool_or(body like '참가비를 아직%') from private.push_out) then raise notice 'PASS push daily'; else raise notice 'FAIL push daily %',(select string_agg(title||cardinality(ids)||body,',') from private.push_out); end if; end $$;
 do $$ declare j uuid:=(select id from private.push_out limit 1); a jsonb; b jsonb; begin a:=public.svc_push_take(j); b:=public.svc_push_take(j); if jsonb_array_length(a->'subs')=2 and b is null then raise notice 'PASS push once'; else raise notice 'FAIL push once % %',a,b; end if;
  perform public.svc_push_done(j,1,1,array[t.ep('03')]); if (select count(*) from private.push_subs)=2 then raise notice 'PASS push gone'; else raise notice 'FAIL push gone'; end if; end $$;
-select t.c('push del','01',$q$select event_del('evtp')$q$,'ok');select t.c('push del who','svc','select t.last()','n=정기전이 취소됐어요|1');
+update public.events set data=data||'{"date":"2020-01-01"}' where id='evtp';select t.c('push yes past','anon',format('select push_yes(%L)',(select k from t.k where m=:'m3')),'closed');update public.events set data=data||'{"date":"2099-01-01"}' where id='evtp';select t.c('push del','01',$q$select event_del('evtp')$q$,'ok');select t.c('push del who','svc','select t.last()','n=정기전이 취소됐어요|1');
 select t.c('push off','02',format($q$select push_off('%s')$q$,t.ep('02')),'ok');
 do $$ begin drop function net.http_post(text,jsonb); insert into public.events values('evtz','{"kind":"벙","date":"2099-01-01"}'); raise notice 'PASS push error keeps save'; exception when others then raise notice 'FAIL push error keeps save %',sqlerrm; end $$;
+-- 사진: 누가 올리고 보고 지울 수 있는지
+insert into public.events values('evph','{"kind":"정기전","date":"2026-01-01"}');
+\set p1 '30000000-0000-0000-0000-000000000001'
+update public.members set status='wait' where uid='00000000-0000-0000-0000-000000000004';
+select t.c('ph up','02',format($q$insert into storage.objects(bucket_id,name) values('photos','album/evph/%s.jpg')$q$,:'p1'),'ok'),
+ t.c('ph up no event','02',format($q$insert into storage.objects(bucket_id,name) values('photos','album/nope/%s.jpg')$q$,:'p1'),'row-level security'),
+ t.c('ph up bad name','02',$q$insert into storage.objects(bucket_id,name) values('photos','album/evph/../../x.html')$q$,'row-level security'),
+ t.c('ph up not member','05',format($q$insert into storage.objects(bucket_id,name) values('photos','album/evph/%s_s.jpg')$q$,:'p1'),'row-level security'),
+ t.c('ph up waiting','04',format($q$insert into storage.objects(bucket_id,name) values('photos','album/evph/%s_s.jpg')$q$,:'p1'),'row-level security'),
+ t.c('ph up anon','anon',$q$insert into storage.objects(bucket_id,name) values('photos','x')$q$,'permission denied'),
+ t.c('ph file see','03','select count(*) from storage.objects','n=1'),t.c('ph file hidden','05','select count(*) from storage.objects','n=0');
+select t.c('ph row','02',format($q$insert into photos(id,event_id,by,w,h) values('%s','evph','%s',4000,3000)$q$,:'p1',:'m2'),'ok'),
+ t.c('ph row as other','03',format($q$insert into photos(id,event_id,by,w,h) values(gen_random_uuid(),'evph','%s',1,1)$q$,:'m2'),'row-level security'),
+ t.c('ph row see','03','select count(*) from photos','n=1'),t.c('ph row hidden','05','select count(*) from photos','n=0'),t.c('ph row anon','anon','select count(*) from photos','permission denied'),
+ t.c('ph days','03','select n from photo_days()','n=1'),t.c('ph no edit','02','update photos set w=1','permission denied');
+select t.c('ph del other','03',$q$with d as (delete from photos returning 1) select count(*) from d$q$,'n=0'),t.c('ph file del other','03',$q$with d as (delete from storage.objects returning 1) select count(*) from d$q$,'n=0');
+select t.c('face own','02',format($q$select face_set('%s')$q$,:'p1'),'ok'),t.c('face file own','02',format($q$insert into storage.objects(bucket_id,name) values('photos','face/%s/%s.jpg')$q$,:'m2',:'p1'),'ok'),
+ t.c('face file other','03',format($q$insert into storage.objects(bucket_id,name) values('photos','face/%s/%s_s.jpg')$q$,:'m2',:'p1'),'row-level security'),
+ t.c('face other','03',format($q$select face_set(null,'%s')$q$,:'m2'),'forbidden'),t.c('face op set other','01',format($q$select face_set('%s','%s')$q$,:'p1',:'m2'),'forbidden'),t.c('face not member','05','select face_set(null)','not_member');
+update storage.objects set created_at=now()-interval '2 hours';
+select t.c('left none','01','select count(*) from photo_left()','n=0'),t.c('left member','02','select photo_left()','forbidden');
+select t.c('face op clear','01',format($q$select face_set(null,'%s')$q$,:'m2'),'ok'),t.c('left face','01','select count(*) from photo_left()','n=1');
+delete from public.events where id='evph';
+select t.c('ph gone with event','01','select count(*) from photos','n=0'),t.c('left all','01','select count(*) from photo_left()','n=2'),t.c('op file del','01',$q$with d as (delete from storage.objects returning 1) select count(*) from d$q$,'n=2');

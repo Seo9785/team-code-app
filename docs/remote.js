@@ -1,7 +1,7 @@
 /* 진짜 저장소 연결. 화면 코드가 쓰는 on/set/update/del 모양을 그대로 지킨다 */
 const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const sb=lib.createClient(url,key,{auth:{storageKey:'teamcode-login'}});
-  const KO={closed:'이미 지난 일정이라 참석을 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
+  const KO={photo_full:'한 일정에는 사진을 500장까지 올릴 수 있어요.',closed:'이미 지난 일정이라 참석을 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
     input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',code:'클럽 코드가 맞지 않아요. 운영진에게 다시 물어봐 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',phone:'핸드폰 번호를 확인해 주세요.',birth:'생년월일을 확인해 주세요.',guest_link:'초대 링크가 끝났거나 바뀌었어요. 새 링크를 받아 주세요.',guest_name:'같은 이름의 게스트가 있어요. 이름 뒤에 숫자를 붙여 주세요.',guest_input:'이름과 에버를 확인해 주세요.',guest_full:'게스트가 너무 많아요. 운영진에게 말해 주세요.',guest_gone:'초대가 끝났어요. 새 링크를 받아 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
   const fail=m=>{const k=Object.keys(KO).find(k=>m===k||k==='members_n_key'&&String(m).includes(k)),e=new Error(m||'network');if(k){e.ko=KO[k];e.final=true}else if(/permission denied|row-level security/.test(m||'')){e.ko=KO.forbidden;e.final=true}return e};
   const go=async(q,n)=>{const r=await q;if(r.error)throw fail(r.error.message);if(n&&!r.data?.length)throw fail('forbidden');return r.data};
@@ -9,7 +9,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const D={members:{},info:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
   const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f(x)])),tell=(...k)=>k.forEach(c=>cb[c]?.(D[c]));
   const load={
-    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||''});
+    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint,face')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||'',face:m.face||''});
       D.members=by(a.filter(m=>m.status==='ok'),f);D.wait=by(a.filter(m=>m.status==='wait'),f);tell('members','wait')},
     async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||''}));tell('info')},
     async events(){const[a,d]=await Promise.all([go(sb.from('events').select('id,data')),go(sb.from('decks').select('*').order('idx'))]);decks={};
@@ -40,6 +40,19 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
       if(Object.keys(o).length)await rpc('event_save',{e:id,p:o})},
     async set(id,v){if(!D.events[id]){const{by,at,rsvp,...p}=v;return rpc('event_save',{e:id,p})}
       const{games,teams,hw,players,plan}=v;await rpc('event_save',{e:id,p:{games,teams,hw,players,...(plan?{plan}:{})},rep:['players',...(v.card?[]:['card'])]})}};
+  /* 사진: 파일 주소는 7일짜리로 받아 이 폰에 적어 두고, 6일이 지나면 새로 받는다 */
+  const BK=sb.storage?.from('photos'),UK='tc-photo';let U={},heard=()=>{};try{U=JSON.parse(localStorage.getItem(UK)||'{}')}catch(e){}
+  const keepU=()=>{const n=Date.now();U=Object.fromEntries(Object.entries(U).filter(x=>x[1][1]>n).slice(-1500));try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}};
+  const fileUp=async(p,b)=>{for(let i=0;;i++){const r=await BK.upload(p,b,{contentType:'image/jpeg',cacheControl:'31536000'});if(!r.error||/exist|Duplicate/i.test(r.error.message))return;if(i>1)throw fail(r.error.message);await new Promise(y=>setTimeout(y,800*(i+1)))}};
+  const photo={on(f){heard=f},peek:p=>U[p]?.[1]>Date.now()?U[p][0]:'',drop(p){delete U[p]},
+    async urls(L){const need=L.filter(p=>!photo.peek(p));for(let i=0;i<need.length;i+=100){const r=await BK.createSignedUrls(need.slice(i,i+100),604800);if(r.error)throw fail(r.error.message);for(const x of r.data)if(x.signedUrl)U[x.path]=[x.signedUrl,Date.now()+6*864e5]}if(need.length)keepU();return Object.fromEntries(L.map(p=>[p,photo.peek(p)]))},
+    async blob(p){const r=await BK.download(p);if(r.error)throw fail(r.error.message);return r.data},
+    list:e=>go(sb.from('photos').select('id,by,w,h,at').eq('event_id',e).order('at',{ascending:false})),days:()=>rpc('photo_days'),
+    async add(e,s){const id=crypto.randomUUID(),p=`album/${e}/${id}`;await Promise.all([fileUp(p+'.jpg',s.big),fileUp(p+'_s.jpg',s.small)]);await go(sb.from('photos').insert({id,event_id:e,by:me.id,w:s.w,h:s.h}))},
+    async del(e,id){await go(sb.from('photos').delete().eq('id',id).select('id'),1);await BK.remove([`album/${e}/${id}.jpg`,`album/${e}/${id}_s.jpg`]).catch(()=>{})},
+    async face(m,b,s){const old=D.members[m]?.face,p=v=>[`face/${m}/${v}.jpg`,`face/${m}/${v}_s.jpg`];let v=null;if(b){v=crypto.randomUUID();const[x,y]=p(v);await Promise.all([fileUp(x,b),fileUp(y,s)])}
+      await rpc('face_set',{v,...(m===me.id?{}:{who:m})});if(old)await BK.remove(p(old)).catch(()=>{});return done('members')},
+    async sweep(){const L=await rpc('photo_left');if(L.length)await BK.remove(L)}};
   const store={
     on(c,f){cb[c]=f;f(D[c])},
     async set(c,id,v){
@@ -60,7 +73,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     approve:async id=>{await go(sb.from('members').update({status:'ok'}).eq('id',id).select('id'),1);return done('members')},
     link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
     push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
-    refresh:all};
+    photo,refresh:all};
   // 게스트: 로그인 없이 초대받은 일정 하나만 읽는다. 실시간 대신 잠깐씩 다시 읽는다
   async function guest(k,onGone){let last='',v;const G={members:{},info:{},wait:{},events:{},bills:{},club:{}},cb={};
     const read=async()=>{v=await rpc('guest_view',{k});const s=JSON.stringify(v);if(s===last)return;last=s;const me=v.data.guests?.[v.me]||v.data.players?.[v.me]||{};
@@ -74,8 +87,8 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     const a=await go(sb.from('members').select('id,n,op,status').eq('uid',s.user.id));me=a[0]||null;if(!me)await sb.auth.signOut({scope:'local'});return me}
   async function open(){await all();chan?.unsubscribe();
     const map={members:'members',member_info:'info',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
-    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));
+    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));chan.on('postgres_changes',{event:'*',schema:'public',table:'photos'},x=>heard(x.new?.event_id));
     let up=0;chan.subscribe(s=>{if(s==='SUBSCRIBED'){if(up++)all().catch(()=>{})}});return store}
-  return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,code,o={})=>enter({do:'join',name,pin,code,...o}),peek:tok=>rpc('guest_peek',{tok}),gjoin:(tok,n,a,w)=>rpc('guest_join',{tok,n,a:nul(a),w}),guest,reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;await sb.auth.signOut({scope:'local'})}};
+  return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,code,o={})=>enter({do:'join',name,pin,code,...o}),peek:tok=>rpc('guest_peek',{tok}),gjoin:(tok,n,a,w)=>rpc('guest_join',{tok,n,a:nul(a),w}),guest,reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;try{localStorage.removeItem(UK)}catch(e){}await sb.auth.signOut({scope:'local'})}};
 };
 if(typeof module!=='undefined')module.exports=remote;

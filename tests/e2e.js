@@ -1,27 +1,6 @@
-// 진짜 앱(docs/)을 시험용 DB에 붙여 가입, 승인, 권한, 저장을 브라우저로 눌러 본다. 사용: bash db/local_run.sh <postgrest> "node tests/e2e.js"
-const http=require('http'),fs=require('fs'),path=require('path'),cr=require('crypto'),{execFileSync}=require('child_process'),{chromium}=require('playwright');
-const DOCS=path.join(__dirname,'../docs'),SEC='x'.repeat(40),PORT=8140,b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
-const jwt=id=>{const h=b64({alg:'HS256',typ:'JWT'})+'.'+b64({role:'authenticated',aud:'authenticated',sub:id,exp:Math.floor(Date.now()/1e3)+3600});return h+'.'+cr.createHmac('sha256',SEC).update(h).digest('base64url')};
-const sql=q=>execFileSync('psql',[process.env.CLUB_DB,'-At','-v','ON_ERROR_STOP=1','-c',q]).toString().trim().split('\n')[0],lit=s=>"'"+String(s).replace(/'/g,"''")+"'",pins={};
-sql("delete from public.members where n='대기'");sql("update public.members set uid=null where not op");
-const login=b=>{const[id,uid]=(sql(`select id||'|'||coalesce(uid::text,'') from public.members where n=${lit(b.name)}`)||'|').split('|');
-  if(b.do==='login')return uid&&pins[uid]===b.pin?ses(uid):[401,{error:'wrong'}];
-  if(b.do==='join'){if(b.code!=='TEST')return[401,{error:'code'}];if(uid)return[409,{error:'taken'}];const u=cr.randomUUID();sql(`insert into auth.users(id) values('${u}')`);id?sql(`update public.members set uid='${u}',status='wait' where id='${id}'`):sql(`insert into public.members(uid,n,status) values('${u}',${lit(b.name)},'wait')`);pins[u]=b.pin;sql(`insert into public.member_info select id,${lit(b.phone)},${lit(b.birth)} from public.members where uid='${u}' on conflict(member_id) do update set phone=excluded.phone`);sql(`update public.members set w=${!!b.w} where uid='${u}'`);return ses(u)}
-  return[400,{error:'input'}]};
-const ses=u=>[200,{access_token:jwt(u),refresh_token:u}];pins['00000000-0000-0000-0000-000000000001']='111111';
-const T={js:'text/javascript',html:'text/html',png:'image/png',webmanifest:'application/manifest+json'};
-let newV='';const VER=fs.readFileSync(DOCS+'/index.html','utf8').match(/data-ver="(\w+)"/)[1];
-const srv=http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x'),B=[];for await(const c of q)B.push(c);const body=Buffer.concat(B),j=(s,o)=>{r.writeHead(s,{'content-type':'application/json'});r.end(JSON.stringify(o))};
-  if(u.pathname.startsWith('/rest/v1/')){const h={...q.headers};delete h.host;delete h['content-length'];if(h.authorization==='Bearer k')delete h.authorization;const x=await fetch('http://127.0.0.1:5480'+q.url.slice(8),{method:q.method,headers:h,body:body.length?body:undefined});r.writeHead(x.status,{'content-type':x.headers.get('content-type')||'application/json'});return r.end(Buffer.from(await x.arrayBuffer()))}
-  if(u.pathname==='/functions/v1/club-login')return j(...login(JSON.parse(body)));
-  if(u.pathname==='/auth/v1/user'){const id=JSON.parse(Buffer.from(q.headers.authorization.split('.')[1],'base64url')).sub;return j(200,{id,aud:'authenticated',role:'authenticated',email:'x'})}
-  if(u.pathname.startsWith('/auth/v1/logout')){r.writeHead(204);return r.end()}
-  if(u.pathname==='/config.js'){r.setHeader('content-type',T.js);return r.end(`window.CLUB={url:location.origin,key:'k'};`)}
-  const f=path.join(DOCS,u.pathname==='/'?'index.html':u.pathname);if(!f.startsWith(DOCS)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.setHeader('content-type',T[f.split('.').pop()]||'text/plain');r.end(newV&&/(index\.html|sw\.js)$/.test(f)?fs.readFileSync(f,'utf8').replaceAll(VER,newV):fs.readFileSync(f))}).listen(PORT);
-let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':g)};
-(async()=>{const br=await chromium.launch({channel:'chromium'}),OUT=process.env.SHOT;
-  const open=async()=>{const c=await br.newContext({reducedMotion:'reduce',timezoneId:'Asia/Seoul',viewport:{width:390,height:844},deviceScaleFactor:2}),p=await c.newPage();p.setDefaultTimeout(6000);p.er=[];p.on('pageerror',e=>p.er.push(e.message));p.on('console',m=>/Content Security/.test(m.text())&&p.er.push(m.text()));await p.goto(`http://localhost:${PORT}/`);await p.waitForSelector('form');
-    p.tx=()=>p.locator('#v').innerText();p.ck=async(a,v)=>{await p.click(`#v [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}, #tabs [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`);await p.waitForTimeout(250)};p.tab=async v=>{await p.click(`nav [data-v=${v}], header [data-v=${v}]`);await p.waitForTimeout(150)};p.shot=async n=>{if(OUT){await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:`${OUT}/e_${n}.png`})}};p.sync=async()=>{await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange',{bubbles:true})));await p.waitForTimeout(500)};return p};
+// 가입, 승인, 권한, 저장을 브라우저로 눌러 본다. 사용: bash db/local_run.sh <postgrest> "node tests/e2e.js"
+const{start,sql,ok,pins,srv,lit,FL,JP,DOCS,fs,setNew,VER,PORT,bad}=require('./e2e_base.js');
+(async()=>{const{br,open}=await start();
   const A=await open(),B=await open();await A.shot('login');ok('설치 안내',(await A.tx()).includes('먼저 폰에 앱을'));
   await A.fill('[name=name]','운영');await A.fill('[name=pin]','999999');await A.click('.go >> nth=-1');await A.waitForFunction(()=>document.getElementById('er').textContent);ok('틀린 번호 안내',(await A.locator('#er').innerText()).includes('맞지 않아요'));
   await A.fill('[name=pin]','111111');await A.click('form .go');await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(300);
@@ -68,13 +47,13 @@ let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':g
   await B.reload();await B.waitForSelector('nav button[aria-current]');await B.waitForTimeout(800);await B.tab('club');ok('메뉴에 폰 알림',(await B.tx()).includes('폰 알림'));await B.shot('push');await B.click('[data-a=pushon]');await B.waitForTimeout(700);ok('알림 켜면 저장',N()==='1'&&(await B.innerText('#toast')).includes('알림을 켰어요'),await B.innerText('#toast'));
   await B.reload();await B.waitForSelector('#v .tc');await B.waitForTimeout(800);await B.tab('club');ok('다시 열어도 켜져 있음',await B.locator('[data-a=pushoff]').count()===1);
   {const id=sql("select id from public.events where data->>'title'='시험 정기전'"),w=await B.context().newCDPSession(B);let reg;w.on('ServiceWorker.workerRegistrationUpdated',e=>reg=e.registrations[0]?.registrationId||reg);await w.send('ServiceWorker.enable');await B.waitForTimeout(300);await w.send('ServiceWorker.deliverPushMessage',{origin:`http://localhost:${PORT}`,registrationId:reg,data:JSON.stringify({title:'팀이 나왔어요',body:'시험 정기전',url:'./#ev='+id})});await B.waitForTimeout(700);
-    const n=await B.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(L=>L.map(x=>[x.title,x.body,x.data])));ok('알림이 뜸',n.length===1&&n[0][0]==='팀이 나왔어요'&&n[0][2]==='./#ev='+id,JSON.stringify(n));
+    const n=await B.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(L=>L.map(x=>[x.title,x.body,x.data])));ok('알림이 뜸',n.length===1&&n[0][0]==='팀이 나왔어요'&&n[0][2].u==='./#ev='+id,JSON.stringify(n));
     await B.evaluate(id=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{go:'ev='+id}})),id);await B.waitForTimeout(700);ok('누르면 그 일정이 열림',(await B.innerText('#nm')).includes('시험 정기전'));
     await B.goto(`http://localhost:${PORT}/#bill`);await B.goto('about:blank');await B.goto(`http://localhost:${PORT}/#ev=${id}`);await B.waitForSelector('nav button[aria-current]');await B.waitForTimeout(400);ok('닫혀 있어도 그 일정이 열림',(await B.innerText('#nm')).includes('시험 정기전'))}
   await B.tab('club');await B.waitForTimeout(500);await B.click('[data-a=pushoff]');await B.waitForTimeout(500);ok('알림 끄기',N()==='0');
   // 자동 업데이트: 적는 중에는 기다리고, 다 적으면 보던 화면 그대로 새 버전으로 바뀐다
   const ver=()=>B.evaluate(()=>document.documentElement.dataset.ver),back=()=>B.evaluate(()=>{const n=Date.now;Date.now=()=>n()+60000;document.dispatchEvent(new Event('visibilitychange'));Date.now=n});
-  await B.tab('game');await B.ck('evnew','벙');await B.fill('#f-title','적는 중');newV='aaaaaaaaaa';await back();await B.waitForTimeout(5000);ok('적는 중에는 안 바뀜',await ver()===VER&&await B.inputValue('#f-title')==='적는 중');
+  await B.tab('game');await B.ck('evnew','벙');await B.fill('#f-title','적는 중');setNew('aaaaaaaaaa');await back();await B.waitForTimeout(5000);ok('적는 중에는 안 바뀜',await ver()===VER&&await B.inputValue('#f-title')==='적는 중');
   await B.ck('cancel');await B.locator('#v [data-a=open]',{hasText:'시험 정기전'}).first().click();await B.ck('view','score');await B.waitForFunction(()=>document.documentElement.dataset.ver==='aaaaaaaaaa'&&document.querySelector('#nm')?.textContent,null,{timeout:20000}).catch(()=>{});await B.waitForTimeout(400);ok('스스로 새 버전으로 바뀜',await ver()==='aaaaaaaaaa');ok('보던 화면 그대로',(await B.innerText('#nm')).includes('시험 정기전')&&await B.locator('#v [data-g]').count()>0);ok('바뀌었다고 알림',(await B.innerText('#toast')).includes('새 버전'));await B.shot('upd');
   await B.evaluate(()=>window.same=1);await back();await B.waitForTimeout(5000);ok('같은 버전이면 다시 안 열림',await B.evaluate(()=>window.same===1));
   // 당겨서 새로고침: 실시간 연결 없이도 최신 점수를 받고, 적는 화면에서는 안 움직이고, 새 버전도 바로 받는다
@@ -82,9 +61,9 @@ let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':g
   await B.waitForTimeout(2500);
   await pull(40);await B.waitForTimeout(200);ok('조금만 당기면 아무 일 없음',await B.locator('#ptr').isHidden()&&!(await B.innerText('#toast')).includes('최신'));await pull(20,150);ok('옆으로 밀면 안 움직임',await B.locator('#ptr').isHidden());
   const rq=B.waitForResponse(r=>r.url().includes('/rest/v1/events'));await pull(260,0,()=>B.shot('ptr'));await rq;await B.waitForTimeout(900);ok('당기면 최신 기록을 다시 읽음',(await B.innerText('#toast')).includes('최신 내용')&&await B.locator('#ptr').isHidden());
-  newV='bbbbbbbbbb';await pull(260);await B.waitForFunction(()=>document.documentElement.dataset.ver==='bbbbbbbbbb'&&document.querySelector('#nm')?.textContent,null,{timeout:6000}).catch(()=>{});await B.waitForTimeout(400);ok('당기면 새 버전도 바로',await ver()==='bbbbbbbbbb'&&(await B.innerText('#nm')).includes('시험 정기전'));
+  setNew('bbbbbbbbbb');await pull(260);await B.waitForFunction(()=>document.documentElement.dataset.ver==='bbbbbbbbbb'&&document.querySelector('#nm')?.textContent,null,{timeout:6000}).catch(()=>{});await B.waitForTimeout(400);ok('당기면 새 버전도 바로',await ver()==='bbbbbbbbbb'&&(await B.innerText('#nm')).includes('시험 정기전'));
   await B.tab('game');await B.ck('evnew','벙');await B.fill('#f-title','그대로');await pull(260);await B.waitForTimeout(300);ok('적는 화면에서는 안 당겨짐',await B.inputValue('#f-title')==='그대로'&&await B.locator('#ptr').isHidden());await B.ck('cancel');
   await B.context().setOffline(true);await pull(260);await B.waitForTimeout(900);ok('인터넷이 없으면 안내',(await B.innerText('#toast')).includes('인터넷 연결'));await B.context().setOffline(false);
   ok('서비스 워커 등록',await B.evaluate(()=>navigator.serviceWorker.ready.then(r=>!!r.active)));await B.waitForTimeout(500);await B.context().setOffline(true);await B.reload({timeout:20000});await B.waitForTimeout(3000);ok('인터넷이 끊겨도 안내 화면',/연결|불러오지/.test(await B.tx()),await B.tx());await B.context().setOffline(false);await B.shot('off');
   await B.reload({timeout:20000});await B.waitForSelector('nav button[aria-current]');await B.tab('club');await B.click('[data-a=logout]');await B.click('[data-a=logout]');await B.waitForSelector('form');ok('로그아웃',true);
-  ok('오류 없음',!A.er.length&&!B.er.length,JSON.stringify([A.er,B.er]));console.log('failures',bad);await br.close();srv.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,900));process.exit(1)});
+  ok('오류 없음',!A.er.length&&!B.er.length,JSON.stringify([A.er,B.er]));console.log('failures',bad());await br.close();srv.close();process.exit(bad()?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,900));process.exit(1)});

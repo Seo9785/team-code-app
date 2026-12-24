@@ -13,10 +13,10 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/.test(id)) return new Response('ok');
     const p = await rpc('svc_push_take', { j: id });
     if (!p) return new Response('ok');
-    const text = JSON.stringify({ title: p.title, body: p.body, url: p.url }), gone: string[] = []; let ok = 0, no = 0;
-    await Promise.all(p.subs.map(async (s: { endpoint: string; p256dh: string; auth: string }) => {
+    const text = (k?: string) => JSON.stringify({ title: p.title, body: p.body, url: p.url, k }), gone: string[] = []; let ok = 0, no = 0;
+    await Promise.all(p.subs.map(async (s: { endpoint: string; p256dh: string; auth: string; k?: string }) => {
       try {
-        const r = await fetch(s.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { authorization: await vapid(s.endpoint, prv, SITE), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' }, body: await seal(text, s.p256dh, s.auth) });
+        const r = await fetch(s.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { authorization: await vapid(s.endpoint, prv, SITE), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' }, body: await seal(text(s.k ?? undefined), s.p256dh, s.auth) });
         if (r.ok) ok++; else { no++; if (r.status === 404 || r.status === 410) gone.push(s.endpoint); else console.error('push', new URL(s.endpoint).host, r.status, (await r.text()).slice(0, 200)) }
       } catch (e) { no++; console.error('push', e instanceof Error ? e.message : e) }
     }));
