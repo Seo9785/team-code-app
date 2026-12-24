@@ -1,7 +1,7 @@
 /* 진짜 저장소 연결. 화면 코드가 쓰는 on/set/update/del 모양을 그대로 지킨다 */
 const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const sb=lib.createClient(url,key,{auth:{storageKey:'teamcode-login'}});
-  const KO={ping_wait:'방금 알림을 보냈어요. 10분 뒤에 다시 보낼 수 있어요.',idea_full:'아직 확인하지 않은 의견이 20개예요. 운영진이 확인하면 더 보낼 수 있어요.',say_full:'한 일정에 한마디는 100개까지 남길 수 있어요.',photo_full:'한 일정에는 사진을 500장까지 올릴 수 있어요.',closed:'이미 지난 일정이라 참석을 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
+  const KO={idea_full:'아직 확인하지 않은 의견이 20개예요. 운영진이 확인하면 더 보낼 수 있어요.',say_full:'한 일정에 한마디는 100개까지 남길 수 있어요.',closed:'이미 지난 일정이라 바꿀 수 없어요.',one_card:'한 프레임에는 팀마다 카드 한 장만 쓸 수 있어요.',last_op:'운영진은 한 명 이상 있어야 해요.',not_member:'운영진 승인이 끝나야 쓸 수 있어요.',forbidden:'운영진만 할 수 있어요.',side_closed:'참가가 마감됐어요. 만든 사람에게 말해 주세요.',side_paid:'이미 참여가 끝났어요. 빠지려면 운영진에게 말해 주세요.',not_player:'점수판에 있는 사람만 참가할 수 있어요.',bad:'지금은 바꿀 수 없어요. 화면을 새로 열고 다시 해 주세요.',members_n_key:'같은 이름의 회원이 있어요. 구분되게 적어 주세요.',
     pin:'비밀번호는 생년월일이나 111111, 123456처럼 맞히기 쉬운 숫자로 만들 수 없어요.',input:'이름과 숫자 6자리를 확인해 주세요.',wrong:'이름이나 비밀번호가 맞지 않아요.',many:'지금 가입하는 사람이 많아요. 15분 뒤에 다시 해 주세요.',full:'오늘은 가입한 사람이 너무 많아요. 내일 다시 해 주세요.',taken:'이미 가입한 이름이에요. 로그인하거나 운영진에게 말해 주세요.',slow:'여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',phone:'핸드폰 번호를 확인해 주세요.',birth:'생년월일을 확인해 주세요.',guest_link:'초대 링크가 끝났거나 바뀌었어요. 새 링크를 받아 주세요.',guest_name:'같은 이름의 게스트가 있어요. 이름 뒤에 숫자를 붙여 주세요.',guest_input:'이름과 에버를 확인해 주세요.',guest_full:'게스트가 너무 많아요. 운영진에게 말해 주세요.',guest_gone:'초대가 끝났어요. 새 링크를 받아 주세요.',server:'잠시 연결이 안 돼요. 조금 뒤에 다시 해 주세요.'};
   const fail=m=>{const k=Object.keys(KO).find(k=>m===k||k==='members_n_key'&&String(m).includes(k)),e=new Error(m||'network');if(k){e.ko=KO[k];e.final=true}else if(/permission denied|row-level security/.test(m||'')){e.ko=KO.forbidden;e.final=true}return e};
   const go=async(q,n)=>{const r=await q;if(r.error)throw fail(r.error.message);if(n&&!r.data?.length)throw fail('forbidden');return r.data};
@@ -33,27 +33,23 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
         if(c.st==='in')await rpc('card_use',{e:id,i:n,g:c.g,fr:c.fr,target:nul(c.to)});else if(c.st==='out')await rpc('card_show',{e:id,t,i:n});else await rpc('card_back',{e:id,i:n})}},
     async update(id,p){const{rsvp,sides,paid,card,pay,...o}=p;
       if(pay)for(const[i,v]of Object.entries(pay)){const w=D.events[id]?.pay?.[i];await(i!==me.id||v==='ok'||w==='ok'?rpc('event_save',{e:id,p:{pay:{[i]:v}}}):rpc('pay_sent',{e:id,v:v==='sent'}))}
-      if(rsvp)for(const v of Object.values(rsvp))await rpc('rsvp',{e:id,v});
+      if(rsvp)await rpc('event_save',{e:id,p:{rsvp:Object.fromEntries(Object.entries(rsvp).filter(x=>x[1]==='yes'))},rep:['rsvp']}); // 참석자는 운영진이나 벙을 만든 사람이 통째로 바꿔 넣는다
       if(sides)for(const s in sides)await side(id,s,sides[s]);
       if(paid)for(const k in paid){const[a,b]=k.split('_');await rpc('paid_set',{e:id,a,b,amt:paid[k]})}
       if(card?.deck)await ev.deck(id,card);
       const x=D.events[id];if(o.players&&!D.members[me.id]?.op&&x?.kind==='정기전'){await rpc('score_set',{e:id,s:Object.fromEntries(Object.entries(o.players).map(([i,p])=>[i,p.s||{}]))});delete o.players}
       if(Object.keys(o).length)await rpc('event_save',{e:id,p:o})},
     async set(id,v){if(!D.events[id]){const{by,at,rsvp,...p}=v;return rpc('event_save',{e:id,p})}
-      const{games,teams,hw,players,plan}=v;await rpc('event_save',{e:id,p:{games,teams,hw,players,...(plan?{plan}:{})},rep:['players',...(v.card?[]:['card'])]})}};
+      const{games,teams,hw,players,plan,rsvp}=v;await rpc('event_save',{e:id,p:{games,teams,hw,players,...(plan?{plan}:{}),...(rsvp?{rsvp}:{})},rep:['players',...(rsvp?['rsvp']:[]),...(v.card?[]:['card'])]})}};
   /* 사진: 파일 주소는 7일짜리로 받아 이 폰에 적어 두고, 6일이 지나면 새로 받는다 */
-  const BK=sb.storage?.from('photos'),UK='tc-photo';let U={},heard=()=>{};try{U=JSON.parse(localStorage.getItem(UK)||'{}')}catch(e){}
+  const BK=sb.storage?.from('photos'),UK='tc-photo';let U={};try{U=JSON.parse(localStorage.getItem(UK)||'{}')}catch(e){}
   const keepU=()=>{const n=Date.now();U=Object.fromEntries(Object.entries(U).filter(x=>x[1][1]>n).slice(-1500));try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}};
   const fileUp=async(p,b)=>{for(let i=0;;i++){const r=await BK.upload(p,b,{contentType:'image/jpeg',cacheControl:'31536000'});if(!r.error||/exist|Duplicate/i.test(r.error.message))return;if(i>1)throw fail(r.error.message);await new Promise(y=>setTimeout(y,800*(i+1)))}};
-  const photo={on(f){heard=f},peek:p=>U[p]?.[1]>Date.now()?U[p][0]:'',drop(p){delete U[p]},
+  const photo={peek:p=>U[p]?.[1]>Date.now()?U[p][0]:'',drop(p){delete U[p]},
     async urls(L){const need=L.filter(p=>!photo.peek(p));for(let i=0;i<need.length;i+=100){const r=await BK.createSignedUrls(need.slice(i,i+100),604800);if(r.error)throw fail(r.error.message);for(const x of r.data)if(x.signedUrl)U[x.path]=[x.signedUrl,Date.now()+6*864e5]}if(need.length)keepU();return Object.fromEntries(L.map(p=>[p,photo.peek(p)]))},
     async blob(p){const r=await BK.download(p);if(r.error)throw fail(r.error.message);return r.data},
-    list:e=>go(sb.from('photos').select('id,by,w,h,at').eq('event_id',e).order('at',{ascending:false})),days:()=>rpc('photo_days'),
-    async add(e,s){const id=crypto.randomUUID(),p=`album/${e}/${id}`;await Promise.all([fileUp(p+'.jpg',s.big),fileUp(p+'_s.jpg',s.small)]);await go(sb.from('photos').insert({id,event_id:e,by:me.id,w:s.w,h:s.h}))},
-    async del(e,id){await go(sb.from('photos').delete().eq('id',id).select('id'),1);await BK.remove([`album/${e}/${id}.jpg`,`album/${e}/${id}_s.jpg`]).catch(()=>{})},
     async face(m,b,s){const old=D.members[m]?.face,p=v=>[`face/${m}/${v}.jpg`,`face/${m}/${v}_s.jpg`];let v=null;if(b){v=crypto.randomUUID();const[x,y]=p(v);await Promise.all([fileUp(x,b),fileUp(y,s)])}
-      await rpc('face_set',{v,...(m===me.id?{}:{who:m})});if(old)await BK.remove(p(old)).catch(()=>{});return done('members')},
-    async sweep(){const L=await rpc('photo_left');if(L.length)await BK.remove(L)}};
+      await rpc('face_set',{v,...(m===me.id?{}:{who:m})});if(old)await BK.remove(p(old)).catch(()=>{});return done('members')}};
   const say={on(f){say.f=f},list:e=>go(sb.from('says').select('id,p:photo_id,by,t:body,at').eq('event_id',e).order('at')),
     async add(e,p,t){const r=await sb.from('says').insert({event_id:e,photo_id:p||null,by:me.id,...(t?{body:t}:{})});if(r.error&&!(r.error.code==='23505'&&!t))throw fail(r.error.message)},
     del:id=>go(sb.from('says').delete().eq('id',id).select('id'),1)};
@@ -79,7 +75,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     deny:async id=>{const p=D.wait[id]?.prior;await call({do:'reset',id});await go(p?sb.from('members').update({status:'ok',prior:null}).eq('id',id).select('id'):sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
     /* 내보내기: 로그인을 지운다. 가입하면서 생긴 이름이면 이름도 지우고, 명단에 있던 이름이면 기록과 함께 남긴다 */
     kick:async id=>{const m=D.members[id];await call({do:'reset',id});if(m?.fresh)await go(sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
-    ping:e=>rpc('event_ping',{e}),ever:async(e,v)=>{await rpc('event_ever',{e,v});return done('events')},nudge:e=>rpc('event_nudge',{e}),link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
+    ever:async(e,v)=>{await rpc('event_ever',{e,v});return done('events')},link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
     push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
     photo,say,ideas:{list:()=>go(sb.from('ideas').select('id,by,t:body,done,at').order('at',{ascending:false}).limit(200)),add:t=>go(sb.from('ideas').insert({by:me.id,body:t})),
       done:(id,v)=>go(sb.from('ideas').update({done:v}).eq('id',id).select('id'),1),del:id=>go(sb.from('ideas').delete().eq('id',id).select('id'),1)},refresh:all};
@@ -96,7 +92,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     const a=await go(sb.from('members').select('id,n,op,status').eq('uid',s.user.id));me=a[0]||null;if(!me)await sb.auth.signOut({scope:'local'});return me}
   async function open(){await all();chan?.unsubscribe();
     const map={members:'members',member_info:'info',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
-    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));chan.on('postgres_changes',{event:'*',schema:'public',table:'photos'},x=>heard(x.new?.event_id));chan.on('postgres_changes',{event:'*',schema:'public',table:'says'},x=>say.f?.(x.new?.event_id));
+    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));chan.on('postgres_changes',{event:'*',schema:'public',table:'says'},x=>say.f?.(x.new?.event_id));
     let up=0;chan.subscribe(s=>{if(s==='SUBSCRIBED'){if(up++)all().catch(()=>{})}});return store}
   return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,o={})=>enter({do:'join',name,pin,...o}),peek:tok=>rpc('guest_peek',{tok}),gjoin:(tok,n,a,w)=>rpc('guest_join',{tok,n,a:nul(a),w}),guest,reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;try{localStorage.removeItem(UK)}catch(e){}await sb.auth.signOut({scope:'local'})}};
 };

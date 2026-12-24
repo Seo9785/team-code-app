@@ -5,12 +5,17 @@ const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/ht
 const W=(n=120)=>p.waitForTimeout(n),T=()=>p.locator('#v').innerText(),toast=()=>p.locator('#toast').innerText(),D=()=>p.evaluate(K=>JSON.parse(localStorage.getItem(K)),K),ck=async(a,v)=>{await p.click(`#v [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}, #tabs [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`);await W()},tab=async v=>{await p.click(`nav [data-v=${v}], header [data-v=${v}]`);await W()},who=async v=>{await p.evaluate(v=>{const o=document.getElementById('who');o.value=v;o.dispatchEvent(new Event('change',{bubbles:true}))},v);await W()};
 const shot=async n=>{if(O)await p.screenshot({path:`${O}/ck_${n}.png`,fullPage:true})},open=async()=>{await p.goto('http://localhost:8171/');await p.waitForSelector('#splash',{state:'detached'})},put=async f=>{await p.evaluate(([K,f])=>{const d=JSON.parse(localStorage.getItem(K));new Function('d',f)(d);localStorage.setItem(K,JSON.stringify(d));sessionStorage.clear()},[K,f]);await open()},ev=async id=>{await tab('game');await ck('open',id)};
 await open();
-// 참석
-await who('m9');await ev('e2');const R='#v [data-a=rsvp]';await p.click(R);await W(300);await p.click(R);await W(200);ok('빠르게 두 번 눌러도 참석',(await D()).events.e2.rsvp.m9==='yes'&&(await toast()).includes('참석을 알렸어요'),await toast());
-await W(1500);await p.click(R);await W(200);ok('천천히 다시 누르면 취소',!(await D()).events.e2.rsvp.m9&&(await toast()).includes('취소했어요'),await toast());
+// 참석: 회원이 누르는 버튼은 없고, 운영진이나 벙을 만든 사람이 참석자를 넣는다
+const NO='#v [data-a=rsvp],#v [data-a=att]';
+await who('m9');await ev('e2');ok('회원에게는 참석 버튼이 없음',!await p.locator(NO).count()&&(await T()).includes('박서준님에게 참석을 알려 주세요'),await T());
+await who('m3');await ev('e2');await ck('att');await ck('pick','m9');await ck('attsave');await W(200);ok('벙을 만든 사람이 참석자를 넣음',(await D()).events.e2.rsvp.m9==='yes'&&(await toast()).includes('참석자를 저장했어요'),await toast());
+await who('m9');await ev('e2');ok('넣은 회원에게 보임',(await T()).includes('참석 명단에 있어요'),await T());await tab('home');ok('홈 카드에도 보임',(await p.locator('#sw').innerText()).includes('참석 명단에 있어요'));await shot('in');
+await who('m3');await ev('e2');await ck('att');await ck('pick','m9');await ck('attsave');await W(200);ok('빼면 지워짐',(await D()).events.e2.rsvp.m9!=='yes'&&(await D()).events.e2.rsvp.m3==='yes',JSON.stringify((await D()).events.e2.rsvp));
+await ev('e1');ok('정기전 참석자는 운영진만 넣음',!await p.locator(NO).count());
 await who('m5');await tab('bill');ok('회비 화면에 참가비',(await T()).includes('참가비를 보내 주세요')&&(await p.innerText('#sum')).includes('내가 낼 돈'),await T());await shot('bill');
 await ck('epay','e1');ok('보냈다고 하면 확인 중',(await p.innerText('#sum')).includes('확인하고 있어요'),await p.innerText('#sum'));
-await ev('e1');await p.click(R);await W();ok('보낸 돈이 있으면 한 번 더 물음',(await p.innerText(R)).includes('한 번 더')&&(await D()).events.e1.rsvp.m5==='yes');await p.click(R);await W(200);ok('취소하면 보낸 돈 안내',(await T()).includes('보낸 참가비는 운영진에게')&&(await toast()).includes('보낸 참가비'),await toast());await shot('cancel');
+await who('m1');await ev('e1');await ck('att');await ck('pick','m5');await ck('attsave');await W(200);ok('운영진이 참석자에서 뺌',!(await D()).events.e1.rsvp.m5&&(await D()).events.e1.pay.m5==='sent');
+await who('m5');await ev('e1');ok('보낸 뒤에 빠지면 보낸 돈 안내',(await T()).includes('참석자에서 빠졌어요')&&(await T()).includes('보낸 참가비는 운영진에게')&&!(await T()).includes('소모임에서 눌러'),await T());await shot('cancel');
 // 새 일정
 await tab('game');await ck('evnew','벙');const n0=Object.keys((await D()).events).length;await ck('evsave');ok('빈 일정은 저장 안 됨',Object.keys((await D()).events).length===n0&&(await toast()).includes('장소'));
 await p.fill('#f-title','쓰던 벙');await tab('home');await tab('game');await ck('evnew','벙');ok('쓰던 글이 남음',await p.inputValue('#f-title')==='쓰던 벙');
@@ -25,8 +30,11 @@ const late=async(rot)=>{await put(`const e=d.events.e1;Object.assign(e,{games:3,
   await ev('e1');await ck('setup','sync');await ck('start');await W(300);const e=(await D()).events.e1,t=i=>rot?e.players[i].t.g0:e.players[i].team;ok((rot?'게임마다':'같은 팀')+': 친 게임의 팀과 팀 핸디 그대로',e.teams===2&&!!e.players.m10&&[1,2,3,4,5,6,7,8,9].every(k=>t('m'+k)===(k-1)%2)&&e.plan.th[rot?'g0':'a'][1]===15,JSON.stringify([e.teams,e.plan.th,Object.values(e.players).map(x=>x.t||x.team)]))};
 await late(false);await late(true);
 await ck('view','join');await ck('setup');await p.click('[data-k=teams][data-v="3"]');await W();await ck('start');ok('친 뒤 팀 수를 바꾸면 한 번 더 물음',(await p.innerText('[data-a=start]')).includes('이미 친 게임의 팀도')&&(await D()).events.e1.teams===2);await ck('cancel');
-// 점수판을 연 뒤 참석
-await who('m11');await ev('e1');await p.click(R);await W(200);ok('팀이 없는 까닭',(await T()).includes('아직 팀이 없어요'));await shot('late');await who('m2');await W(1500);if(await p.locator(R).count()){await p.click(R);await W();if((await D()).events.e1.rsvp.m2)await p.click(R);await W(200)}ok('취소해도 팀에 남은 까닭',(await T()).includes('팀에는 아직 이름이 있어요'),await T());
+// 점수판을 연 뒤에는 운영진이 참석자와 팀을 함께 고친다
+await who('m11');await ev('e1');ok('점수판을 연 뒤에도 회원에게는 안내만',(await T()).includes('참석은 소모임에서 눌러 주세요')&&!await p.locator(NO).count(),await T());await shot('late');
+await who('m1');await ev('e1');ok('운영진에게는 참석자와 팀 고치기',!await p.locator(NO).count()&&(await T()).includes('참석자 10명으로 점수판을 열었어요'),await T());await p.click('#v .card [data-a=setup]');await W();await ck('pick','m11');await ck('start');await W(300);
+{const e=(await D()).events.e1;ok('늦게 온 사람은 참석자와 팀에 함께 들어감',!!e.players.m11&&e.rsvp.m11==='yes'&&e.players.m1.s.g0==='150'&&Object.keys(e.rsvp).filter(i=>e.rsvp[i]==='yes').length===11,JSON.stringify(e.rsvp))}
+await who('m11');await ev('e1');ok('넣은 회원에게 참가비',(await T()).includes('참석 명단에 있어요')&&(await T()).includes('참가비를 보내 주세요'),await T());
 // 사이드에 든 사람과 게임 수
 await who('m1');await put(`d.events.e1.sides={q1:{t:'fee',open:true,n:'돈 건 사이드',amt:1000,g:2,hc:false,d:'auto',p:{m3:1,m4:1},fee:{m3:1,m4:1},by:'m1'}}`);await ev('e1');await ck('setup');await ck('pick','m3');await ck('start');ok('돈을 건 사람은 못 뺌',!!(await D()).events.e1.players.m3&&(await toast()).includes('사이드에 돈을 걸어서'),await toast());await ck('pick','m3');await p.locator('[data-a=step][data-k=games]').first().click();await ck('start');ok('사이드에 필요한 게임은 못 줄임',(await D()).events.e1.games===3&&(await toast()).includes('3게임이 필요'),await toast());await ck('cancel');
 // 정산
@@ -41,6 +49,7 @@ await who('m1');await tab('home');const go=async(v,n)=>p.locator(`#v .card:has([
 await tab('game');ok('새 일정 만들기가 먼저 (사용자 선택)',/^새 일정 만들기/.test(await T()));
 await who('m1');await ev('e3');ok('지난 일정에는 제출 명단이 없음',!(await T()).includes('제출 명단'));
 await p.setViewportSize({width:280,height:640});for(const v of['home','bill','rank']){await tab(v);const o=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('header button,.sc b,.tt,.dt td')].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||e.getClientRects().length>1)).map(e=>e.textContent),(()=>{const a=document.querySelector('#logo img')?.getBoundingClientRect(),b=document.querySelector('[data-a=guide]').getBoundingClientRect();return a&&a.width&&b.width?a.right>b.left:false})()]);ok('글자를 키운 폰 '+v,o[0]<=0&&!o[1].length&&!o[2],JSON.stringify(o))}
+await who('m12');await tab('home');{const o=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('.foot')].map(f=>f.scrollWidth-f.clientWidth),[...document.querySelectorAll('.foot .fs')].map(f=>f.textContent)]);ok('글자를 키운 폰에서 일정 카드의 참석 안내가 줄을 바꿈',o[0]<=0&&o[1].length>0&&o[1].every(x=>x<=1)&&o[2].some(t=>t.includes('소모임')),JSON.stringify(o))}await shot('foot280');
 // 벙 점수를 에버에 넣는 승인
 await put('d.events.e5.ever=undefined');await who('m5');await ev('e5');await ck('view','result');ok('회원에게는 승인 버튼 없음',!await p.locator('#v [data-a=ever]').count()&&(await T()).includes('운영진이 승인하면'),await T());
 await who('m1');await tab('home');ok('운영진 홈에 승인할 벙',(await T()).includes('에버에 넣을 벙 점수 1개'));await shot('everhome');const AV=async()=>p.evaluate(()=>T_.stats('').find(x=>x.id==='m5')),a0=await AV();await ck('everopen');await W(300);ok('일정을 보고 홈에 왔다가 다시 눌러도 열림',await p.evaluate(()=>T_.S.eid==='e5'&&T_.S.view==='result'));await shot('ever');await ck('ever','ok');const a1=await AV();

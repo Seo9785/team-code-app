@@ -36,5 +36,5 @@ P=['표지','오늘 할 일 세 가지','안드로이드 폰에 깔기','아이�
 (D/'start/index.html').write_text((S/'start.html').read_text().replace('__PAGES__',''.join((f'<a href="start/#slot">' if i in(3,21) else '')+f'<img src="start/p{i:02d}.webp" width="810" height="1440" loading="lazy" alt="{i}쪽 {t}">'+('</a>' if i in(3,21) else '') for i,t in enumerate(P,1))))
 (D/'start/start.js').write_text("document.getElementById('slot').innerHTML=window.installCard?.()||'<div class=\"card\"><b class=\"ct\">앱이 깔려 있어요</b><a class=\"b go\" href=\"./\">앱 열기</a></div>';\n")
 L=['./','config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js','manifest.webmanifest','icons/logo.png','icons/icon3-192.png','icons/badge.png']
-sw=(S/'sw.js').read_text().replace('__FILES__',json.dumps(L)).replace('__API__',json.dumps({'url':URL,'key':KEY}));ver=hashlib.sha256(''.join(files.values()).encode()+sw.encode()).hexdigest()[:10]
+sw=(S/'sw.js').read_text().replace('__FILES__',json.dumps(L));ver=hashlib.sha256(''.join(files.values()).encode()+sw.encode()).hexdigest()[:10]
 (D/'sw.js').write_text(sw.replace('__VER__',ver));(D/'index.html').write_text(h.replace('<html lang="ko">',f'<html lang="ko" data-ver="{ver}">',1));(D/'.nojekyll').write_text('');print('ok',ver)
