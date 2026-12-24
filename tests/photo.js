@@ -2,7 +2,7 @@
 const{start,sql,ok,pins,srv,lit,FL,JP,DOCS,fs,setNew,VER,PORT,bad}=require('./e2e_base.js');
 (async()=>{const{br,open}=await start();
   const U='00000000-0000-0000-0000-000000000002';sql(`update public.members set uid='${U}',n='새회원',a=165 where n='가'`);pins[U]='222222';sql("insert into public.events values('evpic','{\"kind\":\"정기전\",\"title\":\"사진 시험\",\"date\":\"2026-01-01\"}')");
-  const inn=async(n,p)=>{const x=await open();await x.addInitScript(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return String(k).startsWith('tc-guide')?'1':g.call(this,k)}});await x.reload();await x.waitForSelector('form');await x.fill('[name=name]',n);await x.fill('[name=pin]',p);await x.click('form .go');await x.waitForSelector('nav button[aria-current]');await x.waitForTimeout(300);return x};
+  const inn=async(n,p)=>{const x=await open();await x.addInitScript(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return String(k).startsWith('tc-guide')?'1':g.call(this,k)}});await x.reload();await x.waitForSelector('form,#fst');if(await x.locator('#fst').count())await x.click('[data-go=in]');await x.fill('[name=name]',n);await x.fill('[name=pin]',p);await x.click('form .go');await x.waitForSelector('nav button[aria-current]');await x.waitForTimeout(300);return x};
   const[A,B]=await Promise.all([inn('운영','111111'),inn('새회원','222222')]);
   // 사진첩은 없고 프로필 사진만 남는다
   const pick=async(p,sel,files)=>{const[c]=await Promise.all([p.waitForEvent('filechooser'),p.locator(sel).first().click()]);await c.setFiles(files)};

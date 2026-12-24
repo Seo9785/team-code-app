@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="6d75f2e187">
+<html lang="ko" data-ver="9d395c1f25">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -46,7 +46,7 @@ main{padding-top:var(--gap)}main h2{font-size:var(--f-card);margin:22px 2px 10px
 .line,.man{display:flex;align-items:center;justify-content:space-between;gap:12px}.man{padding-block:14px}.man>span:nth-child(2){flex:1}.rk{font:700 15px var(--head);color:var(--soft);width:30px}
 .key,.go2{background:var(--key);color:var(--keyink)}.go2{border-radius:var(--r-btn);padding:0 14px;line-height:44px;font:700 15px/44px var(--head);white-space:nowrap}
 .g{display:grid;gap:8px;margin-top:12px}.g label{text-align:center;font-size:13px}.g input{text-align:center;font:700 22px var(--head);height:50px;padding:0;border:1px solid transparent}
-.g .now{background:var(--key);border-color:var(--gold)}.g input[aria-invalid=true]{border:2px solid var(--bad);background:var(--badbg);color:var(--bad)}
+.g .now{background:var(--key);border-color:var(--gold)}.g input[readonly]{background:none;border-color:transparent;color:var(--soft);cursor:default}#off{position:fixed;inset:0 0 auto;z-index:8;height:28px;background:var(--badbg);color:var(--bad);font:700 13px/28px var(--head);text-align:center}body.off{padding-top:28px}body.off header{top:28px}#st.ok{color:var(--gold)}#st.ok::before{content:"✓ "}.g input[aria-invalid=true]{border:2px solid var(--bad);background:var(--badbg);color:var(--bad)}
 summary{min-height:var(--tap);display:flex;align-items:center;justify-content:center;font:700 15px var(--head);color:var(--soft);cursor:pointer}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);z-index:5}nav .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-block:8px}
 nav button{min-height:54px;background:none;color:var(--soft);font-size:14px;padding:0}nav button[aria-current=page]{color:var(--gold)}nav svg{display:block;width:44px;height:30px;padding:5px 0;margin:0 auto 3px;fill:currentColor;border-radius:10px}nav button[aria-current=page] svg{background:var(--gold);fill:var(--on)}
@@ -99,7 +99,7 @@ main .hd{flex-wrap:wrap;row-gap:0}.hd>span:first-child{white-space:nowrap}.two{m
 .fk{display:grid;place-items:center;min-height:42px;border-radius:12px;background:var(--box);font:700 15px var(--head);padding:0 16px}.fk.go{background:var(--gold);color:var(--on)}
 #guide{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink)}#guide[open]{display:flex;flex-direction:column}#guide>*{width:100%;max-width:420px;margin-inline:auto}
 .gv{flex:1;display:grid;align-content:center;padding:12px 0}.gv .card{display:grid;gap:12px;padding:24px 22px;margin:0}.gv .big{font-size:52px;line-height:1}.gv .card>.soft{text-align:center}.fl+.fl{border-top:1px solid var(--line);padding-top:12px}.bds{display:flex;justify-content:center;gap:8px}.bds .bd{width:31%;max-width:110px;height:auto}
-.gt{min-height:168px}.gt h2{font-size:24px;line-height:1.3;margin:0 0 8px}.gt p{color:var(--soft)}#guide .gb{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr;margin:16px auto 4px}#guide .dots{margin:0 auto}
+.gt{min-height:168px}.gv .ex{justify-self:start;font-size:13px;color:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-bottom:8px}.gq{flex:1;min-height:0;overflow-y:auto;padding:8px 0;margin-bottom:14px}.gq h2{font-size:24px;line-height:1.3;margin:0 0 8px}.gq details{border-bottom:1px solid var(--line)}.gq summary{justify-content:space-between;gap:10px;text-align:start;color:var(--ink);font-size:16px;padding:6px 0}.gq summary::after{content:"보기";flex:none;font:500 14px var(--body);color:var(--soft)}.gq details[open] summary::after{content:"접기"}.gq p{color:var(--soft);margin:0 2px 12px}.gq .thc{margin:0 0 12px}.gt h2{font-size:24px;line-height:1.3;margin:0 0 8px}.gt p{color:var(--soft)}#guide .gb{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr;margin:16px auto 4px}#guide .dots{margin:0 auto}
 .cf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}.cf i{position:absolute;top:0;width:9px;height:14px;opacity:0}
 .champ{display:grid;justify-items:center;gap:2px;margin:14px 0 6px;padding:18px 12px;border-radius:14px;background:var(--key);border:1px solid var(--gold);text-align:center}.champ svg{width:52px;margin-bottom:4px}.champ b{font-size:26px;line-height:1.25}.champ .gold{font:700 18px var(--head)}
 button{transition:transform .12s,background-color .2s,color .2s}button:active{transform:scale(.95)}.cells>div{transition:background-color .35s,color .35s}.tbar i,.bar i{transition:width .5s}
@@ -151,6 +151,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}.ins{width:100%;max-width:460px;m
 <main id="v"><div class="sk" role="status"><span class="vh">기록을 불러오고 있어요.</span><div class="card"><i style="width:46%"></i><i class="b" style="width:62%"></i><i></i><i class="b"></i></div><div class="card"><i style="width:34%"></i><i style="width:78%"></i></div><div class="card"><i style="width:52%"></i><i></i><i style="width:66%"></i></div></div></main>
 <nav><div class="in">
 <button data-a="tab" data-v="home"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2 2 11h3v11h5v-7h4v7h5V11h3z"/></svg>홈</button><button data-a="tab" data-v="game"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1c2.500 0 3.500 2 3.200 4-.3 2-1.200 3-.9 5 .4 3 2.700 4 2.700 8 0 2-.7 4-1.400 5H8.400C7.700 22 7 20 7 18c0-4 2.300-5 2.700-8 .3-2-.6-3-.9-5C8.500 3 9.500 1 12 1z"/></svg>일정</button><button data-a="tab" data-v="bill"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5h20v14H2zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg>회비</button><button data-a="tab" data-v="rank"><svg viewBox="0 0 24 24"><path d="M2 12h6v10H2zM9 3h6v19H9zM16 8h6v14h-6z"/></svg>기록</button></div></nav>
+<div id="off" role="status" hidden>인터넷이 끊겼어요. 다시 연결되면 저절로 이어져요.</div>
 <div id="toast" role="alert" hidden></div>
 <script src="config.js"></script><script src="supabase-2.57.4.js"></script><script src="remote.js"></script><script src="pwa.js"></script><script src="app.js"></script>
 </body></html>
