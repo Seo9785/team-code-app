@@ -228,3 +228,17 @@ insert into public.members(n,a,status,prior) values('옛회원',170,'wait','diff
 select t.c('prior kept','01',$q$with d as (delete from members where n='옛회원' returning 1) select count(*) from d$q$,'n=0'),t.c('prior member set','02',$q$with d as (update members set prior=null where n='옛회원' returning 1) select count(*) from d$q$,'n=0'),
  t.c('prior back','01',$q$with d as (update members set status='ok',prior=null where n='옛회원' returning 1) select count(*) from d$q$,'n=1');
 select t.c('prior then delete','01',$q$with d as (delete from members where n='옛회원' returning 1) select count(*) from d$q$,'n=1');
+-- 가입: 바로 쓰는 회원도, 확인을 기다리는 회원도 운영진에게 알린다. 가입한 날은 회원이 못 고친다 (017)
+delete from private.push_out;
+create function net.http_post(url text, body jsonb) returns bigint language sql as $$ insert into net.q values(body) returning 1::bigint $$;
+insert into private.push_subs(endpoint,member_id,p256dh,auth) select t.ep('join'||row_number() over()),id,repeat('a',87),repeat('b',22) from public.members where op and status='ok' on conflict do nothing;
+insert into auth.users values('00000000-0000-0000-0000-0000000000a1'),('00000000-0000-0000-0000-0000000000a2');
+insert into public.members(n,status) values('바로온','wait'),('확인중','wait');
+update public.members set uid='00000000-0000-0000-0000-0000000000a1',status='ok',joined=now() where n='바로온';
+do $$ declare g text:=(select title||'|'||body||'|'||cardinality(ids) from private.push_out order by at desc,ctid desc limit 1); begin if g='새 회원이 가입했어요|바로온님이 가입했어요. 모르는 사람이면 메뉴에서 내보내 주세요.|'||(select count(*) from public.members where op and status='ok') then raise notice 'PASS join push now'; else raise notice 'FAIL join push now %',g; end if; end $$;
+update public.members set uid='00000000-0000-0000-0000-0000000000a2',prior='diff',joined=now() where n='확인중';
+do $$ declare g text:=(select title||'|'||body||'|'||cardinality(ids) from private.push_out order by at desc,ctid desc limit 1); begin if g='가입 확인이 필요해요|확인중님이 운영진 확인을 기다려요. 메뉴에서 확인해 주세요.|'||(select count(*) from public.members where op and status='ok') then raise notice 'PASS join push hold'; else raise notice 'FAIL join push hold %',g; end if; end $$;
+update public.members set a=160 where n='바로온';
+do $$ begin if (select count(*) from private.push_out)=2 then raise notice 'PASS join push once'; else raise notice 'FAIL join push once %',(select count(*) from private.push_out); end if; end $$;
+select t.c('joined not writable','01',$q$update members set joined=now() where n='바로온'$q$,'permission denied'),t.c('joined readable','02',$q$select count(*) from members where joined is not null and status='ok'$q$,'n=1');
+delete from public.members where n in('바로온','확인중');delete from private.push_out;

@@ -2,7 +2,7 @@ const B=60/152,ev=(o)=>`#v [data-a="${o}"]`;
 const go=(me,ev,view)=>`(()=>{const s=document.querySelector('#who');s.value='${me}';s.dispatchEvent(new Event('change',{bubbles:true}))})();`;
 module.exports=[
 {n:'hook',b:[0,14],free:'hook',cap:[[-1,'정기전 날<br><em>우리 톡방</em>'],[B*11,'이제 톡방에<br><em>안 물어봐도 돼요</em>']]},
-{n:'join',b:[14,34],url:'/app/',red:1,m:'smile',cap:[[0,'<em>우리 클럽 앱</em>이<br>생겼어요'],[3.1,'이름 적고<br><em>가입 신청</em>하면 끝']],a:[{t:3.5,tap:'form [data-go=up]'},{t:3.75,set:{phone:'01000001234',birth:'19900101'}},{t:3.9,scroll:'form',off:20,d:.4},{t:4.3,type:'강태오',into:'[name=name]',dt:.14},{t:4.85,type:'123456',into:'[name=pin]',dt:.07},{t:5.3,scroll:'[name=pin]',off:60,d:.5},{t:6.1,tap:'form .go'},{t:6.2,m:'joy'},{t:6.6,scroll:0,d:.2}]},
+{n:'join',b:[14,34],url:'/app/',red:1,m:'smile',cap:[[0,'<em>우리 클럽 앱</em>이<br>생겼어요'],[2.0,'이름 적고 가입하면<br><em>바로 시작</em>']],a:[{t:2.1,tap:'form [data-go=up]'},{t:2.35,set:{phone:'01000001234',birth:'19900101'}},{t:2.5,scroll:'form',off:20,d:.4},{t:2.9,type:'강태오',into:'[name=name]',dt:.14},{t:3.45,type:'123456',into:'[name=pin]',dt:.07},{t:3.9,scroll:'[name=pin]',off:60,d:.5},{t:4.9,tap:'form .go'},{t:5.0,m:'joy'},{t:5.6,swap:{url:'/pv',me:'m9',tab:'home'}}]},
 {n:'att',b:[34,56],url:'/pv',me:'m9',tab:'game',m:'wink',cap:[[0,'정기전 참석은<br><em>버튼 한 번</em>'],[3.1,'참가비 보낼<br><em>토스도 바로</em> 열려요'],[5.5,'<em>송금 완료</em>까지<br>눌러야 진짜 끝']],a:[{t:1.1,tap:'#v [data-a=open]::연말 정기전'},{t:2.6,tap:'#v [data-a=rsvp]'},{t:3.1,toss:1},{t:5.0,toss:0},{t:5.4,scroll:'#v .card:has([data-a=epay])',off:260,d:.5},{t:7,tap:'#v [data-a=epay]'},{t:7.1,m:'joy'}]},
 {n:'push',b:[56,68],free:'push',cap:[[0,'새 일정은<br><em>폰 알림</em>으로 와요'],[2.2,'안드로이드는 알림에서<br><em>참석하기</em> 꾹']]},
 {n:'team',b:[68,80],url:'/pv',me:'m9',tab:'game',open:'e1',pre:["#v [data-a=rsvp]","#v [data-a=epay]"],red:1,m:'smile',cap:[[0,'저 몇 번<br>레인이에요?'],[1.9,'<em>게임마다</em> 팀이랑<br>레인이 나와요']],preScroll:['#v .seg:has([data-a=g])',150],a:[{t:1.8,tap:'#v [data-a=g][data-v="1"]'},{t:3.2,tap:'#v [data-a=g][data-v="2"]'}]},
@@ -12,6 +12,7 @@ module.exports=[
 {n:'photo',b:[130,144],url:'/pv',me:'m5',tab:'photo',red:1,m:'smile',cap:[[0,'사진은 톡방 말고<br><em>사진첩</em>에'],[3.2,'마음에 들면<br><em>응원</em> 꾹']],a:[{t:1.2,tap:'#v .al button'},{t:2.5,tap:'#v .pg button'},{t:4.0,tap:'#see [data-u=cheer]'},{t:4.1,m:'joy'}]},
 {n:'rank',b:[144,160],url:'/pv',me:'m5',tab:'rank',m:'joy',cap:[[0,'지금 1등은<br><em>누구일까?</em>'],[3.6,'에버, 하이게임<br><em>1등을 노려요</em>']],a:[{t:.7,tap:'#tabs [data-v=rank]'},{t:2.0,scroll:'#v .seg.five',off:195,d:.6},{t:4.0,tap:'#v [data-a=sort][data-v=hi]'}]},
 {n:'up',b:[160,174],url:'/pv',me:'m5',tab:'rank',pre:['#tabs [data-v=rank]'],preScroll:['#v .seg.five',195],red:1,m:'wow',cap:[[0,'에버가 낮아도<br><em>1등 할 수 있어요</em>'],[2.6,'많이 오르면<br><em>상승 랭킹</em> 1등']],a:[{t:1.9,tap:'#v [data-a=sort][data-v=up]'},{t:2.0,m:'joy'}]},
-{n:'sea',b:[174,188],url:'/pv',me:'m5',tab:'rank',pre:['#tabs [data-v=rank]'],m:'wink',cap:[[0,'석 달마다<br><em>시즌 MVP</em>'],[2.9,'이번 주인공은<br><em>바로 나?</em>']],a:[{t:.9,tap:'#v [data-a=season]'},{t:1.0,m:'joy'}]},
-{n:'tier',b:[188,202],free:'tier',cap:[[0,'에버가 오르면<br><em>티어도 반짝</em>'],[2.9,'내 자리는<br><em>어디까지?</em>']]},
-{n:'end',b:[202,216],free:'end',cap:[[0,'새해 첫 정기전에서<br><em>만나요!</em>']]}];
+{n:'sea',b:[174,190],url:'/pv',me:'m5',tab:'rank',pre:['#tabs [data-v=rank]'],m:'wink',cap:[[0,'석 달마다<br><em>시즌 MVP</em>'],[2.3,'<em>소정의 상품</em>이<br>있을지도..?<small>(아직 협의 중)</small>']],a:[{t:.9,tap:'#v [data-a=season]'},{t:1.0,m:'joy'},{t:2.4,m:'wow'}]},
+{n:'tier',b:[190,204],free:'tier',cap:[[0,'에버가 오르면<br><em>티어도 반짝</em>'],[2.9,'내 자리는<br><em>어디까지?</em>']]},
+{n:'badge',b:[204,218],url:'/pv',me:'m5',tab:'rank',red:1,m:'smile',preScroll:['#v [data-a=awx]',330],cap:[[0,'<em>업적 뱃지</em>도<br>모아 보세요'],[2.0,'200 클럽부터<br><em>퍼펙트</em>까지']],a:[{t:1.1,tap:'#v [data-a=awx]'},{t:1.2,m:'joy'},{t:1.5,scroll:'#v [data-a=awx]',off:165,d:.6}]},
+{n:'end',b:[218,232],free:'end',cap:[[0,'새해 첫 정기전에서<br><em>만나요!</em>']]}];

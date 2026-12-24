@@ -10,7 +10,9 @@ const K='teamcode-preview-12';
  async function scene(s){const c=await b.newContext({viewport:{width:1080,height:1920},userAgent:'Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36',timezoneId:'Asia/Seoul',locale:'ko-KR',serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',s.n,e.message));p.on('console',m=>/TERR/.test(m.text())&&console.log(s.n,m.text()));p.setDefaultTimeout(15000);await p.addInitScript(STUB);if(NAVY)await p.addInitScript(()=>{window.NAVY=1});
   await p.goto(U+'/comp.html');await p.evaluate(()=>document.fonts.load('80px Jua','가나다라마바사'));const d0=s.b[0]*B,LEN=(s.b[1]-s.b[0])*B;
   const f0=Math.round(d0*FPS),f1=Math.round(s.b[1]*B*FPS);
-  if(s.url){const load=async()=>{await p.evaluate(u=>new Promise(r=>{const f=document.getElementById('f');f.onload=r;f.src=u}),s.url+'?'+Math.random());return p.frames().find(f=>f.url().includes(s.url))};let f=await load();const tk=async n=>{for(let i=0;i<n;i++){await f.evaluate(()=>{__tick(100);document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})});}};
+  // 장면 도중에 화면을 통째로 바꿀 때(swap)도 같은 방법으로 연다
+  let f;const load=async(u=s.url)=>{await p.evaluate(u=>new Promise(r=>{const f=document.getElementById('f');f.onload=r;f.src=u}),u+'?'+Math.random());return p.frames().find(f=>f.url().includes(u))},tk=async n=>{for(let i=0;i<n;i++){await f.evaluate(()=>{__tick(100);document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})});}};
+  if(s.url){f=await load();
    if(s.url==='/pv'){await tk(30);
     if(s.edit)await f.evaluate(([K,m])=>{const d=JSON.parse(localStorage.getItem(K))||null;if(!d)throw Error('저장소 없음')},[K,s.edit]).catch(async()=>{await f.evaluate(()=>{const s=document.querySelector('#who');s.value='m2';s.dispatchEvent(new Event('change',{bubbles:true}));});});
     const ck=async x=>{await f.locator(x).first().evaluate(e=>e.click());for(let i=0;i<4;i++){await p.waitForTimeout(40);await tk(5)}};
@@ -24,6 +26,6 @@ const K='teamcode-preview-12';
     await tk(60);if(s.preScroll)await f.evaluate(([x,o])=>scrollTo(0,document.querySelector(x).getBoundingClientRect().top+scrollY-o),s.preScroll)}
    await p.waitForTimeout(150)}
   await p.evaluate(([s,g])=>init(s,g),[s,d0]);await p.waitForTimeout(100);let nx=0;
-  for(let k=f0;k<f1;k++){const t=(k-f0)/FPS;const a=await p.evaluate(([t,d])=>step(t,d),[t,1/FPS]);if(a)await p.waitForTimeout(80);if(EV&&t<nx)continue;nx+=EV;await p.screenshot({path:`${OUT}/${EV?s.i+'_'+s.n+'_'+t.toFixed(1).padStart(4,'0'):String(k).padStart(5,'0')}.jpg`,type:'jpeg',quality:EV?70:93})}
+  for(let k=f0;k<f1;k++){const t=(k-f0)/FPS;const a=await p.evaluate(([t,d])=>step(t,d),[t,1/FPS]);if(a&&a.swap){const w=a.swap;f=await load(w.url);await tk(30);await f.evaluate(v=>{const s=document.querySelector('#who');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},w.me);await tk(3);await f.evaluate(v=>document.querySelector(`nav [data-v=${v}]`).click(),w.tab);await tk(30);await p.waitForTimeout(150)}else if(a)await p.waitForTimeout(80);if(EV&&t<nx)continue;nx+=EV;await p.screenshot({path:`${OUT}/${EV?s.i+'_'+s.n+'_'+t.toFixed(1).padStart(4,'0'):String(k).padStart(5,'0')}.jpg`,type:'jpeg',quality:EV?70:93})}
   await c.close()}
  await Promise.all([one(),one(),one(),one()]);await b.close();srv.close()})()

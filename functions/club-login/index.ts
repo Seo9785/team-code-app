@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json(), name = String(b.name ?? '').trim(), pin = String(b.pin ?? '');
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'none';
-    if (b.do === 'reset') { // 운영진이 번호를 잊은 회원의 로그인을 지운다. 다시 가입하면 승인을 또 받는다
+    if (b.do === 'reset') { // 운영진이 번호를 잊은 회원이나 내보낼 사람의 로그인을 지운다. 이름과 기록은 남는다
       const u = await db.auth.getUser((req.headers.get('authorization') ?? '').replace(/^Bearer /i, ''));
       if (!u.data.user) return out({ error: 'forbidden' }, 403);
       const me = await db.from('members').select('id').eq('uid', u.data.user.id).eq('op', true).eq('status', 'ok').maybeSingle();
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     }
     if (!name || name.length > 12 || !/^\d{6}$/.test(pin)) return out({ error: 'input' }, 400);
     if (!await allow('ip:' + ip, 40)) return out({ error: 'slow' }, 429);
-    const nk = 'n:' + name, found = await db.from('members').select('id,uid,status,prior').eq('n', name).maybeSingle();
+    const nk = 'n:' + name, found = await db.from('members').select('id,uid,status,prior,op').eq('n', name).maybeSingle();
     if (found.error) throw found.error;
     if (b.do === 'login') {
       if (!await allow(nk, 6)) return out({ error: 'slow' }, 429);
@@ -48,20 +48,24 @@ Deno.serve(async (req) => {
       if (phone && !/^01\d{8,9}$/.test(phone)) return out({ error: 'phone' }, 400);
       if (birth && (!/^\d{4}-\d\d-\d\d$/.test(birth) || isNaN(+bd) || bd.toISOString().slice(0, 10) !== birth || birth < '1920-01-01' || +bd > Date.now())) return out({ error: 'birth' }, 400);
       if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321' || (birth && pin === birth.slice(2).replace(/-/g, ''))) return out({ error: 'pin' }, 400);
-      // 가입 코드가 없으니 한꺼번에 쏟아지는 신청을 막는다. 볼링장 와이파이로 여럿이 함께 가입하는 것은 된다
+      // 가입 코드도 승인도 없으니 한꺼번에 쏟아지는 가입을 막는다. 볼링장 와이파이로 여럿이 함께 가입하는 것은 된다
       const w = await db.from('members').select('id', { count: 'exact', head: true }).eq('status', 'wait').not('uid', 'is', null);
-      if (w.error) throw w.error;
+      const day = await db.from('members').select('id', { count: 'exact', head: true }).gt('joined', new Date(Date.now() - 864e5).toISOString());
+      if (w.error || day.error) throw w.error ?? day.error;
+      if ((day.count ?? 0) >= 100) return out({ error: 'full' }, 429);
       if ((w.count ?? 0) >= 40 || !await allow('join:' + ip, 20) || !await allow('join', 40)) return out({ error: 'many' }, 429);
-      // 명단에 있던 이름이면 옛 연락처를 지키고, 적은 것과 같은지만 운영진에게 알린다
+      // 새 이름은 가입하면 바로 쓴다. 명단에 있던 이름이면 옛 연락처를 지키고 적은 것과 견준다
       const was = !!found.data && (found.data.status === 'ok' || !!found.data.prior);
       const old = was ? await db.from('member_info').select('phone,birth').eq('member_id', found.data!.id).maybeSingle() : null;
       if (old?.error) throw old.error;
       const o = old?.data, prior = !was ? null : !(o?.phone || o?.birth) ? 'none' : (!o.phone || o.phone === phone) && (!o.birth || o.birth === birth) ? 'same' : 'diff';
+      // 명단의 연락처와 다르게 적었거나 운영진 이름이면 남의 기록이나 권한을 가져갈 수 있어서, 그때만 운영진 확인을 기다린다
+      const hold = was && (prior === 'diff' || !!found.data!.op);
       let id = found.data?.id, made = false;
       if (!id) { const r = await db.from('members').insert({ n: name, status: 'wait' }).select('id').single(); if (r.error) return out({ error: 'taken' }, 409); id = r.data.id; made = true }
       const u = await db.auth.admin.createUser({ email: mail(id!), password: await pw(id!, pin), email_confirm: true });
       if (u.error) { if (made) await db.from('members').delete().eq('id', id!); throw u.error }
-      const r = await db.from('members').update({ uid: u.data.user.id, status: 'wait', prior, ...(typeof b.w === 'boolean' && (!was || prior === 'none') ? { w: b.w } : {}) }).eq('id', id!).is('uid', null).select('id');
+      const r = await db.from('members').update({ uid: u.data.user.id, status: hold ? 'wait' : 'ok', prior: hold ? prior : null, joined: new Date().toISOString(), ...(typeof b.w === 'boolean' && (!was || prior === 'none') ? { w: b.w } : {}) }).eq('id', id!).is('uid', null).select('id');
       if (r.error || !r.data.length) { await db.auth.admin.deleteUser(u.data.user.id); return out({ error: 'taken' }, 409) }
       if (phone || birth) { const i = await db.from('member_info').upsert({ member_id: id, phone: o?.phone || phone, birth: o?.birth || birth || null }); if (i.error) console.error('info', i.error.message) }
       return out(await session(id!, pin) ?? { error: 'server' });
