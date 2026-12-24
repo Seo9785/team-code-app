@@ -4,7 +4,7 @@ from supertonic import TTS
 V=sys.argv[1] if len(sys.argv)>1 else 'F2';BT=60/152;SR=44100;t=TTS(auto_download=True);sty=t.get_voice_style(V)
 X=dict(mem=dict(
  hook=['정기전 날마다 톡방이 바빴죠?','이제 안 물어봐도 돼요.'],
- join=['우리 클럽 앱이 생겼어요.','클럽 코드와 이름, 비밀번호를 적고','가입 신청을 누르면 끝이에요.'],
+ join=['우리 클럽 앱이 생겼어요.','이름과 비밀번호, 연락처를 적고','가입 신청을 누르면 끝이에요.'],
  att=['정기전 참석은 버튼 한 번이에요.','누르면 토스가 열리고,','돈을 보낸 뒤 송금 완료까지 눌러 주세요.'],
  push=['새 일정은 폰 알림으로 와요.','안드로이드는 거기서 바로 참석해요.'],
  team=['게임 번호를 누르면','우리 팀과 레인이 나와요.'],
@@ -40,12 +40,16 @@ def say(x,sp):
 def trim(w):
     k=np.where(abs(w)>.012)[0];return w[max(0,k[0]-900):k[-1]+2600]
 AT={('mem','score'):{1:5.1},('mem','att'):{1:2.9},('op','score'):{1:4.0},('op','setup'):{1:4.4}} # 화면이 바뀔 때까지 기다렸다 읽는 말
-sub={};import soundfile as sf
+import soundfile as sf
+ONE=os.environ.get('ONE','').split(':');sub=json.load(open('sub.json')) if ONE[0] else {} # ONE=mem:join 이면 그 장면만 다시 읽고 나머지는 그대로 둔다
 for g,S in X.items():
+    if ONE[0] and g!=ONE[0]:continue
     sc=json.loads(subprocess.check_output(['node','-e',f"console.log(JSON.stringify(require('./scenes{'_op' if g=='op' else ''}.js').map(s=>[s.n,s.b])))"]))
-    out=np.zeros(int((sc[-1][1][1]*BT+1)*SR),np.float32);sub[g]={}
+    out=np.zeros(int((sc[-1][1][1]*BT+1)*SR),np.float32);sub.setdefault(g,{})
+    if ONE[0]:old=sf.read(f'voice_{g}.wav',dtype='float32')[0]
     assert {n for n,_ in sc}==set(S),{n for n,_ in sc}^set(S)
     for n,(a,b) in sc:
+        if ONE[0] and n!=ONE[1]:continue
         L=S[n];G=[];cur=[]
         for x in L:
             cur.append(x)
@@ -64,5 +68,8 @@ for g,S in X.items():
                 e=q+len(w)/SR*len(x)/tot;R.append([round(q-.05,2),round(e,2),x]);q=e
             p+=len(w)/SR+gap
         R[-1][1]=round(R[-1][1]+.25,2);sub[g][n]=R;assert p-gap<(b-a)*BT,(n,p);print(g,n,'속도',sp,'말',round(d,2),'/ 장면',round((b-a)*BT,2),'넘침!' if d>room else '')
+    if ONE[0]:
+        a,b=[int(x*BT*SR) for x in dict(map(tuple,((n,tuple(z)) for n,z in sc)))[ONE[1]]];rms=lambda w:np.sqrt((w[abs(w)>.02]**2).mean());old[a:b]=out[a:b]*rms(old[a:b])/rms(out[a:b]);out=old
+        assert abs(out).max()<1;sf.write(f'voice_{g}.wav',out,SR);continue
     sf.write(f'voice_{g}.wav',out/abs(out).max()*.9,SR)
 json.dump(sub,open('sub.json','w'),ensure_ascii=False,indent=0)
