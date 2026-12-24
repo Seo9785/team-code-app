@@ -7,6 +7,8 @@
   const IOS=['아이폰에 앱 설치하기',[[UP,'공유 버튼을 눌러요','안 보이면 주소창 옆 점 세 개나 줄 세 개 버튼을 먼저 누르고 공유를 눌러요.'],[PLUS,'홈 화면에 추가를 눌러요','목록을 아래로 내리면 있어요. 안 보이면 더 보기를 눌러요.'],[OK,'오른쪽 위 추가를 눌러요','홈 화면에 생긴 Team CODE를 열고 로그인하면 끝이에요.']]];
   const AND=['앱 설치하기',[[DOT,'브라우저 메뉴를 눌러요','Chrome은 오른쪽 위 점 세 개, 삼성 인터넷은 오른쪽 아래 줄 세 개예요.'],[PLUS,'홈 화면에 추가나 앱 설치를 눌러요','현재 페이지 추가 안에 있을 때도 있어요.'],[OK,'설치를 눌러요','홈 화면에 생긴 Team CODE를 열면 끝이에요.']]];
   const steps=([t,L])=>{const d=document.createElement('dialog');d.className='ins';d.setAttribute('aria-label',t);d.innerHTML=`<h2>${t}</h2><ol>${L.map(([i,a,b],n)=>`<li>${i}<span><b>${n+1}. ${a}</b><span class="soft">${b}</span></span></li>`).join('')}</ol><button type="button" class="go wide">알겠어요</button>`;d.onclick=e=>{if(e.target===d||e.target.closest('.go'))d.close()};d.onclose=()=>d.remove();document.body.append(d);d.showModal()};
+  const BELL=ic('<path d="M18 9a6 6 0 0 0-12 0c0 6-2 7-2 7h16s-2-1-2-7M10 20h4"/>');
+  window.howPop=()=>steps(['참석하기 버튼 바로 보이게 하기',[[DOT,'설정에서 알림, 앱 알림을 차례로 눌러요','앱 알림은 알림 화면 안에 있어요.'],[BELL,'Team CODE를 눌러요','안 보이면 위쪽 목록을 모두로 바꿔 주세요.'],[OK,'알림 팝업 스타일에서 자세히 내용 표시를 골라요','폰에 따라 자세히 보기라고 적혀 있을 수 있어요.']]]);
   const later=()=>{try{return sessionStorage.getItem('tc-later')}catch(e){}};
   window.installCard=home=>{if(on()||home&&later())return'';let h;
     if(talk)h='<span class="soft">카카오톡 안에서는 앱을 깔 수 없어요. 아래 버튼을 눌러 인터넷 앱에서 열어 주세요.</span><button type="button" class="go wide" data-pwa="out">인터넷 앱에서 열기</button>';
