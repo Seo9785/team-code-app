@@ -245,3 +245,37 @@ update public.members set a=160 where n='바로온';
 do $$ begin if (select count(*) from private.push_out)=2 then raise notice 'PASS join push once'; else raise notice 'FAIL join push once %',(select count(*) from private.push_out); end if; end $$;
 select t.c('joined not writable','01',$q$update members set joined=now() where n='바로온'$q$,'permission denied'),t.c('joined readable','02',$q$select count(*) from members where joined is not null and status='ok'$q$,'n=1');
 delete from public.members where n in('바로온','확인중');delete from private.push_out;
+
+-- 생일 축하: 회원에게는 오늘 생일인 사람만 보이고, 알리지 않기로 한 사람은 빠진다
+insert into private.settings values('push_url','http://x') on conflict do nothing;
+insert into private.push_subs(endpoint,member_id,p256dh,auth) select t.ep('bd'||x),('10000000-0000-0000-0000-00000000000'||x)::uuid,repeat('a',87),repeat('b',22) from generate_series(1,3) x on conflict do nothing;
+delete from public.member_info;
+insert into public.member_info(member_id,phone,birth,quiet) select v.m::uuid,v.p,make_date(1992,extract(month from d+v.k)::int,extract(day from d+v.k)::int),v.q
+ from (select (now() at time zone 'Asia/Seoul')::date d) x,(values(:'m1','01011112222',0,true),(:'m2','01055556666',0,false),(:'m3','01033334444',3,false)) v(m,p,k,q);
+select t.c('bday seen','03',$q$select array_to_string(bdays(),',')$q$,'n='||:'m2');
+select t.c('bday wait','04','select bdays()','not_member');
+select t.c('bday anon','anon','select bdays()','permission denied');
+select t.c('bday quiet other','03',format($q$with x as (update member_info set quiet=true where member_id='%s' returning 1) select count(*) from x$q$,:'m2'),'n=0');
+select t.c('bday quiet own','02','update member_info set quiet=true','ok');
+select t.c('bday hidden','03',$q$select array_to_string(bdays(),',')$q$,'n=');
+select t.c('bday unquiet','02','update member_info set quiet=false','ok');
+select t.c('bday push direct','02','select private.push_bday()','permission denied');
+select t.c('bday ids direct','02','select private.bday_ids(current_date,true)','permission denied');
+select set_config('request.jwt.claim.sub','',false);truncate private.push_out; select private.push_bday();
+do $$ declare m1 uuid:='10000000-0000-0000-0000-000000000001'; m2 uuid:='10000000-0000-0000-0000-000000000002'; m3 uuid:='10000000-0000-0000-0000-000000000003'; begin
+  if (select count(*) from private.push_out)=3
+    and exists(select 1 from private.push_out where ids=array[m1] and title='생일 축하해요, 운영 님' and body like '오늘은 가 님도 생일이에요. Team CODE%' and url='./#home')
+    and exists(select 1 from private.push_out where ids=array[m2] and title='생일 축하해요, 가 님' and body='Team CODE가 함께 축하해요. 오늘도 스트라이크 많이 치세요.')
+    and exists(select 1 from private.push_out where title='오늘은 가 님 생일이에요' and body='만나면 축하해 주세요.' and m3=any(ids) and not m1=any(ids) and not m2=any(ids))
+  then raise notice 'PASS bday push'; else raise notice 'FAIL bday push %',(select string_agg(title||'/'||body||'/'||cardinality(ids),' ; ') from private.push_out); end if;
+  update public.member_info set quiet=true where member_id=m2; truncate private.push_out; perform private.push_bday();
+  if (select count(*) from private.push_out)=2 and not exists(select 1 from private.push_out where title like '오늘은%' or body like '오늘은%') then raise notice 'PASS bday push quiet';
+  else raise notice 'FAIL bday push quiet %',(select string_agg(title||'/'||body,' ; ') from private.push_out); end if;
+  update public.member_info set birth='1992-02-29',quiet=false where member_id=m3; update public.member_info set birth='1990-07-01';
+  update public.member_info set birth='1992-02-29' where member_id=m3;
+  if m3=any(private.bday_ids('2027-02-28',false)) and not m3=any(private.bday_ids('2028-02-28',false)) and m3=any(private.bday_ids('2028-02-29',false)) and not m3=any(private.bday_ids('2027-03-01',false))
+  then raise notice 'PASS bday leap'; else raise notice 'FAIL bday leap'; end if;
+  truncate private.push_out; perform private.push_bday();
+  if (select count(*) from private.push_out)=0 or to_char((now() at time zone 'Asia/Seoul')::date,'MMDD') in ('0701','0228','0229') then raise notice 'PASS bday none'; else raise notice 'FAIL bday none'; end if;
+end $$;
+delete from private.push_out; delete from private.push_subs where endpoint like '%/bd_';

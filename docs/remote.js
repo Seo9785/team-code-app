@@ -9,9 +9,9 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const D={members:{},info:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
   const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f(x)])),tell=(...k)=>k.forEach(c=>cb[c]?.(D[c]));
   const load={
-    async members(){const a=await go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint,face,prior,joined,created_at')),f=m=>({n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||'',face:m.face||'',...(m.prior?{prior:m.prior}:{}),...(m.joined&&m.uid?{joined:m.joined,fresh:Math.abs(Date.parse(m.joined)-Date.parse(m.created_at))<6e4}:{})});
+    async members(){const[a,bd]=await Promise.all([go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint,face,prior,joined,created_at')),rpc('bdays').catch(()=>[])]),f=m=>({...(bd?.includes(m.id)?{bd:1}:{}),n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||'',face:m.face||'',...(m.prior?{prior:m.prior}:{}),...(m.joined&&m.uid?{joined:m.joined,fresh:Math.abs(Date.parse(m.joined)-Date.parse(m.created_at))<6e4}:{})});
       D.members=by(a.filter(m=>m.status==='ok'),f);D.wait=by(a.filter(m=>m.status==='wait'),f);tell('members','wait')},
-    async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||''}));tell('info')},
+    async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||'',...(x.quiet?{quiet:true}:{})}));tell('info')},
     async events(){const[a,d]=await Promise.all([go(sb.from('events').select('id,data')),go(sb.from('decks').select('*').order('idx'))]);decks={};
       for(const c of d)((decks[c.event_id]??={})[c.team]??=[]).push({c:c.c,st:c.st,...(c.st?{g:c.g,fr:c.fr,to:c.target||''}:{}),i:c.idx});
       D.events=by(a,x=>{const e=x.data;if(!e.card)return e;const k=decks[x.id];return{...e,card:{...e.card,...(k?{deck:Array.from({length:e.teams||0},(_,t)=>k[t]||[])}:{deck:[]})}}});tell('events')},
@@ -58,7 +58,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     async set(c,id,v){
       if(c==='events')await ev.set(id,v);
       else if(c==='members')await(D.members[id]||D.wait[id]?go(sb.from('members').update(mem(v)).eq('id',id).select('id'),1):go(sb.from('members').insert(mem(v))));
-      else if(c==='info')await go(sb.from('member_info').upsert({member_id:id,phone:v.phone,birth:nul(v.birth)}));
+      else if(c==='info'){await go(sb.from('member_info').upsert({member_id:id,phone:v.phone,birth:nul(v.birth),...(v.quiet===undefined?{}:{quiet:!!v.quiet})}));soon('members')} // 생일을 알릴지 바꾸면 오늘 생일 목록도 바뀐다
       else if(c==='club')await go(sb.from('club').update(v).eq('id','main').select('id'),1);
       else{const b=/^[0-9a-f-]{36}$/.test(id)?id:crypto.randomUUID(),r=await sb.from('bills').insert({id:b,t:v.t,amt:v.amt,due:nul(v.due)}),had=r.error?.code==='23505';if(r.error&&!had)throw fail(r.error.message);// 같은 번호가 이미 있으면 답을 못 받아 다시 누른 저장이다
         try{await go(sb.from('bill_people').upsert(Object.keys(v.p).map(m=>({bill_id:b,member_id:m})),{onConflict:'bill_id,member_id',ignoreDuplicates:true}))}catch(e){if(!had)await sb.from('bills').delete().eq('id',b);throw e}}
@@ -92,7 +92,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     const a=await go(sb.from('members').select('id,n,op,status').eq('uid',s.user.id));me=a[0]||null;if(!me)await sb.auth.signOut({scope:'local'});return me}
   async function open(){await all();chan?.unsubscribe();
     const map={members:'members',member_info:'info',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
-    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>soon(map[t]));chan.on('postgres_changes',{event:'*',schema:'public',table:'says'},x=>say.f?.(x.new?.event_id));
+    chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{soon(map[t]);if(t==='member_info')soon('members')});chan.on('postgres_changes',{event:'*',schema:'public',table:'says'},x=>say.f?.(x.new?.event_id));
     let up=0;chan.subscribe(s=>{if(s==='SUBSCRIBED'){if(up++)all().catch(()=>{})}});return store}
   return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,o={})=>enter({do:'join',name,pin,...o}),peek:tok=>rpc('guest_peek',{tok}),gjoin:(tok,n,a,w)=>rpc('guest_join',{tok,n,a:nul(a),w}),guest,reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;try{localStorage.removeItem(UK)}catch(e){}await sb.auth.signOut({scope:'local'})}};
 };

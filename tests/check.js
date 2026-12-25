@@ -61,4 +61,12 @@ const own=await p.evaluate(i=>T_.host(T_.E.e3)&&!!i,c0);if(!own)ok('팀장은 �
 await who(c1);await ev('e3');await ck('view','score');ok('다른 팀 팀장도 자기 팀만',await p.evaluate(()=>T_.host(T_.E.e3))||await ed()===await team(1),await ed());const F1=await p.locator('#v input[data-g]:not([readonly])').first();await F1.fill('201');await W(700);ok('팀장이 적은 점수 저장',JSON.stringify((await D()).events.e3.players).includes('"201"'));
 await who(no0);await ev('e3');await ck('view','score');ok('팀장이 아니면 못 적음',await ed()===''&&(await T()).includes('팀장과 운영진이 적어요'),await T());
 await who('m1');await ev('e3');await shot('capteam');await ck('cap');await shot('capform');const nw=await p.evaluate(c=>{const s=document.querySelector('#f-c0_0');const o=[...s.options].find(o=>o.value!==c).value;s.value=o;s.dispatchEvent(new Event('change',{bubbles:true}));s.dispatchEvent(new Event('input',{bubbles:true}));return o},c0);await ck('capsave');await W(500);ok('운영진이 팀장 바꿈',(await D()).events.e3.cap?.g0?.[0]===nw,JSON.stringify((await D()).events.e3.cap));
+// 생일: 오늘 생일인 회원을 홈에 알리고, 본인이 끄면 다른 회원에게는 안 보인다
+const BD=(ids,q='')=>put(`const t=new Date(),f=x=>String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),o=new Date(t.getTime()+40*864e5);for(const i in d.info)d.info[i]={...d.info[i],birth:'1990-'+f('${ids}'.split(',').includes(i)?t:o),quiet:i==='${q}'}`),bdt=async()=>await p.locator('.bday').count()?p.locator('.bday').innerText():'';
+await BD('m5,m7');await who('m9');await tab('home');ok('다른 회원 홈에 오늘 생일인 회원',(await bdt()).includes('오늘은 오세훈, 정민재 님 생일이에요'),await bdt());await shot('bday');
+await who('m5');await tab('home');ok('생일인 본인에게 축하',(await bdt()).includes('정민재 님, 생일 축하해요')&&(await bdt()).includes('오세훈 님도 생일이에요'),await bdt());
+await tab('club');await ck('info');ok('내 정보에서 생일을 알릴지 고름',(await T()).includes('태어난 해와 나이는 보이지 않아요')&&await p.locator('#v [data-a=qt][aria-pressed=true]').innerText()==='알리기',await T());await ck('qt','1');await ck('isave');await W(400);ok('생일 알리지 않기 저장',(await D()).info.m5.quiet===true);
+await who('m9');await tab('home');ok('알리지 않기로 하면 다른 회원에게 안 보임',(await bdt()).includes('오늘은 오세훈 님 생일이에요'),await bdt());
+await who('m5');await tab('home');ok('본인에게는 그대로 축하',(await bdt()).includes('정민재 님, 생일 축하해요')&&(await bdt()).includes('알리지 않았어요'),await bdt());
+await BD('');await who('m9');await tab('home');ok('생일이 없는 날은 카드 없음',!await p.locator('.bday').count());
 console.log('failures',bad);await b.close();s.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,600));process.exit(1)});
