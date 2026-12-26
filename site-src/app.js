@@ -28,19 +28,44 @@ const CK='<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.
 let tapEl=null;const shake=o=>o&&mv(o,[0,-9,8,-6,5,-2,0].map(x=>({transform:`translateX(${x}px)`})),380,{easing:'ease-out'});
 const no=(t,k)=>{const o=k&&($('f-'+k)||$(k));toast(t);if(o){o.classList.add('bx');o.focus()}shake(o||tapEl)};
 let told=0;const toast=(t,un,ok=!!un,ms)=>{told++;$('toast').innerHTML=(ok?CK:'')+'<span></span>';$('toast').querySelector('span').textContent=t;if(un){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=()=>{$('toast').hidden=true;un()};$('toast').append(b)}$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms||(un?8000:ok?2200:4000))};
-let stT=0;const status=t=>{const o=$('st'),w=o.textContent,k=t==='저장됨',sh=k&&(w==='저장 중'||w==='저장 안 됨'||o.classList.contains('ok'));o.textContent=t;clearTimeout(stT);o.classList.toggle('ok',sh);o.classList.toggle('vh',k&&!sh);if(sh)stT=setTimeout(()=>{o.classList.remove('ok');o.classList.add('vh')},2500)};
+let stT=0;const status=t=>{const o=$('st'),w=o.textContent,k=t==='저장됨',sh=k&&(w==='저장 중'||w==='저장 안 됨'||w==='보관 중'||o.classList.contains('ok'));o.textContent=t;clearTimeout(stT);o.classList.toggle('ok',sh);o.classList.toggle('vh',k&&!sh);if(sh)stT=setTimeout(()=>{o.classList.remove('ok');o.classList.add('vh')},2500)};
 async function write(fn,msg){const end=morph(tapEl);status('저장 중');try{await fn();status('저장됨');did++;await end?.(1);return true}catch(e){await end?.();status('저장 안 됨');toast(e?.ko||msg||'저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');return false}}
 const timers={};
-function queue(id,patch,wait=400){pend[id]=merge(pend[id]||{},patch);status('저장 중');clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),wait)}
+/* 못 보낸 점수는 이 폰에 적어 둔다. 인터넷이 끊긴 채 앱을 닫아도 남아 있고, 다시 이어지면 저절로 보낸다.
+   base 는 칸마다 서버에 있을 수 있는 값(고치기 전 값과 우리가 보내 본 값)이다. 다시 열었을 때 서버 값이 이 가운데 없으면 그사이 다른 사람이 고친 것이라 건드리지 않는다 */
+const OUT='tc-out',OUTMAX=7*864e5;let RAW={},base={},outT=0,back=0,kept=false,lostN=0,tries=0;
+const outAll=()=>Object.keys({...busy,...pend}).reduce((o,i)=>(o[i]=merge(busy[i]||{},pend[i]||{}),o),{});
+const cells=(p,f)=>{for(const i in p?.players||{})for(const g in p.players[i]?.s||{})f(i,g,String(p.players[i].s[g]??''))};
+const outOn=()=>LIVE&&!document.body.classList.contains('gst'); // 게스트는 점수를 적지 않는다
+const outSave=()=>{if(!outOn())return;const p=outAll(),k=OUT+'-'+S.me;try{if(Object.keys(p).length){outT=outT||Date.now();localStorage.setItem(k,JSON.stringify({t:outT,p,b:base}))}else{outT=0;localStorage.removeItem(k)}}catch(e){}};
+/* 회원마다 따로 적어 둔다. 한 폰을 두 회원이 번갈아 써도 서로의 것을 지우지 않고, 7일이 지난 것만 버린다 */
+const outLoad=()=>{if(!outOn())return;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(OUT+'-'))continue;let o=null;try{o=JSON.parse(localStorage.getItem(k))}catch(e){}
+    if(!o||!o.p||typeof o.p!=='object'||!(Date.now()-o.t<OUTMAX))localStorage.removeItem(k);else if(k===OUT+'-'+S.me){pend=o.p;base=o.b||{};outT=o.t;back=1}}}catch(e){}};
+/* 다시 열었을 때: 지워진 일정이나 빠진 사람의 것, 이미 들어가 있는 값, 그사이 다른 사람이 고친 칸은 보내지 않는다 */
+const outFit=x=>{let n=0;back=0;for(const id in pend){const e=x[id],p=pend[id];if(!e){delete pend[id];delete base[id];continue}
+    for(const i in p.players||{}){const q=p.players[i],s=q.s;if(!e.players?.[i]){delete p.players[i];continue}
+      for(const g in s||{}){const sv=String(e.players[i].s?.[g]??''),b=base[id]?.[i]?.[g];if(sv===String(s[g]??''))delete s[g];else if(b&&!b.includes(sv)){delete s[g];lostN++}else n++}
+      if(s&&!Object.keys(s).length)delete q.s;if(!Object.keys(q).length)delete p.players[i]}
+    if(p.players&&!Object.keys(p.players).length)delete p.players;if(!Object.keys(p).length){delete pend[id];delete base[id]}}
+  kept=Object.keys(pend).length>0;outSave();return n};
+const outDone=()=>{if(!kept||Object.keys(outAll()).length)return;kept=false;tries=0;toast(lostN?`보관해 둔 점수를 보냈어요. 그사이 다른 사람이 고친 ${lostN}칸은 그대로 뒀어요.`:'보관해 둔 점수를 모두 보냈어요.',0,1,lostN?6000:0);lostN=0};
+function queue(id,patch,wait=400){cells(patch,(i,g)=>{const b=(base[id]??={})[i]??={};b[g]??=[String(RAW[id]?.players?.[i]?.s?.[g]??'')]});pend[id]=merge(pend[id]||{},patch);outSave();status('저장 중');clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),wait)}
 async function flush(id){
   if(busy[id]||!pend[id]||!store)return;
-  const p=busy[id]=pend[id];delete pend[id];
-  try{await store.update('events',id,p);delete busy[id];if(!pend[id])status('저장됨')}
-  catch(e){delete busy[id];if(!E[id]||e?.final){delete pend[id];if(e?.final){status('저장 안 됨');toast(e.ko);store.refresh?.().catch(()=>{})}return}pend[id]=merge(p,pend[id]||{});status('저장 안 됨');toast('점수를 아직 저장하지 못했어요. 이 화면을 닫지 말고 잠시 기다려 주세요.');timers[id]=setTimeout(()=>flush(id),5000);return}
+  const p=busy[id]=pend[id];delete pend[id];clearTimeout(timers[id]);
+  cells(p,(i,g,v)=>{const b=base[id]?.[i]?.[g];if(b&&!b.includes(v)){b.push(v);if(b.length>8)b.splice(1,1)}});outSave(); // 답을 못 받아도 서버에는 들어갔을 수 있다
+  try{await store.update('events',id,p);delete busy[id];if(RAW[id])RAW[id]=merge(RAW[id],p);
+    cells(p,(i,g,v)=>{const b=base[id]?.[i];if(b)pend[id]?.players?.[i]?.s?.[g]===undefined?delete b[g]:b[g]=[v]});if(!pend[id])delete base[id];outSave();
+    if(!pend[id]){status(Object.keys(outAll()).length?'보관 중':'저장됨');outDone()}}
+  catch(e){delete busy[id];if(!E[id]||e?.final){delete pend[id];delete base[id];outSave();if(e?.final){status('저장 안 됨');toast(e.ko);store.refresh?.().catch(()=>{})}outDone();return}
+    pend[id]=merge(p,pend[id]||{});outSave();status('보관 중');if(!kept){kept=true;toast('점수를 폰에 보관했어요. 인터넷이 연결되면 저절로 보내요.')}
+    timers[id]=setTimeout(()=>flush(id),Math.min(60000,5000*2**Math.min(tries++,4)));return}
   if(pend[id])flush(id);
 }
+/* 다시 이어졌거나 앱으로 돌아왔을 때 보관해 둔 것을 바로 보낸다 */
+const outGo=()=>{tries=0;Object.keys(pend).forEach(i=>flush(i))};
 
-addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(flush);else store?.refresh?.().catch(()=>{})});
+addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(flush);else{store?.refresh?.().catch(()=>{});outGo()}});
 /* 회원 정보와 게스트 */
 const gst=()=>!!M[S.me]?.guest,gs=e=>Object.entries(e.guests||{}).map(([id,g])=>({id,...g})),INV=location.hash.match(/^#guest=([0-9a-f]{32})$/)?.[1];
 const iso=v=>{const m=String(v||'').match(/^(\d{4})(\d\d)(\d\d)$/),s=m?`${m[1]}-${m[2]}-${m[3]}`:'';if(!s||m[1]<1920||s>day())return'';const d=new Date(+m[1],m[2]-1,+m[3]);return d.getMonth()+1===+m[2]&&d.getDate()===+m[3]?s:''};
@@ -593,6 +618,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
   const FAQ=`<h2>자주 묻는 것</h2>${qa('티어는 에버 몇 점부터예요?',`에버가 아래 점수 이상이면 그 티어예요. ${TIER[1][0]} 아래는 ${TIER[0][1]}이에요. ${TIER[5][1]}까지는 한 티어 안에서 3, 2, 1 차례로 올라가요.</p><div class="card thc">${TIER.slice(1).map(t=>`<span><i class="tn" style="--t:${t[2]}">${t[1]}</i><b>${t[0]}</b></span>`).join('')}</div><p>에버는 정기전과 운영진이 승인한 벙에서 친 점수의 평균이에요.`)}
     ${qa('랭킹에 내 이름이 안 보여요','랭킹에는 정기전이나 운영진이 승인한 벙에서 점수가 한 게임이라도 적힌 회원만 나와요. 메뉴에 직접 적은 에버만으로는 나오지 않아요.')}
     ${qa('점수는 누가 적어요?','정기전은 그 팀 팀장과 운영진이 적어요. 팀장 이름은 점수 화면의 팀 이름 옆에 나와요. 벙은 벙을 만든 사람과 운영진이 적어요.')}
+    ${gst()?'':qa('점수를 적다가 인터넷이 끊기면요?','적은 점수는 폰에 보관했다가 인터넷이 다시 연결되면 저절로 보내요. 앱을 닫아도 7일 동안 남아 있어요. 그사이 다른 사람이 같은 칸을 고쳤으면 그 점수를 그대로 둬요.')}
     ${qa('팀을 바꾸고 싶어요','팀은 실력이 고르게 섞이도록 앱이 나눠요. 꼭 바꿔야 하면 운영진에게 말해 주세요.')}
     ${qa('일정 안의 참석, 점수, 순위, 게임은 뭐예요?','누르면 그 화면으로 바뀌는 탭이에요. 참석 신청은 소모임에서 누르고, 운영진이 참석자를 앱에 넣어 줘요.')}
     ${qa('핸디는 얼마나 받아요?','개인 사이드와 브리킷에서는 함께 겨루는 사람 가운데 가장 높은 티어가 0점이고, 나머지는 티어 핸디 표의 차이만큼 한 게임마다 받아요. 표는 일정의 게임 화면에 있어요.')}
@@ -975,7 +1001,7 @@ document.addEventListener('keydown',e=>{const d=e.target.dataset;if(e.key!=='Ent
   if(d.p){if(auto===e.target&&e.target.value===''){auto=null;return e.preventDefault()}const n=nextCell(e.target);n?n.focus():e.target.blur()}else if(d.f==='gn'||d.f==='ga')A.gadd()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!S.f&&!hold&&!V.contains(document.activeElement))render()}));
 /* 인터넷이 끊기면 맨 위에 띠로 알리고, 다시 이어지면 최신 기록을 받는다 */
-{let was=false;const net=()=>{const off=navigator.onLine===false;document.body.classList.toggle('off',off);$('off').hidden=!off;if(was&&!off)store?.refresh?.().catch(()=>{});was=off};addEventListener('online',net);addEventListener('offline',net);net()}
+{let was=false;const net=()=>{const off=navigator.onLine===false;document.body.classList.toggle('off',off);$('off').hidden=!off;if(was&&!off){store?.refresh?.().catch(()=>{});outGo()}was=off};addEventListener('online',net);addEventListener('offline',net);net()}
 /* 참가비 알림을 눌러 들어왔을 때: 화면 아무 곳이나 한 번 누르면 토스가 열린다. 누르지 않고 저절로 열면 크롬이 토스로 갈지 묻는 창을 띄워서 쓰지 않는다 */
 function goPay(id){if(location.hash.startsWith('#pay='))history.replaceState(history.state,'',location.pathname+location.search);const e=E[id];if(!e||!owes(e)||e.pay?.[S.me]||!acct().no)return;
   document.getElementById('paygo')?.remove();const d=document.createElement('dialog');d.id='paygo';d.className='ins';d.setAttribute('aria-label','참가비 보내기');d.innerHTML=`<h2>참가비를 보내 주세요</h2><p class="soft">${esc(e.title||e.kind)} 참석자로 들어갔어요.</p><p class="big">${won(feeOf(e))}</p>${acLine()}<button type="button" class="go wide" data-u="toss" style="margin-top:10px">토스로 보내기</button><div class="yn" style="margin-top:8px"><button type="button" data-u="copy">계좌 복사</button><button type="button" class="key" data-u="sent">송금 완료</button></div><button type="button" class="wide" data-u="later">나중에 보내기</button>`;
@@ -992,7 +1018,7 @@ addEventListener('hashchange',()=>{if(/^#(ev=|pay=|season|meets|go=)/.test(locat
   const end=async go=>{const was=on;on=0;if(was!==2)return;if(!go||d<ON){d=0;return put(0)}
     run=true;put(ON);o.classList.add('run');status('불러오는 중');const t0=Date.now();document.activeElement?.blur?.();let ok=true;
     try{await Promise.all(Object.keys(pend).map(flush));if(navigator.onLine===false)throw 0;if(await window.fresh?.())return;const re=!store&&V.querySelector('[data-go=re]');if(re)re.click();else await store?.refresh?.()}catch(e){ok=false}
-    await nap(Math.max(0,500-(Date.now()-t0)));run=false;d=0;o.classList.remove('run');put(0);status(Object.keys({...pend,...busy}).length?'저장 안 됨':'저장됨');if(!ok)toast('인터넷 연결을 확인하고 다시 당겨 주세요.');else if(store)toast('최신 내용으로 바꿨어요.',0,1)};
+    await nap(Math.max(0,500-(Date.now()-t0)));run=false;d=0;o.classList.remove('run');put(0);status(Object.keys({...pend,...busy}).length?'보관 중':'저장됨');if(!ok)toast('인터넷 연결을 확인하고 다시 당겨 주세요.');else if(store)toast('최신 내용으로 바꿨어요.',0,1)};
   document.addEventListener('touchstart',e=>{if(on===2&&e.touches.length>1)return void end(false);on=can(e)?1:0;d=0;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
   document.addEventListener('touchmove',e=>{if(!on)return;const y=e.touches[0].clientY-y0,x=Math.abs(e.touches[0].clientX-x0);if(on===1){if(Math.abs(y)<8&&x<8)return;if(y<=x||scrollY>0)return void(on=0);on=2}
     if(e.cancelable)e.preventDefault();d=Math.max(0,Math.min(MAX,(y-8)*.55));put(d)},{passive:false});
@@ -1007,7 +1033,8 @@ async function gate(msg=''){
   const signup=()=>show(`<form class="card gate"><h2>가입하기</h2>${name.replace('이름<','실제 이름<')}${pin('새 비밀번호 숫자 6자리','new-password')}<label>핸드폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="17" required autocomplete="tel" placeholder="01012345678"></label><label>생년월일 8자리<input name="birth" inputmode="numeric" maxlength="8" required autocomplete="off" placeholder="19900101"></label>${sex}<p class="soft" style="margin-top:10px">비밀번호는 생일이나 123456처럼 맞히기 쉬운 숫자로는 만들 수 없어요. 핸드폰 번호와 생년월일은 회원 명단과 본인 확인에만 쓰고, 운영진과 본인만 볼 수 있어요. 생일 날에는 회원들에게 축하 알림이 가요. 태어난 해는 보이지 않고, 메뉴의 내 정보에서 끌 수 있어요.${P.can()?' 폰에서 알림을 허용할지 물으면 허용을 눌러 주세요. 팀과 낼 돈을 알려 드려요.':''}</p>${er}<button class="go">가입하기</button><button type="button" class="wide" data-go="in">이미 가입했어요</button></form><p class="soft" style="padding:0 4px">가입하면 바로 쓸 수 있어요. 클럽에 이름이 같은 회원이 있으면 이름 뒤에 글자를 하나 붙여 주세요.</p>`,async d=>{const ph=d.get('phone').replace(/\D/g,'').replace(/^82(?=1)/,'0'),bi=iso(d.get('birth'));if(!telOk(ph))throw{ko:'핸드폰 번호를 01012345678처럼 적어 주세요.'};if(!bi)throw{ko:'생년월일을 19900101처럼 8자리로 적어 주세요.'};P.hey();await R.join(d.get('name').trim(),d.get('pin'),{phone:ph,birth:bi,w:d.get('w')==='1'});return()=>gate()});
   /* 이 폰에서 처음 여는 사람에게는 가입과 로그인 가운데 하나를 먼저 고르게 한다 */
   const was=()=>{try{return localStorage.getItem('tc-was')||Object.keys(localStorage).some(k=>k.startsWith('tc-guide-'))}catch(e){return 1}},first=()=>show('<div class="card gate" id="fst"><h2>처음 오셨나요?</h2><span class="soft">Team CODE 회원이 팀, 점수, 랭킹, 회비를 보는 앱이에요.</span><button type="button" class="go wide" data-go="up" style="margin-top:14px">처음이에요, 가입하기</button><button type="button" class="wide" data-go="in">이미 가입했어요, 로그인</button></div>');
-  try{me=await R.who()}catch(e){return show('<div class="card"><b class="ct">연결이 안 돼요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 연결하기</button></div>')}
+  const keptNote=()=>{try{return Object.keys(localStorage).some(k=>k.startsWith(OUT+'-'))?' 적어 둔 점수는 이 폰에 보관돼 있고, 연결되면 저절로 보내요.':''}catch(e){return''}};
+  try{me=await R.who()}catch(e){return show(`<div class="card"><b class="ct">연결이 안 돼요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.${keptNote()}</span><button class="go wide" data-go="re">다시 연결하기</button></div>`)}
   if(!me){let g;try{g=JSON.parse(localStorage.getItem('tc-guest'))}catch(e){}
     const gone=()=>{try{localStorage.removeItem('tc-guest')}catch(e){}if(location.hash.startsWith('#guest='))history.replaceState(null,'',location.pathname);show('<div class="card"><b class="ct">게스트 초대가 끝났어요</b><span class="soft">다시 참여하려면 새 초대 링크를 받아 주세요.</span><button class="wide" data-go="in">회원 로그인</button></div>')};
     const enter=async k=>{const st=await R.guest(k,()=>location.reload());S.me=st.me;S.tab='game';S.eid=st.id;S.view='join';document.body.classList.remove('out');document.body.classList.add('gst');boot(null,st)};
@@ -1019,7 +1046,7 @@ async function gate(msg=''){
     return msg||was()?signin():first()}
   try{localStorage.setItem('tc-was','1')}catch(e){}
   if(me.status!=='ok')return show(`<div class="card" id="wt"><b class="ct">${esc(me.n)}님, 운영진이 확인하고 있어요</b><span class="soft">명단에 같은 이름이 있어서, 본인인지 확인한 뒤에 쓸 수 있어요. 단톡방에서 운영진에게 가입했다고 알려 주세요. 확인됐다고 들으면 아래 버튼을 눌러 주세요.</span>${msg?`<p class="err" role="alert" style="margin-top:10px">${esc(msg)}</p>`:''}<button class="go wide" data-go="chk">확인됐는지 보기</button><button class="wide" data-go="out">다른 이름으로 로그인</button></div>`);
-  try{const st=await R.open();S.me=me.id;document.body.classList.remove('out');boot(null,st)}catch(e){show('<div class="card"><b class="ct">기록을 불러오지 못했어요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.</span><button class="go wide" data-go="re">다시 불러오기</button></div>')}
+  try{const st=await R.open();S.me=me.id;document.body.classList.remove('out');boot(null,st)}catch(e){show(`<div class="card"><b class="ct">기록을 불러오지 못했어요</b><span class="soft">인터넷 연결을 확인하고 다시 눌러 주세요.${keptNote()}</span><button class="go wide" data-go="re">다시 불러오기</button></div>`)}
 }
 /* 미리보기용 예시 자료. 진짜 앱에는 들어가지 않는다 */
 function seed(){
@@ -1044,10 +1071,11 @@ function boot(d,st){
   if(!d?.S&&!gst()&&!INV&&history.state?.k!=null)for(const x of HK)S[x]=history.state.n[x];
   if(AT?.s)Object.assign(S,AT.s,gst()?{eid:S.eid}:{});
   if(!ORD.tab.includes(S.tab))S.tab='home'; // 없어진 사진 탭을 보던 폰
-  store=st||localStore(seed());let on=0;store.say?.on?.(e=>{if(e)Y.L[e]!==undefined&&hear(e);else if(S.eid&&Y.L[S.eid])hear(S.eid)});
-  for(const c in D)store.on(c,x=>{if(c==='events'){for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
-  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}reveal();P.init();if(op())pullQ();{const m=!d?.S&&location.hash.match(/^#pay=([a-z0-9]{4,40})$/);if(m)goPay(m[1])}if(!d?.S&&!gst()&&!seen()&&!$('paygo'))opened.then(guide);
+  store=st||localStore(seed());let on=0;if(LIVE&&st&&!d?.S)outLoad();let kn=0;store.say?.on?.(e=>{if(e)Y.L[e]!==undefined&&hear(e);else if(S.eid&&Y.L[S.eid])hear(S.eid)});
+  for(const c in D)store.on(c,x=>{if(c==='events'){RAW={...x};if(back)kn=outFit(x);for(const p of[busy,pend])for(const i in p)if(x[i])x[i]=merge(x[i],p[i]);E=x}if(c==='members')M=x;D[c]=x;if(on)incoming()});
+  on=1;if(!M[S.me])S.me=mlist()[0].id;status('저장됨');render();Object.keys(pend).forEach(i=>queue(i,{}));if(AT){scrollTo(0,AT.y||0);toast('새 버전으로 바뀌었어요.',0,1)}
+  if(kn)toast(`보관해 둔 점수 ${kn}칸을 보내고 있어요.`,0,1);else if(lostN){toast(`보관해 둔 점수는 그사이 다른 사람이 고쳐서 그대로 뒀어요 (${lostN}칸).`,0,0,6000);lostN=0}outDone();reveal();P.init();if(op())pullQ();{const m=!d?.S&&location.hash.match(/^#pay=([a-z0-9]{4,40})$/);if(m)goPay(m[1])}if(!d?.S&&!gst()&&!seen()&&!$('paygo'))opened.then(guide);
 }
-window.claude?.hot?.snapshot?.(()=>({S,pend:Object.keys({...busy,...pend}).reduce((o,i)=>(o[i]=merge(busy[i]||{},pend[i]||{}),o),{})}));
+window.claude?.hot?.snapshot?.(()=>({S,pend:outAll()}));
 if(LIVE)gate();else window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
 }
