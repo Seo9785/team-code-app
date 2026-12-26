@@ -345,3 +345,23 @@ do $$ declare r private.push_out; begin select * into r from private.push_out;
 select t.c('meets unmute','03','select meet_mute(false)','ok');
 select t.c('meets unmute saved','03','select nomeet from member_info','n=false');
 truncate private.push_out; update public.meets set told='{}'; delete from private.push_subs where endpoint like '%/mt_';
+
+-- 초대 링크: 값은 운영진만 받고, 새로 만들면 옛 값이 바뀐다 (db/021)
+select t.c('invite seeded','svc',$q$select svc_setting('invite') ~ '^[0-9a-f]{32}$'$q$,'n=true');
+select t.c('invite anon','anon','select invite_link()','permission denied');
+select t.c('invite member','02','select invite_link()','forbidden');
+select t.c('invite member fresh','02','select invite_link(true)','forbidden');
+select t.c('invite wait','04','select invite_link()','forbidden');
+select t.c('invite member private','02','select private.invite_link(false)','forbidden');
+select t.c('invite member setting','02',$q$select svc_setting('invite')$q$,'permission denied');
+select t.c('invite op','01','select invite_link()','n='||(select v from private.settings where k='invite'));
+select t.c('invite op twice same','01','select invite_link()=invite_link()','n=true');
+do $$ declare a text; b text; begin
+  select v into a from private.settings where k='invite';
+  perform t.c('invite op fresh','01',$q$select invite_link(true) ~ '^[0-9a-f]{32}$'$q$,'n=true');
+  select v into b from private.settings where k='invite';
+  if a<>b then raise notice 'PASS invite fresh changes value'; else raise notice 'FAIL invite fresh changes value'; end if; end $$;
+select t.c('invite op after fresh','01','select invite_link()','n='||(select v from private.settings where k='invite'));
+delete from private.settings where k='invite';
+select t.c('invite remade when missing','01',$q$select invite_link() ~ '^[0-9a-f]{32}$'$q$,'n=true');
+select t.c('invite remade saved','svc',$q$select svc_setting('invite') ~ '^[0-9a-f]{32}$'$q$,'n=true');

@@ -9,6 +9,13 @@ const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s
 const setting = async (k: string) => { const r = await db.rpc('svc_setting', { k_: k }); if (r.error || !r.data) throw new Error('setting'); return r.data as string };
 const allow = async (k: string, m: number) => { const r = await db.rpc('svc_try', { k_: k, max_: m }); if (r.error) throw r.error; return r.data as boolean };
 const mail = (id: string) => `${id}@member.teamcode.invalid`;
+// 초대 링크에 든 값이 지금 값과 같은지 본다. 운영진이 링크를 새로 만들면 옛 값은 틀린 값이 된다
+const invited = async (v: unknown) => {
+  const a = String(v ?? ''), t = await setting('invite');
+  if (!/^[0-9a-f]{32}$/.test(a) || a.length !== t.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ t.charCodeAt(i);
+  return d === 0;
+};
 async function pw(id: string, pin: string) {
   const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(await setting('pepper')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, e.encode(id + ':' + pin)))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -31,6 +38,10 @@ Deno.serve(async (req) => {
       if (m.data.uid) { const d = await db.auth.admin.deleteUser(m.data.uid); if (d.error) throw d.error }
       return out({ ok: true });
     }
+    if (b.do === 'invite') { // 가입 화면을 열기 전에 초대 링크가 아직 쓸 수 있는지 묻는다
+      if (!await allow('inv:' + ip, 30)) return out({ error: 'slow' }, 429);
+      return out({ ok: await invited(b.inv) });
+    }
     if (!name || name.length > 12 || !/^\d{6}$/.test(pin)) return out({ error: 'input' }, 400);
     if (!await allow('ip:' + ip, 40)) return out({ error: 'slow' }, 429);
     const nk = 'n:' + name, found = await db.from('members').select('id,uid,status,prior,op').eq('n', name).maybeSingle();
@@ -43,12 +54,14 @@ Deno.serve(async (req) => {
       return out(s);
     }
     if (b.do === 'join') {
+      // 초대 링크로 들어온 사람만 가입한다. 이름이 있는지 알려 주기 전에 먼저 본다
+      if (!await invited(b.inv)) { await allow('inv:' + ip, 30); return out({ error: 'invite' }, 403) }
       if (found.data?.uid) return out({ error: 'taken' }, 409);
       const phone = String(b.phone ?? '').replace(/\D/g, ''), birth = String(b.birth ?? ''), bd = new Date(birth + 'T00:00:00Z');
       if (phone && !/^01\d{8,9}$/.test(phone)) return out({ error: 'phone' }, 400);
       if (birth && (!/^\d{4}-\d\d-\d\d$/.test(birth) || isNaN(+bd) || bd.toISOString().slice(0, 10) !== birth || birth < '1920-01-01' || +bd > Date.now())) return out({ error: 'birth' }, 400);
       if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321' || (birth && pin === birth.slice(2).replace(/-/g, ''))) return out({ error: 'pin' }, 400);
-      // 가입 코드도 승인도 없으니 한꺼번에 쏟아지는 가입을 막는다. 볼링장 와이파이로 여럿이 함께 가입하는 것은 된다
+      // 승인이 없으니 한꺼번에 쏟아지는 가입을 막는다. 볼링장 와이파이로 여럿이 함께 가입하는 것은 된다
       const w = await db.from('members').select('id', { count: 'exact', head: true }).eq('status', 'wait').not('uid', 'is', null);
       const day = await db.from('members').select('id', { count: 'exact', head: true }).gt('joined', new Date(Date.now() - 864e5).toISOString());
       if (w.error || day.error) throw w.error ?? day.error;
