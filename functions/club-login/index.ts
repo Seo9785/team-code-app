@@ -9,12 +9,30 @@ const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s
 const setting = async (k: string) => { const r = await db.rpc('svc_setting', { k_: k }); if (r.error || !r.data) throw new Error('setting'); return r.data as string };
 const allow = async (k: string, m: number) => { const r = await db.rpc('svc_try', { k_: k, max_: m }); if (r.error) throw r.error; return r.data as boolean };
 const mail = (id: string) => `${id}@member.teamcode.invalid`;
-// 초대 링크에 든 값이 지금 값과 같은지 본다. 운영진이 링크를 새로 만들면 옛 값은 틀린 값이 된다
+// 초대 링크에 든 값은 32자다. 앞 8자는 막히는 때(초, 16진수)이고 뒤 24자는 서버만 만들 수 있는 서명이다
+// 보낸 날부터 7일째 되는 날 자정(한국 시간)에 저절로 막히고, 운영진이 모두 막으면 서명의 재료가 바뀌어 그 전 값은 다 틀린 값이 된다
+const KEEP = 7, DAY = 864e5, KST = 9 * 36e5;
+const sign = async (exp: string) => {
+  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(await setting('pepper')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, e.encode(`invite:${await setting('invite')}:${exp}`)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
+};
+const mint = async () => {
+  const until = (Math.floor((Date.now() + KST) / DAY) + KEEP + 1) * DAY - KST, exp = (until / 1000).toString(16).padStart(8, '0');
+  return { inv: exp + await sign(exp), until };
+};
 const invited = async (v: unknown) => {
-  const a = String(v ?? ''), t = await setting('invite');
-  if (!/^[0-9a-f]{32}$/.test(a) || a.length !== t.length) return false;
-  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ t.charCodeAt(i);
-  return d === 0;
+  const a = String(v ?? '');
+  if (!/^[0-9a-f]{32}$/.test(a)) return false;
+  const exp = a.slice(0, 8), s = await sign(exp);
+  let d = 0; for (let i = 0; i < s.length; i++) d |= a.charCodeAt(8 + i) ^ s.charCodeAt(i);
+  return d === 0 && parseInt(exp, 16) * 1000 > Date.now();
+};
+// 요청을 보낸 사람이 운영진인지 본다
+const oper = async (req: Request) => {
+  const tok = (req.headers.get('authorization') ?? '').replace(/^Bearer /i, ''), u = await db.auth.getUser(tok);
+  if (!u.data.user) return null;
+  const me = await db.from('members').select('id').eq('uid', u.data.user.id).eq('op', true).eq('status', 'ok').maybeSingle();
+  return me.data ? { id: me.data.id as string, tok } : null;
 };
 async function pw(id: string, pin: string) {
   const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(await setting('pepper')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -30,13 +48,16 @@ Deno.serve(async (req) => {
     const b = await req.json(), name = String(b.name ?? '').trim(), pin = String(b.pin ?? '');
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'none';
     if (b.do === 'reset') { // 운영진이 번호를 잊은 회원이나 내보낼 사람의 로그인을 지운다. 이름과 기록은 남는다
-      const u = await db.auth.getUser((req.headers.get('authorization') ?? '').replace(/^Bearer /i, ''));
-      if (!u.data.user) return out({ error: 'forbidden' }, 403);
-      const me = await db.from('members').select('id').eq('uid', u.data.user.id).eq('op', true).eq('status', 'ok').maybeSingle();
-      const m = await db.from('members').select('id,uid').eq('id', String(b.id)).maybeSingle();
-      if (!me.data || !m.data || m.data.id === me.data.id) return out({ error: 'forbidden' }, 403);
+      const me = await oper(req), m = await db.from('members').select('id,uid').eq('id', String(b.id)).maybeSingle();
+      if (!me || !m.data || m.data.id === me.id) return out({ error: 'forbidden' }, 403);
       if (m.data.uid) { const d = await db.auth.admin.deleteUser(m.data.uid); if (d.error) throw d.error }
       return out({ ok: true });
+    }
+    if (b.do === 'invlink') { // 운영진이 보낼 초대 값을 만든다. fresh 면 지금까지 보낸 링크를 먼저 모두 막는다
+      const me = await oper(req);
+      if (!me) return out({ error: 'forbidden' }, 403);
+      if (b.fresh) { const r = await createClient(url, pub, { ...opt, global: { headers: { Authorization: 'Bearer ' + me.tok } } }).rpc('invite_link', { fresh: true }); if (r.error) throw r.error }
+      return out(await mint());
     }
     if (b.do === 'invite') { // 가입 화면을 열기 전에 초대 링크가 아직 쓸 수 있는지 묻는다
       if (!await allow('inv:' + ip, 30)) return out({ error: 'slow' }, 429);

@@ -1,6 +1,6 @@
-// 초대 링크로 들어온 사람만 가입되는지 점검한다: 링크 없이 온 사람, 옛 링크, 링크 붙여넣기, 운영진의 링크 보내기와 새로 만들기, 설치 안내 화면.
+// 초대 링크로 들어온 사람만 가입되는지 점검한다: 링크 없이 온 사람, 기한이 지난 링크, 막은 링크, 링크 붙여넣기, 운영진의 링크 보내기와 모두 막기, 설치 안내 화면.
 // 사용: bash db/local_run.sh <postgrest> "node tests/invite.js"
-const{start,sql,ok,bad,srv,INV,PORT}=require('./e2e_base.js'),{devices}=require('playwright');
+const{start,sql,ok,bad,srv,INV,UNTIL,PORT}=require('./e2e_base.js'),{devices}=require('playwright');
 const fill=async(p,o)=>{for(const[k,v]of Object.entries(o))await p.fill(`[name=${k}]`,v);await p.selectOption('[name=w]','0')},who=n=>sql(`select coalesce((select status||'/'||(uid is not null) from public.members where n='${n}'),'none')`);
 const tok=p=>p.evaluate(()=>localStorage.getItem('tc-join')),{defaultBrowserType:_,...IPH}=devices['iPhone 15'],{defaultBrowserType:__,...GAL}=devices['Galaxy S9+'];
 (async()=>{const{br,open}=await start(),T0=INV();ok('초대 값은 32자',/^[0-9a-f]{32}$/.test(T0));
@@ -23,20 +23,25 @@ const tok=p=>p.evaluate(()=>localStorage.getItem('tc-join')),{defaultBrowserType
 
   // 3. 운영진: 초대 링크 보내기, 새로 만들기
   const A=await open({bare:true,ctx:{permissions:['clipboard-read','clipboard-write']}});await A.click('[data-go=in]');await A.fill('[name=name]','운영');await A.fill('[name=pin]','111111');await A.click('form .go');await A.waitForSelector('nav button[aria-current]');await A.addLocatorHandler(A.locator('#guide'),()=>A.click('[data-u=skip]'));
-  await A.tab('club');const C=A.locator('#minv');ok('운영진 메뉴에 회원 초대 링크',(await C.innerText()).includes('이 링크로 들어온 사람만 가입할 수 있어요'),await A.tx());await C.scrollIntoViewIfNeeded();await A.shot('inv_op');
+  await A.tab('club');const C=A.locator('#minv');ok('운영진 메뉴에 회원 초대 링크와 7일 기한 안내',(await C.innerText()).includes('이 링크로 들어온 사람만 가입할 수 있어요')&&(await C.innerText()).includes('보낸 날부터 7일 동안')&&(await C.innerText()).includes('저절로 막혀요'),await A.tx());await C.scrollIntoViewIfNeeded();await A.shot('inv_op');
   const clip=()=>A.evaluate(()=>navigator.clipboard.readText());await A.ck('minvite');await A.waitForTimeout(400);
-  ok('초대 링크 복사',await clip()===`http://localhost:${PORT}/start/?j=${T0}`&&(await A.locator('#toast').innerText()).includes('초대 링크를 복사했어요'),await clip());
-  await A.ck('mreinvite');ok('새로 만들기는 한 번 더 물음',(await A.locator('[data-a=mreinvite]').innerText()).includes('한 번 더')&&INV()===T0);await A.ck('mreinvite');await A.waitForTimeout(500);const T1=INV();
-  ok('새 링크가 만들어지고 복사됨',T1!==T0&&/^[0-9a-f]{32}$/.test(T1)&&await clip()===`http://localhost:${PORT}/start/?j=${T1}`&&(await A.locator('#toast').innerText()).includes('옛 링크로는 더 가입할 수 없어요'),[T1,await clip()]);
+  const day=new Date(UNTIL()-1).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric'}),toast=()=>A.locator('#toast').innerText();
+  ok('초대 링크를 복사하고 언제까지 쓸 수 있는지 알림',await clip()===`http://localhost:${PORT}/start/?j=${T0}`&&(await toast()).includes('초대 링크를 복사했어요')&&(await toast()).includes(day+'까지 쓸 수 있어요')&&/^\d+월 \d+일$/.test(day),[await clip(),await toast(),day]);
+  ok('막히는 날은 오늘부터 7일 뒤',Math.round((UNTIL()-864e5-new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})+'T00:00:00+09:00'))/864e5)===7);
+  await A.ck('mreinvite');ok('모두 막기는 한 번 더 물음',(await A.locator('[data-a=mreinvite]').innerText()).includes('한 번 더')&&INV()===T0);await A.ck('mreinvite');await A.waitForTimeout(500);const T1=INV();
+  ok('보낸 링크를 모두 막음',T1!==T0&&/^[0-9a-f]{32}$/.test(T1)&&(await toast()).includes('모두 막았어요')&&await clip()===`http://localhost:${PORT}/start/?j=${T0}`,[T1,await clip(),await toast()]);
+  await A.ck('minvite');await A.waitForTimeout(400);ok('막은 뒤 보내기를 누르면 새 링크',await clip()===`http://localhost:${PORT}/start/?j=${T1}`,await clip());
   {const b=await A.locator('[data-a=minvite]').boundingBox();ok('버튼이 누르기 충분한 크기',b.height>=44,b)}ok('운영진 화면 옆으로 넘침 없음',await A.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0);
 
-  // 4. 옛 링크로 온 사람은 가입할 수 없다. 이미 가입한 회원은 그대로 쓴다
-  const O=await open({j:T0});await O.click('[data-go=up]');await O.waitForSelector('#inv');ok('옛 링크는 다 적기 전에 알림',(await O.locator('#er').innerText()).includes('더 이상 쓸 수 없어요')&&!await tok(O)&&!await O.locator('[name=phone]').count(),await O.tx());await O.shot('inv_old');
-  await J.reload();await J.waitForSelector('[data-a=logout]');ok('링크를 새로 만들어도 가입한 회원은 그대로',(await J.tx()).includes('초대손님'));
+  // 4. 막은 링크나 기한이 지난 링크로 온 사람은 가입할 수 없다. 이미 가입한 회원은 그대로 쓴다
+  const O=await open({j:T0});await O.click('[data-go=up]');await O.waitForSelector('#inv');ok('막은 링크는 다 적기 전에 알림',(await O.locator('#er').innerText()).includes('더 이상 쓸 수 없어요')&&!await tok(O)&&!await O.locator('[name=phone]').count(),await O.tx());await O.shot('inv_old');
+  {const sec=Math.floor(Date.now()/1000)*1000,X=await open({j:INV(sec-60000)});await X.click('[data-go=up]');await X.waitForSelector('#inv');ok('기한이 지난 링크는 가입 화면 대신 안내',(await X.locator('#er').innerText()).includes('기한이 지났거나 막혀서 더 이상 쓸 수 없어요')&&!await tok(X)&&!await X.locator('[name=phone]').count(),await X.tx());await X.context().close();
+    const Y=await open({j:INV(sec+3600000)});await Y.click('[data-go=up]');await Y.waitForSelector('[name=phone]');await Y.waitForTimeout(400);ok('기한이 남은 링크는 가입 화면',await Y.locator('[name=phone]').count()===1&&!await Y.locator('#inv').count());await Y.context().close()}
+  await J.reload();await J.waitForSelector('[data-a=logout]');ok('링크를 모두 막아도 가입한 회원은 그대로',(await J.tx()).includes('초대손님'));
   // 가입 화면을 열어 둔 사이 링크가 바뀌면, 가입을 누를 때 알린다
   const Q=await open();await Q.click('[data-go=up]');await Q.waitForSelector('[name=phone]');await Q.waitForTimeout(300);await fill(Q,{name:'늦은손님',pin:'482913',phone:'01000003333',birth:'19920303'});
-  await A.ck('mreinvite');await A.ck('mreinvite');await A.waitForTimeout(500);const T2=INV();ok('한 번 더 새로 만듦',T2!==T1);
-  await Q.click('form .go');await Q.waitForSelector('#inv');ok('적는 사이 링크가 바뀌면 가입되지 않고 안내',who('늦은손님')==='none'&&(await Q.locator('#er').innerText()).includes('더 이상 쓸 수 없어요'),[who('늦은손님'),await Q.tx()]);
+  await A.ck('mreinvite');await A.ck('mreinvite');await A.waitForTimeout(500);const T2=INV();ok('한 번 더 모두 막음',T2!==T1);
+  await Q.click('form .go');await Q.waitForSelector('#inv');ok('적는 사이 링크가 막히면 가입되지 않고 안내',who('늦은손님')==='none'&&(await Q.locator('#er').innerText()).includes('더 이상 쓸 수 없어요'),[who('늦은손님'),await Q.tx()]);
   ok('가입 수는 그대로',sql("select count(*) from public.members where n in ('붙여넣기','초대손님','늦은손님')")==='2');
 
   // 5. 비밀번호를 지운 회원은 초대 링크로 다시 가입한다
