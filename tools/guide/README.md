@@ -8,3 +8,8 @@
 운영진용: `mkdir o && node op.js`, `python3 mkop.py`, `node shots.js guide_op po 2.5`, `SC=./scenes_op.js node render.js 60 v60o`, `bash mux.sh v60o guide_op op`
 카톡 안내 화면(docs/start/)은 site-src/start.html 이 원본이고 build.py 가 만든다. 쪽 그림 p01~p21.webp 와 guide.mp4(720p)는 회원용을 바꾸면 다시 만들어 넣는다.
 장면의 `pre` 안 `js:...` 와 동작의 `run:"..."` 은 예시 앱 화면 안에서 그대로 실행한다 (회원 화면에서 운영진이 참석자를 넣어 준 것처럼 보일 때 쓴다).
+
+## 게임 시연 영상 (연말 분위기 아님)
+- 장면 `scenes_game.js`, 읽는 말 `texts_game.json`, 그림 `art_game.js`, 음악 `music_game.py`(직접 지은 가락, 152 BPM 312박 = 123.15초).
+- 만들기: `python3 voice_game.py F2` → `python3 music_game.py` → `node render_game.js 60 vg` → `bash mux.sh vg game game`.
+- `node render_game.js 20 ck "" 1.6` 은 1.6초마다 한 장씩만 뽑아 빨리 확인한다. 장면 길이를 바꾸면 312박과 mux.sh 길이도 같이 바꾼다.

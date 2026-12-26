@@ -1,4 +1,4 @@
 # bash mux.sh <그림 폴더> <이름> <mem|op> : 음악은 말할 때 저절로 작아진다
 # 길이는 회원용 232박, 운영진용 180박 (152 BPM). 회원용 음악은 music.py long
-if [ "${3:-mem}" = mem ];then D=91.58;B=bgml2.wav;else D=71.05;B=bgm2.wav;fi
+if [ "$3" = game ];then D=123.15;B=bgmg.wav;elif [ "${3:-mem}" = mem ];then D=91.58;B=bgml2.wav;else D=71.05;B=bgm2.wav;fi
 ffmpeg -v error -y -framerate 60 -i ${1:-v60}/%05d.jpg -i $B -i voice_${3:-mem}.wav -t $D -filter_complex "[0:v]scale=1080:1920:in_range=pc:out_range=tv:out_color_matrix=bt709[v];[2:a]aresample=48000,loudnorm=I=-15:TP=-2:LRA=7,aresample=48000,apad,asplit[s][k];[1:a]volume=-7dB,afade=t=out:st=$(echo "$D-1.85"|bc):d=1.8[m];[m][k]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=450[d];[d][s]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=0,aformat=channel_layouts=stereo[a]" -map "[v]" -map "[a]" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -movflags +faststart ${2:-guide}.mp4
