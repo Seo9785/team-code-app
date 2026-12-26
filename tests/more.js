@@ -2,7 +2,7 @@
 // 화면에 적힌 숫자는 미리보기 저장소의 점수로 따로 셈해서 견준다. 사용: node tests/more.js [그림 폴더]
 const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2];let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(g).slice(0,600))};
 const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8186);
-const NEWS='2026-12-27',K='teamcode-preview-12';
+const NEWS='2026-12-27b',K='teamcode-preview-12';
 const open=async(b,w,h,at,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:O?2:1,hasTouch:true,isMobile:true,timezoneId:'Asia/Seoul',permissions:['clipboard-read','clipboard-write']}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
   await p.clock.setFixedTime(new Date(at+'+09:00'));await p.addInitScript(([news,fresh,NEWS])=>{for(let i=1;i<13;i++){if('m'+i!==fresh)localStorage.setItem('tc-guide-m'+i,'1');if(!news&&!localStorage.getItem('tc-news-set'))localStorage.setItem('tc-news-m'+i,NEWS)}localStorage.setItem('tc-news-set','1')},[!!o.news,o.fresh||'',NEWS]);
   await p.goto('http://localhost:8186/');await p.waitForSelector('#splash',{state:'detached'});
@@ -19,7 +19,7 @@ const tot=(D,id,before)=>{let sum=0,c=0;for(const e of Object.values(D.events)){
     const p=await open(b,w,h,'2026-12-26T10:00:00',{news:1,fresh:'m7'});
     // 새로 생긴 기능
     {const t=(await p.tx('.news'))[0]||'',y=await p.evaluate(()=>[document.querySelector('#sw').getBoundingClientRect().bottom,document.querySelector('.news').getBoundingClientRect().top]);
-      ok('홈에 새로 생긴 기능 안내',/^새로 생긴 기능\|옆으로 밀어 넘기기\|/.test(t)&&/승급 계산과 게임별 평균\|/.test(t)&&/에버보다 잘 친 사람\|/.test(t)&&/대회 나갈래요\|/.test(t)&&/\|확인했어요$/.test(t),t);ok('일정 카드보다 아래에 있어서 위쪽 자리는 그대로',y[1]>y[0],y);
+      ok('홈에 새로 생긴 기능 안내',/^새로 생긴 기능\|같이하는 게임\|/.test(t)&&/승급 계산과 게임별 평균\|/.test(t)&&/프레임 적기\|/.test(t)&&/라인 노트\|/.test(t)&&/대회 나갈래요\|/.test(t)&&/\|확인했어요$/.test(t),t);ok('일정 카드보다 아래에 있어서 위쪽 자리는 그대로',y[1]>y[0],y);
       const bx=(await p.box('.news button'))[0];ok('확인 버튼이 누르기 충분한 크기',bx[0]>=44&&bx[1]>=44,bx);ok('홈 옆으로 넘침 없음',await p.ov()<=0);await p.shot('news');
       await p.tap('.news button');ok('확인하면 사라짐',!(await p.locator('.news').count())&&await p.evaluate(()=>localStorage.getItem('tc-news-m1'))===NEWS);
       await p.reload();await p.waitForSelector('#splash',{state:'detached'});ok('다시 열어도 안 나옴',!(await p.locator('.news').count()));

@@ -3,15 +3,15 @@
 import base64,sys,hashlib,json,re,pathlib
 R=pathlib.Path(__file__).parent;S=R/'site-src';D=R/'docs'
 URL='https://qowqslcjtbfknkhqmjzb.supabase.co';KEY='sb_publishable_k53MqR4F6-N_TBHp1YCGmQ_yBl9FGCG'
-app=(S/'app.js').read_text().replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0])
+app=(S/'app.js').read_text().replace('/*__PLAY__*/',(S/'play.js').read_text()).replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0])
 if 'preview' in sys.argv:
     h=(S/'index.html').read_text().replace('__LOGO__','data:image/png;base64,'+base64.b64encode((D/'icons/logo.png').read_bytes()).decode()).replace('<script src="app.js"></script>','<script>\n'+app+'</script>');(R/'tests/preview.html').write_text(h);sys.exit()
 def cut(s,t):
     global app
     i=app.index(s);j=app.index(t,i);app=app[:i]+app[j:]
-cut('/* 미리보기용 예시 자료','function boot(');cut('const localStore=','let tt,did')
+cut('/* 미리보기 놀이 */','function vHome(');cut('/* 미리보기용 예시 자료','function boot(');cut('const localStore=','let tt,did')
 app=app.replace('st||localStore(seed())','st');cut('window.claude?.hot?.snapshot','if(LIVE)gate();');app=app[:app.index('if(LIVE)gate();')]+'gate();\n}\n'
-assert 'seed(' not in app and 'localStore' not in app and 'claude' not in app
+assert 'localPlay' not in app and 'seed(' not in app and 'localStore' not in app and 'claude' not in app
 h=(S/'index.html').read_text()
 h=re.sub(r'<div id="pv">.*?</div></div>\n','',h,flags=re.S);h=re.sub(r'<meta name="claude:search".*?>\n','',h);h=re.sub(r'#pv\{.*\n','',h)
 assert '#pv' not in h and 'id="who"' not in h
