@@ -344,6 +344,37 @@ do $$ declare r private.push_out; begin select * into r from private.push_out;
   if not '10000000-0000-0000-0000-000000000003'=any(r.ids) and '10000000-0000-0000-0000-000000000002'=any(r.ids) then raise notice 'PASS meets muted member skipped'; else raise notice 'FAIL meets muted member skipped'; end if; end $$;
 select t.c('meets unmute','03','select meet_mute(false)','ok');
 select t.c('meets unmute saved','03','select nomeet from member_info','n=false');
+-- 앱에 적어 둔 대회의 알림 (db/022): 회원에게는 안 보이고, 주최 측 읽기에 안 섞이고, 알림은 그 대회의 신청 주소로 간다
+select t.c('meets own hidden','02','select count(*) from meets','n=29');
+select t.c('meets own hidden by host','02',$q$select count(*) from meets where host='m'$q$,'n=0');
+select t.c('meets own hidden op','01',$q$select count(*) from meets where id like 'm%'$q$,'n=0');
+select t.c('meets own column hidden','02','select own from meets limit 1','permission denied');
+select t.c('meets url hidden','02','select url from meets limit 1','permission denied');
+select t.c('meets own rows','svc',$q$select count(*)||'/'||count(url)||'/'||string_agg(id,',' order by id) from meets where own$q$,'n=3/3/m2027-01-16,m2027-01-23a,m2027-01-23b');
+delete from private.settings where k='meets_run';
+select t.c('meets begin skips own','svc',$q$select jsonb_array_length(x->'meets')||(x->>'hosts') from svc_meets_begin('tkey','2027-01-02 10:25') x$q$,'n=29["j"]');
+select t.c('meets apply skips own','svc',$q$select svc_meets_apply('tkey','[{"id":"m2027-01-16","live":true},{"id":"m2027-01-23a","open_day":"2027-01-05"}]')$q$,'n=0');
+select t.c('meets own untouched','svc',$q$select string_agg(open_day||'/'||live,',' order by id) from meets where own$q$,'n=2027-01-06/false,2027-01-02/false,2027-01-02/false');
+select t.c('meets bad id','svc',$q$insert into meets(id,host,day,title) values('x2027-01-01','m','2027-01-01','x')$q$,'meets_id_check');
+select t.c('meets bad id tail','svc',$q$insert into meets(id,host,day,title) values('m2027-01-01ab','m','2027-01-01','x')$q$,'meets_id_check');
+select t.c('meets bad host','svc',$q$insert into meets(id,host,day,title) values('m2027-01-01','x','2027-01-01','x')$q$,'meets_host_check');
+select t.c('meets bad url','svc',$q$update meets set url='http://www.mkmallkorea.com/' where id='m2027-01-16'$q$,'meets_url_check');
+select t.c('meets bad url no slash','svc',$q$update meets set url='https://www.mkmallkorea.com' where id='m2027-01-16'$q$,'meets_url_check');
+update public.meets set told='{}'; truncate private.push_out;
+do $$ declare a private.push_out; b private.push_out; c private.push_out; ok int:=(select count(*) from public.members where status='ok'); begin
+  perform private.push_meets('2027-01-02 08:59'); if (select count(*) from private.push_out)=0 then raise notice 'PASS meets own not yet'; else raise notice 'FAIL meets own not yet'; end if;
+  perform private.push_meets('2027-01-02 09:00'); perform private.push_meets('2027-01-02 09:05');
+  select * into a from private.push_out where body like '%금촌 MK%'; select * into b from private.push_out where body like '%쌍문나이스락%';
+  if (select count(*) from private.push_out)=2 and a.title='오늘 대회 접수가 열려요' and a.body='맥스 드림 투어 선발전 (금촌 MK) · 시작 시각은 주최 측 안내를 확인해 주세요 · 대회는 1월 23일 토요일' and a.url='./#go=https://band.us/@geumchon'
+    and b.title='오늘 대회 접수가 열려요' and b.url='./#go=https://band.us/@ssangmunbowling812' and cardinality(a.ids)=ok and cardinality(b.ids)=ok
+  then raise notice 'PASS meets own day only at 9, own link, once'; else raise notice 'FAIL meets own day only at 9 % [%] [%] [%] [%]',(select count(*) from private.push_out),a.title,a.body,a.url,b.url; end if;
+  perform private.push_meets('2027-01-06 13:49'); if (select count(*) from private.push_out)=2 then raise notice 'PASS meets own timed not yet'; else raise notice 'FAIL meets own timed not yet'; end if;
+  perform private.push_meets('2027-01-06 13:50'); perform private.push_meets('2027-01-06 14:05'); select * into c from private.push_out where body like 'HC컵%';
+  if (select count(*) from private.push_out)=3 and c.title='곧 대회 접수가 시작돼요' and c.body='HC컵 (1/16~1/17) · 14:00 시작 · 대회는 1월 16일 토요일' and c.url='./#go=https://www.mkmallkorea.com/'
+  then raise notice 'PASS meets own timed ten minutes before, own link'; else raise notice 'FAIL meets own timed % [%] [%] [%]',(select count(*) from private.push_out),c.title,c.body,c.url; end if;
+  if (select string_agg(array_to_string(told,'+'),',' order by id) from public.meets where own)='open,open,open' and not exists(select 1 from public.meets where not own and told<>'{}')
+  then raise notice 'PASS meets own told once each'; else raise notice 'FAIL meets own told %',(select string_agg(id||array_to_string(told,'+'),',') from public.meets where told<>'{}'); end if;
+end $$;
 truncate private.push_out; update public.meets set told='{}'; delete from private.push_subs where endpoint like '%/mt_';
 
 -- 초대 링크: 값은 운영진만 받고, 새로 만들면 옛 값이 바뀐다 (db/021)
