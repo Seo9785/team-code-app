@@ -1,0 +1,48 @@
+/* 한 화면에 하나씩만 쓰는 큰 움직임. 화면이 다시 그려져도 이어지도록 시작한 때를 적어 두고 그만큼 건너뛴다. 동작 줄이기를 켜면 모두 멈춘다 */
+const moR={},moRun=(k,x={})=>{moR[k]={t:Date.now(),...x}},moAt=(k,ms)=>{const r=moR[k];if(!r)return-1;const t=Date.now()-r.t;if(t>=ms){delete moR[k];return-1}return t};
+const mGo=(o,k,ms,at,x)=>{if(!o?.animate||still())return;const a=o.animate(k,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both',...x});a.currentTime=at;a.onfinish=()=>o.isConnected&&!o.classList.contains('bk_')&&a.cancel();return a};
+/* 파티클 → 글자: 볼링핀 열 개 자리에 모여 있던 점이 흩어졌다가 TEAM CODE 가 된다 */
+function logoDots(){
+  const o=$('splash'),im=o?.querySelector('.sm img');if(!im||still()||AT)return;
+  const run=()=>{if(!im.naturalWidth||!o.isConnected)return;const R={width:im.offsetWidth,height:im.offsetHeight},W=o.clientWidth,H=o.clientHeight,q=Math.min(2,devicePixelRatio||1),x0=(W-R.width)/2,y0=(H-R.height)/2;if(!R.width)return;
+    const s=document.createElement('canvas'),st=1.8,w=s.width=Math.round(R.width/st),h=s.height=Math.round(R.height/st),g=s.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);let D;try{D=g.getImageData(0,0,w,h).data}catch(e){return}
+    const P=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(D[i+3]>110)P.push([x0+x*st,y0+y*st,`rgb(${D[i]},${D[i+1]},${D[i+2]})`])}if(P.length<100)return;
+    const cv=document.createElement('canvas');cv.width=W*q;cv.height=H*q;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';const c=cv.getContext('2d');c.scale(q,q);o.append(cv);o.classList.add('dots_');
+    const gap=Math.min(46,W/8),pins=[];for(let r=0;r<4;r++)for(let k=0;k<=r;k++)pins.push([W/2+(k-r/2)*gap,H/2+(1.5-r)*gap*.87]);
+    const A_=P.map((p,i)=>{const n=pins[i%10],a=(i/10|0)*2.399,r=gap*.32*Math.sqrt((i/10|0)/(P.length/10));return{x:n[0]+Math.cos(a)*r,y:n[1]+Math.sin(a)*r,p,d:((i*.377)%1)*220,b:((i*.731)%1-.5)*150}});
+    const t0=performance.now(),ez=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+    const f=()=>{const t=performance.now()-t0;c.clearRect(0,0,W,H);c.globalAlpha=Math.min(1,t/160)*(t>1080?Math.max(0,1-(t-1080)/200):1);
+      for(const a of A_){const k=ez(Math.min(1,Math.max(0,(t-230-a.d)/640))),v=Math.sin(k*Math.PI);c.fillStyle=k>.55?a.p[2]:'#f5c451';c.fillRect(a.x+(a.p[0]-a.x)*k+v*a.b*.5,a.y+(a.p[1]-a.y)*k-v*a.b,1.7,1.7)}
+      if(t<1290&&o.isConnected)requestAnimationFrame(f);else cv.remove()};f()};
+  im.complete&&im.naturalWidth?run():im.addEventListener('load',()=>{if(Date.now()-T0<400)run()},{once:true})}
+/* 보스: 남은 체력만큼 뾰족하고, 맞을수록 납작해지는 덩어리 하나 (블롭 → 모핑) */
+const bossD=r=>{const n=18,P=Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2,k=(i%2?-1:1)*5.5*r,R=25+5*r+k;return[40+Math.cos(a)*R*(1+.28*(1-r)),40+22*(1-r)+Math.sin(a)*R*(.3+.7*r)]});
+  return P.map((p,i)=>{const a=P[(i+n-1)%n],b=P[(i+1)%n],c=P[(i+2)%n];return`${i?'':`M${p.map(x=>x.toFixed(1))}`}C${(p[0]+(b[0]-a[0])/6).toFixed(1)} ${(p[1]+(b[1]-a[1])/6).toFixed(1)} ${(b[0]-(c[0]-p[0])/6).toFixed(1)} ${(b[1]-(c[1]-p[1])/6).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`}).join('')+'Z'};
+const bossEye=r=>{const y=39+24*(1-r);return r>0?[29,51].map((x,i)=>{const s=i?-1:1;return`M${x-6*s} ${y-5*r}L${x+5*s} ${y}L${x-4*s} ${y+3}Z`}).join(''):[29,51].map(x=>`M${x-4} ${y-3}l8 6l-1 1.500l-8 -6zM${x+4} ${y-3}l-8 6l1 1.500l8 -6z`).join('')};
+const bossSvg=r=>`<svg class="bo" viewBox="0 0 80 80" aria-hidden="true"><path d="${bossD(r)}" fill="#e5484d"/><path d="${bossEye(r)}" fill="#1a0a0a"/></svg>`;
+const bossWas=id=>{try{return JSON.parse(localStorage.getItem('tc-boss')||'{}')[id]}catch(e){}},bossPut=(id,v)=>{try{const o=JSON.parse(localStorage.getItem('tc-boss')||'{}');o[id]=v;localStorage.setItem('tc-boss',JSON.stringify(Object.fromEntries(Object.entries(o).slice(-20))))}catch(e){}};
+let pkN={},bgW={},drS=new Set();
+function motion16(moved){
+  if(still())return;
+  /* 카드 → 3D 플립: 새로 받은 카드만 뒷면으로 날아와 뒤집힌다 */
+  V.querySelectorAll('[data-pk]').forEach(o=>{const[id,n]=o.dataset.pk.split('|'),was=pkN[id];pkN[id]=+n;if(was!=null&&+n>was)moRun('pk'+id,{n:n-was});if(was!=null&&+n<was)delete moR['pk'+id];const m=moR['pk'+id]?.n,at=moAt('pk'+id,1300);if(at<0)return;
+    [...o.children].slice(-m).forEach((c,i)=>{const b=document.createElement('i');b.className='bk_';c.append(b);c.classList.add('fl_');const a=mGo(c,[{transform:'perspective(500px) translate(0,150px) rotateY(180deg) rotate(-14deg) scale(.7)',opacity:0,easing:'cubic-bezier(.2,.8,.2,1)'},{transform:'perspective(500px) translate(0,-10px) rotateY(180deg) scale(1.35)',opacity:1,offset:.42},{transform:'perspective(500px) translate(0,-10px) rotateY(180deg) scale(1.35)',offset:.52,easing:'ease-in',opacity:1},{transform:'perspective(500px) translate(0,-8px) rotateY(90deg) scale(1.3)',offset:.7,easing:'ease-out',opacity:1},{transform:'perspective(500px) translate(0,0) rotateY(0deg) scale(1)',opacity:1}],950,at,{delay:i*220,easing:'linear'});mGo(b,[{opacity:1},{opacity:1,offset:.7},{opacity:0,offset:.7},{opacity:0}],950,at,{delay:i*220,easing:'linear'});if(a)a.onfinish=()=>{a.cancel();b.remove();c.classList.remove('fl_')}})});
+  /* 카드 → 셔플: 방금 뽑은 것만. 뒷면 카드가 섞이고 뽑힌 사람의 카드가 나와 뒤집힌다 */
+  V.querySelectorAll('[data-dr]').forEach(o=>{const[id,t]=o.dataset.dr.split('|');if(!drS.has(id)){drS.add(id);if(Date.now()-t<15000)moRun('dr'+id)}const at=moAt('dr'+id,3200);if(at<0)return;
+    const L=[...o.children],R=o.getBoundingClientRect(),cx=R.width/2-37;
+    const D=Array.from({length:7},(_,i)=>{const d=document.createElement('i');d.className='dk_';d.style.left=cx+'px';o.append(d);const s=i%2?1:-1,b=`translate(${(i-3)*1.5}px,${(3-i)*1.5}px)`,far=`translate(${s*62}px,${(i-3)*3}px) rotate(${s*9}deg)`;
+      const a=mGo(d,[{transform:b,opacity:0},{transform:b,opacity:1,offset:.06},...[0,1,2].flatMap(k=>[{transform:far,offset:.17+k*.26,opacity:1},{transform:b,offset:.3+k*.26,opacity:1}]),{transform:b+' scale(.9)',opacity:0}],1700,at,{delay:i*22,easing:'linear'});if(a)a.onfinish=()=>d.remove();return d});
+    L.forEach((c,i)=>{const r=c.getBoundingClientRect(),x=R.left+R.width/2-(r.left+r.width/2),y=R.top-r.top,b=document.createElement('i');b.className='bk_';c.append(b);c.classList.add('fl_');const back=`perspective(600px) translate(${x}px,${y}px) rotateY(180deg)`;
+      const a=mGo(c,[{transform:back,opacity:0},{transform:back,opacity:1,offset:.08},{transform:'perspective(600px) translate(0,-8px) rotateY(180deg) scale(1.06)',offset:.45,easing:'ease-in',opacity:1},{transform:'perspective(600px) translate(0,-6px) rotateY(90deg) scale(1.06)',offset:.68,easing:'ease-out',opacity:1},{transform:'perspective(600px) translate(0,0) rotateY(0deg)',opacity:1}],1000,at,{delay:1560+i*160,easing:'linear'});mGo(b,[{opacity:1},{opacity:1,offset:.68},{opacity:0,offset:.68},{opacity:0}],1000,at,{delay:1560+i*160,easing:'linear'});if(a)a.onfinish=()=>{a.cancel();b.remove();c.classList.remove('fl_')}})});
+  /* 그리드 → 웨이브: 줄을 다 채운 그 순간 마지막에 누른 칸에서 물결이 퍼진다 */
+  V.querySelectorAll('[data-bg]').forEach(o=>{const k=o.dataset.bg,w=o.dataset.w==='1',was=bgW[k];bgW[k]=w;if(was===false&&w)moRun('bg'+k,{c:Math.max(0,[...o.children].findIndex(x=>x.dataset.v&&x.dataset.v===bgW.last))});if(!w)delete moR['bg'+k];const c=moR['bg'+k]?.c,at=moAt('bg'+k,1300);if(at<0)return;
+    [...o.children].forEach((x,i)=>{const d=Math.hypot(i%3-c%3,(i/3|0)-(c/3|0));mGo(x,[{transform:'none',filter:'none'},{transform:'translateY(-12px) scale(1.07)',filter:'brightness(1.7)',offset:.4},{transform:'translateY(3px) scale(.98)',filter:'none',offset:.72},{transform:'none',filter:'none'}],560,at,{delay:80+d*150,easing:'ease-in-out'})})});
+  /* 블롭 → 모핑: 지난번에 본 체력에서 지금 체력으로 */
+  V.querySelectorAll('[data-bo]').forEach(o=>{const[id,v]=o.dataset.bo.split('|'),now=+v,was=bossWas(id);if(was!==now){bossPut(id,now);if(was>now)moRun('bo'+id,{a:was})}const a=moR['bo'+id]?.a,at=moAt('bo'+id,1100);if(at<0)return;
+    const P=o.querySelectorAll('.bo path'),t0=Date.now()-at;const f=()=>{if(!o.isConnected)return;const t=Math.min(1,(Date.now()-t0-150)/850),k=t<=0?0:1+2.2*(t-1)**3+1.2*(t-1)**2,r=Math.max(0,Math.min(1.08,a+(now-a)*k));P[0].setAttribute('d',bossD(t<1?r:now));P[1].setAttribute('d',bossEye(t<1?Math.min(1,Math.max(r,.02)):now));if(t<1)requestAnimationFrame(f)};f();
+    mGo(o.querySelector('.bs i'),[{width:a*100+'%'},{width:now*100+'%'}],850,at,{delay:150})});
+  /* 라인 → 그려지기: 에버 흐름이 화면에 들어올 때 한 번 */
+  if(moved)V.querySelectorAll('.trend').forEach(o=>{const l=o.querySelector('polyline'),n=l.getTotalLength(),C=[...o.querySelectorAll('circle,text:not(.d)')],xs=C.map(c=>+(c.getAttribute('cx')||c.getAttribute('x')));l.style.strokeDasharray=n;l.style.strokeDashoffset=n;C.forEach(c=>c.style.opacity=0);
+    const io=new IntersectionObserver(E_=>{if(!E_.some(x=>x.isIntersecting))return;io.disconnect();l.style.strokeDashoffset='';C.forEach(c=>c.style.opacity='');const lo=Math.min(...xs),hi=Math.max(...xs)-lo||1;mGo(l,[{strokeDashoffset:n},{strokeDashoffset:0}],1000,0,{delay:120,easing:'cubic-bezier(.4,0,.3,1)'}).onfinish=()=>{l.style.strokeDasharray=''};C.forEach((c,i)=>mGo(c,[{opacity:0},{opacity:1}],220,0,{delay:120+(xs[i]-lo)/hi*800}))},{threshold:.7});io.observe(o)});
+  /* 문장 → 키네틱: 시즌 결산을 열 때 MVP 이름이 한 글자씩 솟는다 */
+  if(moved==='sea'||moved==='tab')V.querySelectorAll('[data-kn]').forEach(o=>{const t=o.textContent,w=document.createElement('span');w.className='kn_';w.setAttribute('role','img');w.setAttribute('aria-label',t);[...t].forEach((c,i)=>{const a=document.createElement('span'),b=document.createElement('span');a.append(b);b.textContent=c===' '?'\u00a0':c;w.append(a);mGo(b,[{transform:'translateY(110%) rotate(12deg)'},{transform:'none'}],620,0,{delay:320+i*Math.min(130,1000/t.length),easing:'cubic-bezier(.2,1.4,.4,1)'})});o.replaceChildren(w);setTimeout(()=>{if(w.isConnected)o.textContent=t},2300)})}
