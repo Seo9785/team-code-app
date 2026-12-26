@@ -706,6 +706,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ${qa('핸디는 얼마나 받아요?','개인 사이드와 브리킷에서는 함께 겨루는 사람 가운데 가장 높은 티어가 0점이고, 나머지는 티어 핸디 표의 차이만큼 한 게임마다 받아요. 표는 일정의 게임 화면에 있어요.')}
     ${qa('브리킷이 뭐예요?','번호를 뽑아 둘씩 겨루고, 이긴 사람만 다음 게임으로 올라가는 1대1 토너먼트예요. 한 라운드에 한 게임을 쳐요.')}
     ${gst()?'':qa('생일 축하 알림은 누구에게 가요?','생일 날 아침 9시에 회원들 폰과 홈에 누구 생일인지 알려요. 생일인 사람에게는 축하 알림이 가요. 태어난 해와 나이는 운영진과 본인만 봐요. 알리고 싶지 않으면 메뉴의 내 정보에서 알리지 않기를 골라 주세요.')}
+    ${qa('화면을 옆으로 밀어도 넘어가요?','네. 화면을 옆으로 밀면 옆 메뉴나 옆 탭으로 넘어가요. 점수나 글을 적는 화면에서는 넘어가지 않으니 위의 탭을 눌러 주세요.')}
     ${qa('벙은 누가 만들어요?','회원 누구나 일정에서 벙 만들기를 눌러 만들 수 있어요. 만든 사람이 참석자를 넣고 점수판을 열어요. 벙 점수는 운영진이 승인하면 에버에 들어가요.')}
     ${qa('알림은 어디서 켜요?','메뉴의 폰 알림에서 켜요. 팀이 나오거나 낼 돈이 생기면 알려 드려요. 대회 접수가 시작될 때도 알려 드리는데, 이 알림만 끄려면 일정의 대회 일정 화면에서 꺼요. 아이폰은 홈 화면에 추가한 앱에서만 알림이 와요.')}
     ${qa('비밀번호를 잊었거나 이름을 바꾸고 싶어요',`${who}에게 말해 주세요. 운영진이 비밀번호를 지워 주고 초대 링크를 보내 주면, 같은 이름으로 다시 가입해서 기록을 그대로 이어 쓸 수 있어요. 이름 바꾸기와 탈퇴도 운영진이 해 줘요.`)}
@@ -764,7 +765,7 @@ const sig=()=>S.eid&&E[S.eid]?JSON.stringify([S.eid,{...E[S.eid],players:0},pl(E
 let last='';
 /* 움직임. 화면이 바뀔 때, 누른 버튼, 새로 이긴 사람만 움직인다. 폰에서 동작 줄이기를 켜면 움직이지 않는다 */
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,mv=(o,k,t,x)=>{if(o?.animate&&!still())o.animate(k,{duration:t,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards',...x})};
-let spot=null,tapped=null,wins={};
+let spot=null,tapped=null,wins={},swDir=0,swAt=-1;
 const ORD={tab:['home','game','bill','rank','club'],view:['join','names','score','result','mini','side']};
 const CROWN='<svg viewBox="0 0 48 34" aria-hidden="true"><path d="M4 28 1 7l12 8L24 1l11 14 12-8-3 21z" fill="#f5c451"/><path d="M4 28h40v5H4z" fill="#c98f1f"/><circle cx="24" cy="21" r="3" fill="#fff"/></svg>';
 const champ=(key,l,n,v,x='')=>`<div class="champ" data-cheer="${esc(key)}">${CROWN}<span class="soft">${l}</span><b>${esc(n)}</b>${v?`<span class="gold">${v}</span>`:''}${x}</div>`;
@@ -828,10 +829,11 @@ function segs(){const now={};document.querySelectorAll('#tabs:not([hidden]),#v .
   const i=document.createElement('i');i.className='th';i.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${b.offsetHeight}px`;s.append(i);b.classList.add('sl');mv(b,[{color:'#a9acb5'},{color:'#16171b'}],240);i.animate([{transform:`translate(${o.x-r.x}px,${o.y-r.y}px)`,width:o.w+'px'},{transform:'none',width:r.w+'px'}],{duration:300,easing:'cubic-bezier(.3,1.2,.4,1)'}).onfinish=()=>{i.remove();b.classList.remove('sl')}});thumbs=now}
 function motion(){
   const now={tab:S.tab,eid:S.tab==='game'?S.eid:'',view:S.view,g:S.g||0,f:S.f?.k||'',pid:S.pid||'',rv:S.rv||'',sea:S.sea||''},was=spot;spot=now;
-  const moved=was&&Object.keys(now).find(k=>now[k]!==was[k]);
+  const moved=was&&Object.keys(now).find(k=>now[k]!==was[k])||(swDir?'sw':'');
   segs();ever();if(!was&&reveal.on)[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0},{opacity:1}],300));
-  if(moved){const ix=(k,v)=>ORD[k]?ORD[k].indexOf(v):0,d=moved==='tab'||moved==='view'?Math.sign(ix(moved,now[moved])-ix(moved,was[moved]))||1:moved==='g'?Math.sign(now.g-was.g):now[moved]?1:-1;
-    const L=moved==='g'||fly?[]:rows().slice(0,12),O=[...($('sum').hidden||moved==='g'?[]:[$('sum')]),...V.children].filter(o=>!o.dataset.keep&&!L.includes(o)&&!(moved==='g'&&o.classList.contains('seg'))).slice(0,14);
+  if(moved){const ix=(k,v)=>ORD[k]?ORD[k].indexOf(v):0,d=swDir||(moved==='tab'||moved==='view'?Math.sign(ix(moved,now[moved])-ix(moved,was[moved]))||1:moved==='g'?Math.sign(now.g-was.g):now[moved]?1:-1);
+    /* 고르는 줄만 밀어서 바꾼 것(sw)은 그 줄 아래만 옆에서 들어오고, 줄 세우기는 다시 하지 않는다 */
+    const L=moved==='g'||moved==='sw'||fly?[]:rows().slice(0,12),O=[...($('sum').hidden||moved==='g'||moved==='sw'?[]:[$('sum')]),...[...V.children].slice(moved==='sw'?swAt+1:0)].filter(o=>!o.dataset.keep&&!L.includes(o)&&!(moved==='g'&&o.classList.contains('seg'))).slice(0,14);
     if(moved==='g')O.forEach(o=>mv(o,[{opacity:.4},{opacity:1}],220));
     else{O.forEach(o=>mv(o,[{opacity:0,transform:fly?'none':d?`translateX(${d*28}px)`:'translateY(14px)'},{opacity:1,transform:'none'}],260));L.forEach((o,i)=>mv(o,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],300,{delay:50+i*40}))}
     V.querySelectorAll('.tbar i,.bar i').forEach(o=>mv(o,[{width:0},{}],700,{delay:160}))}
@@ -1116,6 +1118,33 @@ addEventListener('hashchange',()=>{if(/^#(ev=|pay=|season|meets|go=)/.test(locat
   document.addEventListener('touchmove',e=>{if(!on)return;const y=e.touches[0].clientY-y0,x=Math.abs(e.touches[0].clientX-x0);if(on===1){if(Math.abs(y)<8&&x<8)return;if(y<=x||scrollY>0)return void(on=0);on=2}
     if(e.cancelable)e.preventDefault();d=Math.max(0,Math.min(MAX,(y-8)*.55));put(d)},{passive:false});
   document.addEventListener('touchend',()=>end(true));document.addEventListener('touchcancel',()=>end(false))}
+
+/* 옆으로 밀어 넘기기: 화면을 옆으로 밀면 보이는 고르는 줄, 위쪽 탭, 아래 메뉴 차례로 옆 칸을 찾아 그 단추를 누른 것처럼 넘어간다.
+   안쪽 묶음이 끝 칸이면 바깥 묶음의 옆 칸으로 간다. 글이나 점수를 적는 화면, 일정 안이나 사람 화면의 바깥 메뉴, 옆으로 스크롤되는 곳에서는 쓰지 않는다 */
+const SWA=new Set(['g','view','sort','season']),swOff=()=>!!S.f&&S.f.k!=='meets'||S.tab==='game'&&!!S.eid&&S.view==='score';
+function swTo(d){
+  if(swOff())return null;
+  const sib=b=>{let x=b;do x=d>0?x.nextElementSibling:x.previousElementSibling;while(x&&(x.tagName!=='BUTTON'||x.disabled));return x},top=HD.getBoundingClientRect().bottom;
+  const seg=[...V.querySelectorAll('.seg:not(.mk):not(.tg)')].find(s=>{const b=s.querySelector('button');return b&&(SWA.has(b.dataset.a)||b.dataset.a==='set'&&b.dataset.k==='h'&&S.f?.k==='meets')});
+  if(seg){const r=seg.getBoundingClientRect(),on=seg.querySelector('button.on'),t=on&&r.bottom>top&&r.top<innerHeight&&sib(on);if(t)return[t,[...V.children].indexOf(seg)]}
+  if(S.f||S.pid||S.sea)return null;
+  const T=$('tabs'),a=!T.hidden&&T.querySelector('button.on'),t=a&&sib(a);if(t)return[t,-1];
+  if(S.eid)return null;
+  const n=document.querySelector('nav button[aria-current]'),u=n&&n.offsetParent&&sib(n);return u?[u,-1]:null}
+{let x0=0,y0=0,t0=0,on=0,dx=0,to=null,tm=0;
+  const free=e=>{for(let o=e.target;o&&o!==document.body;o=o.parentElement){if(o.matches?.('input,select,textarea,[contenteditable]'))return false;if(o.scrollWidth>o.clientWidth+1&&/auto|scroll/.test(getComputedStyle(o).overflowX))return false}return true};
+  const can=e=>{const t=e.touches[0];return e.touches.length===1&&!!store&&!lock&&!hold&&!document.body.classList.contains('out')&&!document.querySelector('dialog[open]')&&!swOff()&&(e.target===document.body||e.target===document.documentElement||!!e.target.closest?.('#v,#sum,#tabs'))&&t.clientX>24&&t.clientX<innerWidth-24&&free(e)};
+  const put=v=>{clearTimeout(tm);V.style.transition='none';V.style.transform=`translateX(${v}px)`},clear=()=>{clearTimeout(tm);V.style.transition=V.style.transform=''};
+  const back=()=>{if(!V.style.transform)return;V.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)';V.style.transform='translateX(0)';tm=setTimeout(clear,220)};
+  document.addEventListener('touchstart',e=>{if(on===2)back();on=can(e)?1:0;dx=0;to=null;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=e.timeStamp},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!on)return;if(e.touches.length>1){on=0;return back()}const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
+    if(on===1){if(Math.abs(x)<10&&Math.abs(y)<10)return;if(Math.abs(x)<Math.abs(y)*1.5)return void(on=0);on=2}
+    if(e.cancelable)e.preventDefault();if(!to||x<0!==dx<0)to=[swTo(x<0?1:-1)];dx=x;
+    /* 손가락을 따라 조금만 끌려온다. 넘어갈 곳이 없으면 훨씬 덜 끌려온다 */
+    if(!still())put(Math.sign(x)*Math.min(to[0]?56:14,Math.abs(x)*(to[0]?.4:.12)))},{passive:false});
+  const end=(e,ok)=>{const was=on;on=0;if(was!==2)return;const d=dx<0?1:-1,far=Math.abs(dx)>=64||Math.abs(dx)>=36&&Math.abs(dx)/Math.max(1,e.timeStamp-t0)>.5,t=ok&&far&&swTo(d);
+    if(!t)return back();clear();swDir=d;swAt=t[1];try{t[0].click()}finally{swDir=0;swAt=-1}};
+  document.addEventListener('touchend',e=>end(e,true));document.addEventListener('touchcancel',e=>end(e,false))}
 
 /* 로그인 */
 async function gate(msg=''){
