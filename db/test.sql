@@ -396,3 +396,31 @@ select t.c('invite op after fresh','01','select invite_link()','n='||(select v f
 delete from private.settings where k='invite';
 select t.c('invite remade when missing','01',$q$select invite_link() ~ '^[0-9a-f]{32}$'$q$,'n=true');
 select t.c('invite remade saved','svc',$q$select svc_setting('invite') ~ '^[0-9a-f]{32}$'$q$,'n=true');
+-- 대회에 나가려는 회원 (db/023): 회원끼리만 보고, 본인 것만 함수로 표시하고 지운다
+select t.c('go anon read','anon','select count(*) from meet_go','permission denied'),t.c('go anon set','anon',$q$select meet_go_set('m2099-01-16',true)$q$,'permission denied'),
+ t.c('go stranger read','05','select count(*) from meet_go','n=0'),t.c('go stranger set','05',$q$select meet_go_set('m2099-01-16',true)$q$,'not_member'),
+ t.c('go wait set','04',$q$select meet_go_set('m2099-01-16',true)$q$,'not_member');
+select t.c('go set','02',$q$select meet_go_set('m2099-01-16',true)$q$,'ok');
+select t.c('go set twice','02',$q$select meet_go_set('m2099-01-16',true)$q$,'ok');
+select t.c('go saved once','02',$q$select count(*)||'/'||min(member_id::text) from meet_go where meet_id='m2099-01-16'$q$,'n=1/10000000-0000-0000-0000-000000000002');
+select t.c('go other member','03',$q$select meet_go_set('m2099-01-16',true)$q$,'ok'),t.c('go app only meet','03',$q$select meet_go_set('r2099-02-13a',true)$q$,'ok');
+select t.c('go members see each other','02','select count(*) from meet_go','n=3'),t.c('go wait sees none','04','select count(*) from meet_go','n=0');
+select t.c('go direct insert','02',$q$insert into meet_go(meet_id,member_id) values('j2099-01-01','10000000-0000-0000-0000-000000000003')$q$,'permission denied'),
+ t.c('go direct delete','02','delete from meet_go','permission denied'),t.c('go direct update','02',$q$update meet_go set meet_id='j2099-01-02'$q$,'permission denied');
+select t.c('go bad id','02',$q$select meet_go_set('x2099-01-16',true)$q$,'bad_meet'),t.c('go bad id long','02',$q$select meet_go_set('m2099-01-16zz',true)$q$,'bad_meet'),
+ t.c('go null id','02','select meet_go_set(null,true)','bad_meet'),t.c('go bad date','02',$q$select meet_go_set('j2099-13-45',true)$q$,'bad_meet'),
+ t.c('go past meet','02',$q$select meet_go_set('j2020-01-01',true)$q$,'closed'),t.c('go today','02',$q$select meet_go_set('j'||to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD'),true)$q$,'ok');
+select t.c('go unset only mine','02',$q$select meet_go_set('m2099-01-16',false)$q$,'ok');
+select t.c('go unset left other','03',$q$select string_agg(member_id::text,',') from meet_go where meet_id='m2099-01-16'$q$,'n=10000000-0000-0000-0000-000000000003');
+select t.c('go unset missing is quiet','02',$q$select meet_go_set('p2099-05-05',false)$q$,'ok'),t.c('go unset past allowed','02',$q$select meet_go_set('j2020-01-01',false)$q$,'ok');
+insert into public.meet_go(meet_id,member_id) select 'b'||to_char(date '2099-03-01'+g,'YYYY-MM-DD'),'10000000-0000-0000-0000-000000000002' from generate_series(1,59) g;
+select t.c('go limit','02',$q$select meet_go_set('p2099-09-09',true)$q$,'go_full');
+select t.c('go limit is per member','03',$q$select meet_go_set('p2099-09-09',true)$q$,'ok'),t.c('go unset at limit','02',$q$select meet_go_set('b2099-03-02',false)$q$,'ok');
+select t.c('go room again','02',$q$select meet_go_set('p2099-09-09',true)$q$,'ok');
+do $$ begin
+  if (select count(*) from pg_publication_tables where pubname='supabase_realtime' and tablename='meet_go')=1 then raise notice 'PASS go realtime'; else raise notice 'FAIL go realtime'; end if;
+  if not has_function_privilege('anon','public.meet_go_set(text,boolean)','execute') and not has_function_privilege('anon','private.meet_go_set(text,boolean)','execute') and has_function_privilege('authenticated','public.meet_go_set(text,boolean)','execute')
+    then raise notice 'PASS go grants'; else raise notice 'FAIL go grants'; end if;
+  insert into public.members(id,n,a,status) values('10000000-0000-0000-0000-000000000009','지울사람',150,'ok'); insert into public.meet_go(meet_id,member_id) values('j2099-01-01','10000000-0000-0000-0000-000000000009');
+  delete from public.members where id='10000000-0000-0000-0000-000000000009';
+  if (select count(*) from public.meet_go where member_id='10000000-0000-0000-0000-000000000009')=0 then raise notice 'PASS go removed with member'; else raise notice 'FAIL go removed with member'; end if; end $$;
