@@ -6,12 +6,14 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const fail=m=>{const k=Object.keys(KO).find(k=>m===k||k==='members_n_key'&&String(m).includes(k)),e=new Error(m||'network');if(k){e.ko=KO[k];e.final=true}else if(/permission denied|row-level security/.test(m||'')){e.ko=KO.forbidden;e.final=true}return e};
   const go=async(q,n)=>{const r=await q;if(r.error)throw fail(r.error.message);if(n&&!r.data?.length)throw fail('forbidden');return r.data};
   const rpc=(f,a)=>go(sb.rpc(f,a)),nul=v=>v===''||v===undefined?null:v,cb={};
-  const D={members:{},info:{},wait:{},events:{},bills:{},club:{}};let me=null,chan,decks={};
+  const D={members:{},info:{},wait:{},events:{},bills:{},club:{},meets:[]};let me=null,chan,decks={};
   const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f(x)])),tell=(...k)=>k.forEach(c=>cb[c]?.(D[c]));
   const load={
     async members(){const[a,bd]=await Promise.all([go(sb.from('members').select('id,uid,n,a,w,h,op,status,tint,face,prior,joined,created_at')),rpc('bdays').catch(()=>[])]),f=m=>({...(bd?.includes(m.id)?{bd:1}:{}),n:m.n,a:m.a==null?'':+m.a,w:m.w,h:m.h==null?'':+m.h,op:m.op,on:!!m.uid,tint:m.tint||'',face:m.face||'',...(m.prior?{prior:m.prior}:{}),...(m.joined&&m.uid?{joined:m.joined,fresh:Math.abs(Date.parse(m.joined)-Date.parse(m.created_at))<6e4}:{})});
       D.members=by(a.filter(m=>m.status==='ok'),f);D.wait=by(a.filter(m=>m.status==='wait'),f);tell('members','wait')},
-    async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||'',...(x.quiet?{quiet:true}:{})}));tell('info')},
+    async info(){D.info=by((await go(sb.from('member_info').select('*'))).map(x=>({...x,id:x.member_id})),x=>({phone:x.phone,birth:x.birth||'',...(x.quiet?{quiet:true}:{}),...(x.nomeet?{nomeet:true}:{})}));tell('info')},
+    // 대회 일정. 표가 아직 없거나 못 읽으면 비워 두고, 화면은 앱에 적어 둔 일정을 쓴다
+    async meets(){D.meets=await go(sb.from('meets').select('id,host,day,title,venues,pre_day,pre_time,open_day,open_time,close_day,close_time,live,note').order('day')).catch(()=>[]);tell('meets')},
     async events(){const[a,d]=await Promise.all([go(sb.from('events').select('id,data')),go(sb.from('decks').select('*').order('idx'))]);decks={};
       for(const c of d)((decks[c.event_id]??={})[c.team]??=[]).push({c:c.c,st:c.st,...(c.st?{g:c.g,fr:c.fr,to:c.target||''}:{}),i:c.idx});
       D.events=by(a,x=>{const e=x.data;if(!e.card)return e;const k=decks[x.id];return{...e,card:{...e.card,...(k?{deck:Array.from({length:e.teams||0},(_,t)=>k[t]||[])}:{deck:[]})}}});tell('events')},
@@ -76,6 +78,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     /* 내보내기: 로그인을 지운다. 가입하면서 생긴 이름이면 이름도 지우고, 명단에 있던 이름이면 기록과 함께 남긴다 */
     kick:async id=>{const m=D.members[id];await call({do:'reset',id});if(m?.fresh)await go(sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
     ever:async(e,v)=>{await rpc('event_ever',{e,v});return done('events')},link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
+    mute:async v=>{await rpc('meet_mute',{off:!!v});return done('info')},
     push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
     photo,say,ideas:{list:()=>go(sb.from('ideas').select('id,by,t:body,done,at').order('at',{ascending:false}).limit(200)),add:t=>go(sb.from('ideas').insert({by:me.id,body:t})),
       done:(id,v)=>go(sb.from('ideas').update({done:v}).eq('id',id).select('id'),1),del:id=>go(sb.from('ideas').delete().eq('id',id).select('id'),1)},refresh:all};
@@ -91,7 +94,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   async function who(){const s=(await sb.auth.getSession()).data.session;if(!s)return me=null;
     const a=await go(sb.from('members').select('id,n,op,status').eq('uid',s.user.id));me=a[0]||null;if(!me)await sb.auth.signOut({scope:'local'});return me}
   async function open(){await all();chan?.unsubscribe();
-    const map={members:'members',member_info:'info',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club'};
+    const map={members:'members',member_info:'info',events:'events',decks:'events',bills:'bills',bill_people:'bills',club:'club',meets:'meets'};
     chan=sb.channel('club');for(const t in map)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{soon(map[t]);if(t==='member_info')soon('members')});chan.on('postgres_changes',{event:'*',schema:'public',table:'says'},x=>say.f?.(x.new?.event_id));
     let up=0;chan.subscribe(s=>{if(s==='SUBSCRIBED'){if(up++)all().catch(()=>{})}});return store}
   return{store,who,open,sb,login:(name,pin)=>enter({do:'login',name,pin}),join:(name,pin,o={})=>enter({do:'join',name,pin,...o}),peek:tok=>rpc('guest_peek',{tok}),gjoin:(tok,n,a,w)=>rpc('guest_join',{tok,n,a:nul(a),w}),guest,reset:id=>call({do:'reset',id}).then(()=>done('members')),async logout(){chan?.unsubscribe();me=null;try{localStorage.removeItem(UK)}catch(e){}await sb.auth.signOut({scope:'local'})}};

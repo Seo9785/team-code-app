@@ -22,6 +22,9 @@ const ov=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),h2=p
     ok('발표 전인 대회는 발표 전이라고 적음',L.filter(x=>x.s.at(-1)==='접수일은 아직 발표 전이에요').length===24,L.filter(x=>x.s.at(-1)==='접수일은 아직 발표 전이에요').length);ok('오늘 접수가 아니면 강조 없음',!L.some(x=>x.hot));
     ok('대회 화면 옆으로 넘침 없음',await ov(p)<=0,await ov(p));if(O)await p.screenshot({path:`${O}/meets_${w}_all.png`});
     for(const[i,n,k]of[[2,'진승',14],[3,'브런스윅',6],[4,'퍼펙트코리아',9],[1,'전체',29]]){await p.click(`.seg.k-h button:nth-child(${i})`);L=await cards(p);ok(`${n} ${k}개`,L.length===k&&(n==='전체'||L.every(x=>x.s[0].endsWith(n)))&&await p.locator('.seg.k-h .on').innerText()===n,L.length);if(O&&i===3)await p.screenshot({path:`${O}/meets_${w}_b.png`})}
+    {const c=()=>p.locator('.mm').innerText(),bx=await p.locator('.mm button').boundingBox();ok('접수 시작 알림 카드',/^접수 시작 알림\n접수가 시작될 즈음 폰으로 한 번 알려 드려요\n끄기$/.test(await c())&&bx.width>=44&&bx.height>=44,await c());
+      await p.click('.mm button');await p.waitForTimeout(300);ok('끄면 글과 버튼이 바뀜',/지금은 꺼져 있어요\n켜기$/.test(await c())&&(await cards(p)).length===29,await c());if(O)await p.screenshot({path:`${O}/meets_${w}_off.png`});
+      await p.click('.mm button');await p.waitForTimeout(300);ok('다시 켜짐',/한 번 알려 드려요\n끄기$/.test(await c()),await c());ok('알림 카드가 있어도 옆으로 넘침 없음',await ov(p)<=0)}
     await p.click('[data-a=cancel]');ok('닫기를 누르면 일정 목록',await p.locator('[data-a=meets]').count()===1&&!(await cards(p)).length);
     await p.click('[data-a=meets]');await p.goBack();await p.waitForTimeout(300);ok('뒤로 가기로도 닫힘',await p.locator('[data-a=meets]').count()===1&&!(await cards(p)).length);
     await p.evaluate(()=>{location.hash='meets'});await p.waitForTimeout(300);ok('#meets 주소로 바로 열림',(await cards(p)).length===29);await p.context().close()}
