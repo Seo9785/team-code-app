@@ -459,9 +459,11 @@ function trend(a){const lo=Math.min(...a.map(x=>x.v))-6,hi=Math.max(...a.map(x=>
   return`<svg class="trend" viewBox="0 0 320 104" role="img" aria-label="${a.map(x=>`${md(x.d)} ${one(x.v)}`).join(', ')}"><polyline points="${a.map((x,i)=>X(i)+','+Y(x.v)).join(' ')}"/>${a.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.v)}" r="4.500"/><text x="${X(i)}" y="${Y(x.v)-11}">${one(x.v)}</text><text class="d" x="${X(i)}" y="100">${+x.d.slice(5,7)}.${+x.d.slice(8)}</text>`).join('')}</svg>`}
 /* 같은 종류의 지난 일정에서 자주 쓴 볼링장과 시간을 많이 쓴 순서로 셋까지 */
 const recent=k=>{const o={};for(const e of Object.values(E).filter(e=>e.kind===k&&e.place&&e.time).sort((a,b)=>b.date.localeCompare(a.date))){const q=o[e.place+'|'+e.time]??={place:e.place,time:e.time,fee:+e.fee||'',c:0};q.c++}return Object.values(o).sort((a,b)=>b.c-a.c).slice(0,3)};
-/* 대회 일정: 주최 측이 발표한 2027년 일정을 옮긴 것. [주최, 대회 날, 이름, 볼링장, 선접수, 접수]. 접수 칸이 비면 아직 발표 전이고, 짐작으로 채우지 않는다.
-   진짜 앱에서는 DB의 표가 우선이다. 서버가 주최 측 홈페이지에서 읽은 접수 시각과 지금 접수 중인지가 거기에 들어온다 */
-const HOSTS={j:['진승','https://bowlingkorea.com/tournament/apply'],b:['브런스윅','https://brunswickkorea.co.kr/contest/receive_contest.html'],p:['퍼펙트코리아','https://www.perfectkorea.com/championship/list.pk?mid=H7&mn=3&smn=7']},MEETS_AT='2026-12-26';
+/* 대회 일정: 주최 측이 발표한 2027년 일정을 옮긴 것. [주최, 대회 날, 이름, 볼링장, 선접수, 접수, 그 밖]. 접수 칸이 비면 아직 발표 전이고, 짐작으로 채우지 않는다.
+   그 밖: i 같은 주최가 같은 날 여는 대회를 가르는 글자, u 그 대회만의 신청 주소(빈 글이면 신청 버튼이 없다), end 마감, live 지금 접수 중, note 안내 글.
+   진짜 앱에서는 DB의 표가 우선이다. 서버가 진승·브런스윅·퍼펙트코리아 홈페이지에서 읽은 접수 시각과 지금 접수 중인지가 거기에 들어온다.
+   로드필드와 MK는 서버가 읽지 않아서 발표된 것을 여기에 적고, 접수처가 볼링장마다 다른 MK는 대회마다 주소를 따로 적는다 */
+const HOSTS={j:['진승','https://bowlingkorea.com/tournament/apply'],b:['브런스윅','https://brunswickkorea.co.kr/contest/receive_contest.html'],p:['퍼펙트코리아','https://www.perfectkorea.com/championship/list.pk?mid=H7&mn=3&smn=7'],r:['로드필드','https://www.lordfield.com/board/%EB%8C%80%ED%9A%8C%EC%A0%91%EC%88%98/3001/'],m:['MK','']},MEETS_AT='2026-12-26';
 const MEETS=[['j','2027-01-24','제84회 고객감사 페스티벌'],
   ['p','2027-02-14','퍼펙트코리아 투어 1차','화성 마인드, 용인 엑스핀, 동탄 청학, 천안 JK레인즈, 원주 볼링파크, 울산 문수'],
   ['b','2027-02-21','제24회 브런스윅 챌린지컵 1차 지역예선','하남 미사540, 인천 더스트라이크, 영등포 정석, 수원 킹핀, 김해 볼러스앨리, 화성 마인드','2027-01-27','2027-02-03'],
@@ -490,15 +492,56 @@ const MEETS=[['j','2027-01-24','제84회 고객감사 페스티벌'],
   ['j','2027-11-28','제89회 고객감사 페스티벌'],
   ['j','2027-12-04','제9회 고객감사 페스티벌 왕중왕전'],
   ['b','2027-12-11','제24회 브런스윅 챌린지컵 연말결승','화성 마인드 볼링센터'],
-  ['p','2027-12-12','2027 챔피언십','용인 엑스핀']];
+  ['p','2027-12-12','2027 챔피언십','용인 엑스핀'],
+  ['r','2027-01-09','REV-X CUP','용인 엑스핀','','2026-12-16 10:00',{end:'2026-12-31 23:59'}],
+  ['r','2027-02-13','REV-X CUP','용인 엑스핀'],
+  ['r','2027-03-13','REV-X CUP','용인 엑스핀'],
+  ['r','2027-05-08','REV-X CUP','용인 엑스핀'],
+  ['r','2027-06-12','REV-X CUP','용인 엑스핀'],
+  ['r','2027-07-10','REV-X CUP','용인 엑스핀'],
+  ['r','2027-08-14','REV-X CUP','용인 엑스핀'],
+  ['r','2027-09-11','REV-X CUP','용인 엑스핀'],
+  ['r','2027-10-09','REV-X CUP','용인 엑스핀'],
+  ['r','2027-11-13','REV-X CUP','용인 엑스핀'],
+  ['r','2027-12-11','REV-X CUP','용인 엑스핀'],
+  ['r','2027-01-10','챔피언십컵 2027','용인 볼토피아','','',{note:'접수 게시판에는 2026 챔피언쉽 컵 연말 결산 대회로 올라와 있어요'}],
+  ['r','2027-02-28','챔피언십컵 2027','울산 메카'],
+  ['r','2027-03-14','챔피언십컵 2027','용인 볼토피아, 광주 레드핀'],
+  ['r','2027-03-20','챔피언십컵 2027','남양주 퍼렉스'],
+  ['r','2027-03-21','챔피언십컵 2027','김포 PS'],
+  ['r','2027-04-25','챔피언십컵 2027','울산 메카'],
+  ['r','2027-05-09','챔피언십컵 2027','용인 볼토피아, 군산 AMF'],
+  ['r','2027-05-30','챔피언십컵 2027','대구 에니원 세천'],
+  ['r','2027-06-27','챔피언십컵 2027','울산 메카'],
+  ['r','2027-07-11','챔피언십컵 2027','용인 볼토피아, 광주 레드핀'],
+  ['r','2027-08-22','챔피언십컵 2027','울산 메카'],
+  ['r','2027-08-29','챔피언십컵 2027','대구 에니원 연경'],
+  ['r','2027-09-12','챔피언십컵 2027','용인 볼토피아'],
+  ['r','2027-10-24','챔피언십컵 2027','울산 메카'],
+  ['r','2027-11-14','챔피언십컵 2027','용인 볼토피아, 군산 AMF'],
+  ['r','2027-12-26','챔피언십컵 2027','울산 메카'],
+  ['r','2028-01-09','챔피언십컵 연말결산','용인 볼토피아'],
+  ['m','2027-01-03','맥스 드림 투어 선발전 (화성 마인드)','','','2026-12-11',{u:'https://band.us/@mindbowlingcenter',note:'경기 14:00 시작'}],
+  ['m','2027-01-10','맥스 드림 투어 선발전 (안산 바나나)','','','',{i:'a',live:1,u:'https://band.us/@bananabowl',note:'경기 09:30 시작'}],
+  ['m','2027-01-10','맥스 드림 투어 선발전 (핀스트라이크 혁신점)','','','2026-12-16',{i:'b',u:'https://www.band.us/band/96493271',note:'경기 09:30 시작'}],
+  ['m','2027-01-17','맥스 드림 투어 선발전 (군산 AMF)','','','2026-12-28 14:00',{i:'a',u:'https://band.us/@gunsanamfbowling',note:'경기 14:00 시작'}],
+  ['m','2027-01-17','맥스 드림 투어 선발전 (울산 레드락)','','','2027-01-04 19:00',{i:'b',u:'',note:'경기 10:00 시작. 신청은 포스터의 네이버 폼(QR)으로 받아요'}],
+  ['m','2027-01-17','맥스 드림 투어 선발전 (제주 탑)','','','2027-01-02',{i:'c',end:'2027-01-11',u:'',note:'경기 10:00 시작. 신청은 볼링장 네이버 밴드에서 받아요 (포스터 참고)'}],
+  ['m','2027-01-23','맥스 드림 투어 선발전 (금촌 MK)','','','2027-01-02',{i:'a',u:'https://band.us/@geumchon',note:'경기 09:30 시작'}],
+  ['m','2027-01-23','맥스 드림 투어 선발전 (서울 쌍문나이스락)','','','2027-01-02',{i:'b',end:'2027-01-18',u:'https://band.us/@ssangmunbowling812',note:'경기 09:30 시작'}],
+  ['m','2027-01-24','맥스 드림 투어 선발전 (대구 대경)','','','2027-01-03 13:00',{u:'',note:'경기 09:30 시작. 신청은 네이버 밴드 대경볼링장에서 받아요'}],
+  ['m','2027-01-16','HC컵 (1/16~1/17)','화성 마인드','','2027-01-06 14:00',{u:'https://www.mkmallkorea.com',note:'경기 09:00 시작'}],
+  ['m','2027-12-04','맥스 드림 투어 THE FINAL (12/4~12/5)','화성 마인드','','',{u:''}]];
 const mJoin=(d,t)=>d?d+(t?' '+t.slice(0,5):''):'',mDb=()=>Array.isArray(D.meets)&&D.meets.length>0;
-const meets=()=>mDb()?D.meets.map(m=>({h:m.host,d:m.day,t:m.title,v:m.venues||'',pre:mJoin(m.pre_day,m.pre_time),open:mJoin(m.open_day,m.open_time),end:mJoin(m.close_day,m.close_time),live:!!m.live,note:m.note||''})):MEETS.map(([h,d,t,v,pre,open])=>({h,d,t,v:v||'',pre:pre||'',open:open||''}));
+const mOwn=MEETS.map(([h,d,t,v,pre,open,x={}])=>({id:h+d+(x.i||''),h,d,t,v:v||'',pre:pre||'',open:open||'',end:x.end||'',live:!!x.live,note:x.note||'',u:x.u??HOSTS[h][1]})),mUrl=Object.fromEntries(mOwn.map(m=>[m.id,m.u]));
+/* DB에 있는 대회는 DB 것을 쓰고, 아직 DB에 없는 대회는 위에 적은 것을 쓴다. 신청 주소는 늘 위에 적은 것에서 찾는다 */
+const meets=()=>{if(!mDb())return mOwn;const has=new Set(D.meets.map(m=>m.id));return D.meets.map(m=>({id:m.id,h:m.host,d:m.day,t:m.title,v:m.venues||'',pre:mJoin(m.pre_day,m.pre_time),open:mJoin(m.open_day,m.open_time),end:mJoin(m.close_day,m.close_time),live:!!m.live,note:m.note||'',u:mUrl[m.id]??HOSTS[m.host]?.[1]??''})).concat(mOwn.filter(m=>!has.has(m.id)))};
 const mAt=s=>md(s.slice(0,10))+(s.length>10?' '+s.slice(11,16):''),mWd=d=>'일월화수목금토'[new Date(d+'T00:00').getDay()];
 /* 접수 글, 강조할지, 오늘이 접수 시작 날인지. 지금 접수 중이거나 오늘이 접수 날이면 강조한다. 마감을 알면 지난 뒤에는 끝났다고 적는다 */
 const mSt=m=>{const t=day(),n=new Date(),now=t+' '+[n.getHours(),n.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':'),L=[['선접수',m.pre],['접수',m.open]].filter(x=>x[1]),end=m.end?` · 마감 ${mAt(m.end)}`:'',td=L.some(x=>x[1].slice(0,10)===t);
-  if(m.end&&now>(m.end.length>10?m.end:m.end+' 23:59'))return['접수가 끝났어요',false,false,true];if(m.live)return['지금 접수 중이에요'+end,true,td];
+  if(m.end&&now>(m.end.length>10?m.end:m.end+' 23:59'))return['접수가 끝났어요',false,false,true];if(m.live||!'jbp'.includes(m.h)&&m.end&&m.open&&(m.open.length>10?now>=m.open:t>m.open))return['지금 접수 중이에요'+end,true,td];
   return L.length?[L.map(([k,s])=>s.slice(0,10)===t?`오늘 ${s.length>10?s.slice(11,16)+' ':''}${k} 시작`:`${k} ${mAt(s)}`).join(' · ')+end,td,td]:['접수일은 아직 발표 전이에요',false,false]};
-const mLi=m=>{const[tx,hot,,over]=mSt(m),[hn,hu]=HOSTS[m.h],up=m.d>=day();return`<div class="card line mt${hot&&up?' warn':''}"><span><b class="ct">${esc(m.t)}</b><span class="soft">${md(m.d)} (${mWd(m.d)})${up?' · '+dday(m.d):''} · ${hn}</span>${m.v?`<span class="soft">${esc(m.v)}</span>`:''}${up?`<span class="soft${hot?' hot':''}">${tx}</span>${m.note&&!over?`<span class="soft">${esc(m.note)}</span>`:''}`:''}</span>${up?`<a class="go2" href="${hu}" target="_blank" rel="noopener" aria-label="${esc(m.t)} 신청 페이지 열기">신청</a>`:''}</div>`};
+const mLi=m=>{const[tx,hot,,over]=mSt(m),hn=HOSTS[m.h]?.[0]||'',hu=m.u,up=m.d>=day();return`<div class="card line mt${hot&&up?' warn':''}"><span><b class="ct">${esc(m.t)}</b><span class="soft">${md(m.d)} (${mWd(m.d)})${up?' · '+dday(m.d):''} · ${hn}</span>${m.v?`<span class="soft">${esc(m.v)}</span>`:''}${up?`<span class="soft${hot?' hot':''}">${tx}</span>${m.note&&!over?`<span class="soft">${esc(m.note)}</span>`:''}`:''}</span>${up&&hu?`<a class="go2" href="${esc(hu)}" target="_blank" rel="noopener" aria-label="${esc(m.t)} 신청 페이지 열기">신청</a>`:''}</div>`};
 const mNext=()=>{const t=day();return meets().filter(m=>m.d>=t).flatMap(m=>[['선접수',m.pre],['접수',m.open]].filter(x=>x[1]&&x[1].slice(0,10)>=t).map(([k,s])=>({m,k,s}))).sort((x,y)=>x.s.localeCompare(y.s))[0]};
 /* 홈에는 접수가 시작되는 날에만 올린다. 접수 기간 내내 올리면 홈이 대회 카드로 찬다 */
 const meetHot=()=>gst()?'':meets().filter(m=>m.d>=day()&&mSt(m)[2]).map(mLi).join('');
@@ -519,7 +562,7 @@ const F={
   info:()=>`<h2>내 정보</h2>${X.ready()?`<div class="card man fc">${ava(S.me,nm(S.me),avg(S.me))}<span><b class="ct">프로필 사진</b><span class="soft">원하는 사람만 넣어요. 회원만 볼 수 있어요.</span></span></div><div class="yn" style="margin:0 0 16px">${M[S.me].face?'<button data-a="fdel">사진 지우기</button>':''}<button data-a="fadd" class="key">${M[S.me].face?'사진 바꾸기':'사진 고르기'}</button></div>`:''}<p class="soft" style="margin-bottom:12px">전화번호와 생년월일은 운영진과 본인만 볼 수 있어요. 이름을 바꾸거나 탈퇴하려면 운영진에게 말해 주세요.</p><div class="two">${INFO()}</div><h2>생일 축하</h2><p class="soft" style="margin-bottom:12px">생일 날 아침에 회원들 폰과 홈에 누구 생일인지 알려요. 태어난 해와 나이는 보이지 않아요.</p><div class="seg">${btn('qt','','알리기',!S.f.quiet)}${btn('qt','1','알리지 않기',!!S.f.quiet)}</div>${save('isave','저장')}`,
   list:()=>{const L=mlist().map(m=>({...m,i:D.info[m.id]})),k=L.filter(m=>!m.i?.phone||!m.i?.birth).length;return`<h2 class="hd"><span>회원 명단 ${L.length}명</span><button class="lk" data-a="madd">회원 추가</button></h2><p class="soft">연락처는 운영진만 볼 수 있어요. 나이는 생일이 지나면 저절로 바뀌어요.${k?` 아직 안 적은 사람이 ${k}명 있어요.`:''}</p><div class="list" style="margin-top:12px">${L.map(m=>`<div class="man">${pb({...m,a:avg(m.id)})}<span><b>${esc(m.n)}</b><span class="soft">${avg(m.id)?`${tname(avg(m.id))} ${one(avg(m.id))}`:'에버 없음'}${m.op?', 운영진':''}${LIVE&&!m.on?', 아직 가입 전':''}</span><span class="soft">${born(m.i)||'생년월일 없음'}</span><span class="soft">${tel(m.i?.phone)||'전화번호 없음'}</span></span><span class="ab">${m.i?.phone?`<a class="go2" href="tel:${esc(m.i.phone)}">전화</a>`:''}<button data-a="medit" data-v="${esc(m.id)}">고치기</button></span></div>`).join('')}</div><button class="go wide" data-a="lcopy" style="margin-top:16px">명단 복사</button><textarea id="out" readonly hidden rows="6" aria-label="복사할 명단"></textarea><button data-a="cancel" class="wide">닫기</button>`},
   meets:()=>{const t=day(),h=S.f.h,L=meets().filter(m=>!h||m.h===h).sort((x,y)=>x.d.localeCompare(y.d)),U=L.filter(m=>m.d>=t),Old=L.filter(m=>m.d<t).reverse(),G={},off=!!D.info[S.me]?.nomeet;for(const m of U)(G[m.d.slice(0,7)]||(G[m.d.slice(0,7)]=[])).push(m);
-    return`<h2 class="hd"><span>대회 일정</span></h2><p class="soft">주최 측이 발표한 일정을 옮겼어요 (${kday(MEETS_AT).replace(/ \(.\)$/,'')}에 확인). 날짜와 볼링장은 바뀔 수 있어요.${mDb()?' 접수 날짜와 시간은 주최 측 홈페이지에 올라오면 저절로 채워져요.':''} 신청을 누르면 주최 측 신청 페이지가 열리고, 신청은 거기서 해요.</p>${store.mute?`<div class="card man mm" style="margin-top:12px"><span><b class="ct">접수 시작 알림</b><span class="soft">${off?'지금은 꺼져 있어요':P.sup&&!P.on?'이 폰은 폰 알림이 꺼져 있어요. 메뉴에서 켜면 받을 수 있어요':'접수가 시작될 즈음 폰으로 한 번 알려 드려요'}</span></span><button data-a="mmute" data-v="${off?'':1}" class="${off?'go2':''}">${off?'켜기':'끄기'}</button></div>`:''}<div class="seg k-h" style="margin-top:12px">${[['','전체'],...Object.entries(HOSTS).map(([k,v])=>[k,v[0]])].map(([v,n])=>btn('set',v,n,h===v,'data-k="h"')).join('')}</div>${Object.entries(G).map(([k,v])=>`<h2>${mname(k)}</h2>${v.map(mLi).join('')}`).join('')||'<p class="empty">앞으로 열릴 대회가 없어요.</p>'}${Old.length?`<h2>지난 대회</h2>${Old.map(mLi).join('')}`:''}<button data-a="cancel" class="wide">닫기</button>`},
+    return`<h2 class="hd"><span>대회 일정</span></h2><p class="soft">주최 측이 발표한 일정을 옮겼어요 (${kday(MEETS_AT).replace(/ \(.\)$/,'')}에 확인). 날짜와 볼링장은 바뀔 수 있어요.${mDb()?' 접수 날짜와 시간은 주최 측 홈페이지에 올라오면 저절로 채워져요 (로드필드와 MK는 확인한 날까지 발표된 것만 있어요).':''} 신청을 누르면 주최 측이나 볼링장의 신청 페이지가 열리고, 신청은 거기서 해요.</p>${store.mute?`<div class="card man mm" style="margin-top:12px"><span><b class="ct">접수 시작 알림</b><span class="soft">${off?'지금은 꺼져 있어요':P.sup&&!P.on?'이 폰은 폰 알림이 꺼져 있어요. 메뉴에서 켜면 받을 수 있어요':'접수가 시작될 즈음 폰으로 한 번 알려 드려요'}</span></span><button data-a="mmute" data-v="${off?'':1}" class="${off?'go2':''}">${off?'켜기':'끄기'}</button></div>`:''}<div class="seg k-h" style="margin-top:12px">${[['','전체'],...Object.entries(HOSTS).map(([k,v])=>[k,v[0]])].map(([v,n])=>btn('set',v,n,h===v,'data-k="h"')).join('')}</div>${Object.entries(G).map(([k,v])=>`<h2>${mname(k)}</h2>${v.map(mLi).join('')}`).join('')||'<p class="empty">앞으로 열릴 대회가 없어요.</p>'}${Old.length?`<h2>지난 대회</h2>${Old.map(mLi).join('')}`:''}<button data-a="cancel" class="wide">닫기</button>`},
   idea:()=>`${op()?`<div id="ideas">${ideaL()}</div>`:''}<h2>의견 보내기</h2><label>불편한 점이나 바라는 점<textarea id="f-t" data-f="t" maxlength="300" rows="4" placeholder="어느 화면에서 어떤 점이 불편했는지 적어 주세요">${esc(S.f.t)}</textarea></label><p class="soft" style="margin:8px 2px 0">운영진만 볼 수 있어요.</p>${save('isend','보내기')}${op()?'':`<div id="ideas">${ideaL()}</div>`}`,
   acct:()=>`<h2>입금 계좌</h2><div class="two">${inp('bank','은행','maxlength="20"')}${inp('who','예금주','maxlength="20"')}</div><div style="margin-top:12px">${inp('no','계좌번호','maxlength="30" inputmode="numeric" data-raw="1"')}</div>${save('acsave','저장')}`,
   note:()=>`<h2>공지</h2><label>회원 모두의 홈에 보여요<textarea id="f-notice" data-f="notice" maxlength="300" rows="4">${esc(S.f.notice)}</textarea></label>${save('nsave','공지 올리기')}`,
