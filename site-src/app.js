@@ -309,6 +309,7 @@ const md=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`;
 /* 화면마다 머리띠 탭(T), 요약 카드(Q), 내용(B)을 돌려준다 */
 /* 티어: 에버 구간, 이름, 색, 어두운 색. 기준은 여기 한곳에만 둔다 */
 /*__BADGE__*/
+/*__QR__*/
 const tier=v=>{let j=STEP.length-1;while(j&&v<STEP[j][0])j--;const[lo,i,d]=STEP[j],x=STEP[j+1];return{i,d,n:tierName(i,d),c:TIER[i][2],lo,hi:x?.[0],nx:x&&tierName(x[1],x[2]),nc:x&&TIER[x[1]][2],gap:x?Math.round((x[0]-v)*10)/10:0,pct:x?Math.max(4,(v-lo)/(x[0]-lo)*100):100}};
 const PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c2.500 0 3.500 2 3.200 4-.3 2-1.200 3-.9 5 .4 3 2.700 4 2.700 8 0 2-.7 4-1.400 5H8.400C7.700 22 7 20 7 18c0-4 2.300-5 2.700-8 .3-2-.6-3-.9-5C8.500 3 9.500 1 12 1z"/></svg>';
 const badge=(t,k='')=>`<span class="tb ${k}">${badgeSvg(t.i,t.d)}</span>`,face=n=>`<span class="face">${esc(String(n).slice(-2))}</span>`,pb=p=>p.guest?`<span class="tb">${guestSvg()}</span>`:ava(p.id,p.n,p.a);
@@ -715,7 +716,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ${qa('벙은 누가 만들어요?','회원 누구나 일정에서 벙 만들기를 눌러 만들 수 있어요. 만든 사람이 참석자를 넣고 점수판을 열어요. 벙 점수는 운영진이 승인하면 에버에 들어가요.')}
     ${qa('알림은 어디서 켜요?','메뉴의 폰 알림에서 켜요. 팀이 나오거나 낼 돈이 생기면 알려 드려요. 대회 접수가 시작될 때도 알려 드리는데, 이 알림만 끄려면 일정의 대회 일정 화면에서 꺼요. 아이폰은 홈 화면에 추가한 앱에서만 알림이 와요.')}
     ${qa('비밀번호를 잊었거나 이름을 바꾸고 싶어요',`${who}에게 말해 주세요. 운영진이 비밀번호를 지워 주고 초대 링크를 보내 주면, 같은 이름으로 다시 가입해서 기록을 그대로 이어 쓸 수 있어요. 이름 바꾸기와 탈퇴도 운영진이 해 줘요.`)}
-    ${gst()?'':qa('새 회원은 어떻게 가입해요?','운영진이 보낸 초대 링크를 눌러 들어와서 가입해요. 링크 없이는 가입할 수 없고, 링크는 받은 날부터 7일 동안 쓸 수 있어요. 기한이 지났으면 운영진에게 새 링크를 받아 주세요. 아이폰은 링크를 연 화면에서 먼저 가입하고, 홈 화면에 깐 앱에서는 로그인만 해요.')}`;
+    ${gst()?'':qa('새 회원은 어떻게 가입해요?','운영진이 보낸 초대 링크를 누르거나, 운영진 폰에 뜬 초대 QR을 카메라로 비춰 들어와서 가입해요. 링크 없이는 가입할 수 없고, 링크와 QR은 받은 날부터 7일 동안 쓸 수 있어요. 기한이 지났으면 운영진에게 새 링크를 받아 주세요. 아이폰은 링크를 연 화면에서 먼저 가입하고, 홈 화면에 깐 앱에서는 로그인만 해요.')}`;
   L.push(['자주 묻는 것','','',FAQ]);
   document.getElementById('guide')?.remove();const d=document.createElement('dialog'),n=L.length;d.id='guide';d.setAttribute('aria-label','사용 설명');let i=at==='faq'?n-1:0,lock=0,tm,w=0,usr=-1e4;const end=()=>{see();d.close();d.remove();if(P.sup&&!P.on)P.hey()};
   /* 모든 장을 옆으로 나란히 두고 손가락으로 밀어 넘긴다. 몇 장째인지와 점, 버튼은 제자리에 있고 장이 바뀔 때 글만 바뀐다 */
@@ -741,7 +742,7 @@ function vClub(){
   ${op()&&W_.length?`<h2>본인 확인을 기다리는 사람 ${W_.length}명</h2>${W_.map(([id,m])=>`<div class="card"><div class="man">${face(m.n)}<span><b class="ct">${esc(m.n)}</b>${D.info[id]&&!m.prior?`<span class="soft">${born(D.info[id])}${D.info[id].phone?', '+tel(D.info[id].phone):''}</span>`:''}</span></div>${m.prior?`<p class="${m.prior==='same'?'soft':'err'}" style="margin-top:8px">명단에 있던 이름이에요. ${m.prior==='same'?'적은 연락처도 명단과 같아요.':m.prior==='diff'?'적은 번호나 생년월일이 명단과 달라요. 본인인지 물어보고 승인해 주세요.':'명단에 연락처가 없어서 본인인지 물어보고 승인해 주세요.'}${m.op?' 승인하면 운영진 권한도 생겨요.':''}</p>`:'<p class="soft" style="margin-top:8px">운영진 확인을 기다리고 있어요. 모르는 사람이면 거절해 주세요.</p>'}<div class="yn"><button data-a="deny" data-v="${esc(id)}">거절</button><button class="go" data-a="approve" data-v="${esc(id)}">가입 승인</button></div></div>`).join('')}`:''}
   ${NW.length?`<h2>새로 가입한 회원 ${NW.length}명</h2><p class="soft" style="margin:0 2px 10px">가입하면 승인 없이 바로 써요. 지난 7일 동안 가입한 회원이에요. 모르는 사람이면 내보내 주세요.</p>${NW.map(m=>`<div class="card man">${ava(m.id,m.n,avg(m.id))}<span><b class="ct">${esc(m.n)}</b><span class="soft">${ago(m.joined)} 가입${m.fresh?'':', 명단에 있던 이름'}</span></span><button data-a="kick" data-v="${esc(m.id)}">내보내기</button></div>`).join('')}`:''}
   ${P.sup?`<div class="card man" style="margin-top:18px"><span><b class="ct">폰 알림</b><span class="soft">${P.on?'팀, 낼 돈, 대회 접수를 알려 드려요':'지금은 꺼져 있어요'}</span></span><button data-a="${P.on?'pushoff':'pushon'}" class="${P.on?'':'go2'}">${P.on?'끄기':'켜기'}</button></div>`:LIVE&&!gst()&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)?'<p class="soft" style="margin:18px 2px 0">폰 알림은 앱을 홈 화면에 추가한 뒤 이 메뉴에서 켤 수 있어요.</p>':''}<button data-a="info" class="wide" style="margin-top:${P.sup?8:18}px">${X.ready()?"내 정보와 프로필 사진":"내 정보"}</button>
-  ${op()?`<button class="card line" data-a="list" style="margin-top:18px"><span><b class="ct">회원 ${Object.keys(M).length}명</b><span class="soft">명단 보기, 고치기, 회원 추가</span></span><span class="go2">보기</span></button><div class="card" id="minv"><b class="ct">회원 초대 링크</b><span class="soft">이 링크로 들어온 사람만 가입할 수 있어요. 새 회원에게 카톡으로 보내 주세요. 링크는 보낸 날부터 7일 동안 쓸 수 있고, 그 뒤에는 저절로 막혀요. 이미 가입한 회원은 그대로 써요.</span><button class="wide key" data-a="minvite">초대 링크 보내기</button><button class="wide" data-a="mreinvite">보낸 링크 지금 모두 막기</button><input id="mlink" readonly hidden aria-label="회원 초대 링크" style="margin-top:8px"></div>`:`<h2>회원 ${Object.keys(M).length}명</h2><div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="who" data-v="${esc(m.id)}">${ava(m.id,m.n,v)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>`}
+  ${op()?`<button class="card line" data-a="list" style="margin-top:18px"><span><b class="ct">회원 ${Object.keys(M).length}명</b><span class="soft">명단 보기, 고치기, 회원 추가</span></span><span class="go2">보기</span></button><div class="card" id="minv"><b class="ct">회원 초대 링크</b><span class="soft">이 링크로 들어온 사람만 가입할 수 있어요. 새 회원에게 카톡으로 보내거나, 옆에 있으면 초대 QR을 보여 주세요. 링크와 QR은 보낸 날부터 7일 동안 쓸 수 있고, 그 뒤에는 저절로 막혀요. 이미 가입한 회원은 그대로 써요.</span><button class="wide key" data-a="minvite">초대 링크 보내기</button><button class="wide" data-a="mqr" aria-expanded="${!!qrv}">${qrv?'초대 QR 닫기':'초대 QR 보기'}</button>${qrv?qrBox():''}<button class="wide" data-a="mreinvite">보낸 링크 지금 모두 막기</button><input id="mlink" readonly hidden aria-label="회원 초대 링크" style="margin-top:8px"></div>`:`<h2>회원 ${Object.keys(M).length}명</h2><div class="list">${mlist().map(m=>{const v=avg(m.id);return`<button class="man" data-a="who" data-v="${esc(m.id)}">${ava(m.id,m.n,v)}<span><b>${esc(m.n)}</b><span class="soft">${v?tname(v):'에버 없음'}${m.op?' 운영진':''}${LIVE&&!m.on?' 아직 가입 전':''}</span></span><span class="n">${v?one(v):''}</span></button>`}).join('')}</div>`}
   ${op()?'<button data-a="xls" class="wide" style="margin-top:18px">점수와 회비 엑셀로 받기</button><p class="soft" style="margin:8px 2px 0">연락처와 생년월일은 들어가지 않아요.</p>':''}
   ${LIVE?`<button data-a="logout" class="wide" style="margin-top:${op()?8:18}px">로그아웃</button>`:''}`;
 }
@@ -898,7 +899,9 @@ function incoming(){
   if(S.tab==='game'&&S.eid&&!S.f&&S.view==='score'&&E[S.eid]&&sig()===last)return patch();
   typing||S.f&&S.f.k!=='meets'||hold?dirty=true:render(); // 대회 일정은 적는 칸이 없어서 열려 있어도 새 접수 시간을 바로 보여 준다
 }
-const go=()=>{$('toast').hidden=true;render();scrollTo(0,0)};
+/* 화면에 띄운 초대 QR. 폰에 적어 두지 않고, 다른 화면으로 가면 닫는다 */
+let qrv=null;
+const go=()=>{qrv=null;$('toast').hidden=true;render();scrollTo(0,0)};
 function text(e){
   const P=persons(e),[c,t]=cnt(e),hi=Math.max(0,...P.flatMap(p=>p.v));
   return[`[Team CODE] ${e.title||e.kind} ${c<t?'중간 순위':'결과'}`,kday(e.date)+(e.place?' '+e.place:''),...(isRot(e)?['','게임마다 1등 팀',...Array.from({length:e.games},(_,g)=>{const L=gteams(e,g);return L.some(t=>t.k)?`${g+1}게임 ${TN(L[0].team)} ${L[0].t}${L[0].th?` (팀 핸디 +${L[0].th})`:''} : ${L[0].m.map(p=>p.n).join(', ')}`:''}).filter(Boolean)]:e.teams?['','팀 순위',...teams(e).map(t=>`${t.r}등 ${TN(t.team)} ${t.t}${t.same?'':' (1인 평균)'}${t.th?` (팀 핸디 +${t.th})`:''}${t.b?` (팀퍼펙트 +${t.b})`:''} : ${pl(e).filter(p=>p.team===t.team).map(p=>p.n).join(', ')}`)]:[]),'','개인 순위',...P.map(x=>`${x.r}등 ${x.n} ${x.t}${x.h?` (${det(x)})`:''}`),...(hi?['',`하이게임 ${hi} ${P.filter(p=>p.v.includes(hi)).map(p=>p.n).join(', ')}`]:[])].join('\n');
@@ -933,6 +936,16 @@ function resultImg(e){
   if(hi){y+=24;font(700,58,HF);const nx=X+36+158+g.measureText(hi).width+32;font(700,38,HF);const N=wrap(P.filter(p=>p.v.includes(hi)).map(p=>p.n).join(', '),X+IW-36-nx),h=118+(N.length-1)*50;box(X,y,IW,h);font(700,36,HF);tx('하이게임',X+36,y+74,C.soft);font(700,58,HF);tx(hi,X+36+158,y+79,C.gold);font(700,38,HF);N.forEach((l,k)=>tx(l,nx,y+74+50*k,C.ink,'left',X+IW-36-nx));y+=h}
   y+=80;const o=document.createElement('canvas');o.width=W;o.height=y;o.getContext('2d').drawImage(cv,0,0);return o}
 const pngFile=(cv,name)=>{const b=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/png'})};
+/* 초대 링크를 받아 온다 (운영진만, 같은 날에는 같은 값). 못 받으면 null */
+const invGet=async()=>{let t;if(!await write(async()=>{t=await store.invite()}))return null;return{u:new URL('start/?j='+t.inv,location.origin+location.pathname).href,til:new Date(t.until-1).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric'})+'까지 쓸 수 있어요.'}};
+const qrBox=()=>`<div class="qrb" id="mqr">${QR.svg(qrv.q,'회원 초대 QR')}<span class="soft">새 회원이 폰 카메라로 비추면 가입 안내가 열려요. ${esc(qrv.til)}</span><button class="wide" data-a="mqrimg">QR 사진으로 보내기</button></div>`;
+/* 카톡으로 보내거나 뽑아서 붙일 수 있는 QR 사진. 흰 바탕에 검은 칸이라야 잘 읽힌다 */
+function qrImg(o){const W=1080,q=o.q,px=Math.floor(840/(q.n+8)),z=px*(q.n+8),cv=document.createElement('canvas');cv.width=W;cv.height=z+430;const g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,cv.height);g.textAlign='center';g.fillStyle='#111';g.font=`800 72px ${HF}`;g.fillText('Team CODE',W/2,130);g.fillStyle='#444';g.font=`600 40px ${BF}`;g.fillText('클럽 앱 초대',W/2,196);
+  QR.draw(q,g,(W-z)/2+px*4,240+px*4,px);g.fillStyle='#111';g.font=`700 42px ${BF}`;g.fillText('폰 카메라로 비추면 가입 안내가 열려요',W/2,z+310);g.fillStyle='#444';g.font=`500 36px ${BF}`;g.fillText(o.til,W/2,z+370);return cv}
+/* 사진을 공유 창으로 보내고, 공유가 안 되는 기기에서는 내려받는다 */
+async function giveImg(f,t){if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast(t,0,1)}
 let arm={};let evd=null; // 다 적지 못하고 나온 새 일정
 const twice=(b,k,t)=>{if(arm.k===k&&Date.now()-arm.t<4000){arm={};return true}arm={k,t:Date.now()};const o=b.textContent;b.textContent=t;setTimeout(()=>{if(b.isConnected)b.textContent=o},4000);return false};
 
@@ -1010,8 +1023,7 @@ const A={...playAct,
     if(await write(()=>store.set('events',id,doc))){S.f=null;S.view='score';S.g=0;go()}
   },
 
-  async rimg(){const e=E[S.eid],f=pngFile(resultImg(e),`TeamCODE_${e.date}.png`);if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast('결과 이미지를 저장했어요. 카톡에서 사진으로 보내 주세요.',0,1)},acct(v,b){return clip(`${acct().bank} ${acct().no}`,b)},
+  rimg(){const e=E[S.eid];return giveImg(pngFile(resultImg(e),`TeamCODE_${e.date}.png`),'결과 이미지를 저장했어요. 카톡에서 사진으로 보내 주세요.')},acct(v,b){return clip(`${acct().bank} ${acct().no}`,b)},
   ncopy(v,b){const L=roster(E[S.eid]);return clip(L.map((n,i)=>`${i+1}. ${n}`).join('\n'),b,1)},tcopy(v,b){return clip(teamText(E[S.eid]),b,1)},newsok(){try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}render()},
   /* 회비 */
   bnew(){S.f={k:'bill',nid:crypto.randomUUID?.()||uid(),t:'',due:'',mode:'each',amt:'',pick:{}};go()},
@@ -1060,10 +1072,14 @@ const A={...playAct,
     try{await navigator.clipboard.writeText(u);toast('초대 링크를 복사했어요.',0,1)}catch(x){const o=$('glink');o.hidden=false;o.value=u;o.focus();o.select();toast('아래 링크를 길게 눌러 복사해 주세요.')}},
   reinvite(v,b){if(twice(b,'reinv','한 번 더 누르면 옛 링크가 끝나요'))return A.invite(v,b,true)},
   /* 회원 초대 링크: 설치 안내 화면 주소에 초대 값을 붙여 보낸다. 값은 서버가 만들고 운영진만 받는다. 7일 뒤 저절로 막힌다 */
-  async minvite(){let t;if(!LIVE)return toast('진짜 앱에서 누르면 초대 링크가 만들어져요.');if(!await write(async()=>{t=await store.invite()}))return;const u=new URL('start/?j='+t.inv,location.origin+location.pathname).href,til=new Date(t.until-1).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric'})+'까지 쓸 수 있어요.';
+  async minvite(){if(!LIVE)return toast('진짜 앱에서 누르면 초대 링크가 만들어져요.');const t=await invGet();if(!t)return;const{u,til}=t;
     if(navigator.share&&phone)try{return await navigator.share({title:'Team CODE',text:'[Team CODE] 클럽 앱 초대\n이 링크로 들어와서 가입해 주세요. '+til,url:u})}catch(x){if(x.name==='AbortError')return}
     try{await navigator.clipboard.writeText(u);toast('초대 링크를 복사했어요. '+til,0,1,5000)}catch(x){const o=$('mlink');o.hidden=false;o.value=u;o.focus();o.select();toast('아래 링크를 길게 눌러 복사해 주세요. '+til)}},
-  async mreinvite(v,b){if(!twice(b,'mreinv','한 번 더 누르면 모두 막혀요'))return;if(!LIVE)return toast('진짜 앱에서 누르면 보낸 링크가 막혀요.');if(await write(()=>store.invite(true)))toast('지금까지 보낸 초대 링크를 모두 막았어요. 새로 초대할 때는 초대 링크 보내기를 눌러 주세요.',0,1,6000)},
+  /* 초대 QR: 초대 링크와 같은 값을 폰 안에서 QR로 그린다. 한 번 더 누르면 닫는다 */
+  async mqr(){if(qrv){qrv=null;return render()}const t=LIVE?await invGet():{u:'Team CODE 초대 QR 예시예요. 진짜 앱에서는 가입 링크가 들어가요.',til:'예시 QR이에요. 진짜 앱에서는 초대 링크가 들어가요.'};if(!t)return;
+    const q=QR.make(t.u);if(!q)return toast('QR을 만들지 못했어요. 초대 링크 보내기를 써 주세요.');qrv={q,til:t.til};render();$('mqr')?.scrollIntoView({block:'center',behavior:still()?'auto':'smooth'})},
+  mqrimg(){if(qrv)return giveImg(pngFile(qrImg(qrv),'TeamCODE_invite_QR.png'),'QR 사진을 저장했어요. 카톡에서 사진으로 보내 주세요.')},
+  async mreinvite(v,b){if(!twice(b,'mreinv','한 번 더 누르면 모두 막혀요'))return;if(!LIVE)return toast('진짜 앱에서 누르면 보낸 링크가 막혀요.');if(await write(()=>store.invite(true))){if(qrv){qrv=null;render()}toast('지금까지 보낸 초대 링크와 QR을 모두 막았어요. 새로 초대할 때는 초대 링크 보내기나 초대 QR 보기를 눌러 주세요.',0,1,6000)}},
   async gout(v,b){if(twice(b,'gout'+v,'한 번 더')&&await write(()=>LIVE?store.unguest(S.eid,v):store.update('events',S.eid,{guests:{[v]:undefined}})))render()},
   async gleave(v,b){if(twice(b,'gleave','한 번 더 누르면 취소돼요')&&await write(()=>store.leave())){try{localStorage.removeItem('tc-guest');sessionStorage.setItem('tc-left','1')}catch(e){}location.hash='';location.reload()}},
   async msave(){const f=S.f,n=f.n.trim(),c=M[f.id],mv_=x=>({n:x.n.trim(),a:num(x.a),w:!!x.w,h:num(x.h),op:!!x.op}),nw=mv_(f);if(c&&f.o){const o=mv_(f.o),q=mv_(c);for(const k in nw)if(nw[k]===o[k])nw[k]=q[k]}/* 내가 고친 칸만 바꾼다 */if(!n)return no('이름을 적어 주세요.','n');if(mlist().some(m=>m.n===n&&m.id!==f.id))return no('같은 이름의 회원이 있어요. 구분되게 적어 주세요.','n');if(!f.op&&!mlist().some(m=>m.op&&m.id!==f.id))return toast('운영진은 한 명 이상 있어야 해요.');if(f.id&&infoBad(f))return;if(await write(async()=>{await store.set('members',f.id||uid(),{...nw,...(M[f.id]?.tint?{tint:M[f.id].tint}:{})});const o=infoOf(f.id);if(f.id&&(o.phone!==f.phone||o.birth!==f.birth))await store.set('info',f.id,{phone:f.phone,birth:iso(f.birth),...(D.info[f.id]?.quiet?{quiet:true}:{})})})){S.f=f.back||null;go()}},

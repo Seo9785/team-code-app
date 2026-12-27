@@ -1,6 +1,6 @@
-// 초대 링크로 들어온 사람만 가입되는지 점검한다: 링크 없이 온 사람, 기한이 지난 링크, 막은 링크, 링크 붙여넣기, 운영진의 링크 보내기와 모두 막기, 설치 안내 화면.
+// 초대 링크로 들어온 사람만 가입되는지 점검한다: 링크 없이 온 사람, 기한이 지난 링크, 막은 링크, 링크 붙여넣기, 운영진의 링크 보내기와 초대 QR과 모두 막기, 설치 안내 화면.
 // 사용: bash db/local_run.sh <postgrest> "node tests/invite.js"
-const{start,sql,ok,bad,srv,INV,UNTIL,PORT}=require('./e2e_base.js'),{devices}=require('playwright');
+const{start,sql,ok,bad,srv,INV,UNTIL,PORT}=require('./e2e_base.js'),{devices}=require('playwright'),QRR=require('./qr_read.js'),fs=require('fs'),tmp=n=>require('path').join(require('os').tmpdir(),`tc-invqr-${process.pid}-${n}.png`);
 const fill=async(p,o)=>{for(const[k,v]of Object.entries(o))await p.fill(`[name=${k}]`,v);await p.selectOption('[name=w]','0')},who=n=>sql(`select coalesce((select status||'/'||(uid is not null) from public.members where n='${n}'),'none')`);
 const tok=p=>p.evaluate(()=>localStorage.getItem('tc-join')),{defaultBrowserType:_,...IPH}=devices['iPhone 15'],{defaultBrowserType:__,...GAL}=devices['Galaxy S9+'];
 (async()=>{const{br,open}=await start(),T0=INV();ok('초대 값은 32자',/^[0-9a-f]{32}$/.test(T0));
@@ -28,9 +28,20 @@ const tok=p=>p.evaluate(()=>localStorage.getItem('tc-join')),{defaultBrowserType
   const day=new Date(UNTIL()-1).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric'}),toast=()=>A.locator('#toast').innerText();
   ok('초대 링크를 복사하고 언제까지 쓸 수 있는지 알림',await clip()===`http://localhost:${PORT}/start/?j=${T0}`&&(await toast()).includes('초대 링크를 복사했어요')&&(await toast()).includes(day+'까지 쓸 수 있어요')&&/^\d+월 \d+일$/.test(day),[await clip(),await toast(),day]);
   ok('막히는 날은 오늘부터 7일 뒤',Math.round((UNTIL()-864e5-new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})+'T00:00:00+09:00'))/864e5)===7);
+  // 3-1. 초대 QR: 화면에 뜬 QR을 다른 프로그램(zbarimg)으로 읽으면 지금 초대 링크와 같다. QR을 띄운다고 링크가 바뀌지 않는다
+  if(!QRR.has)console.log('zbarimg 가 없어 QR 읽기 점검은 건너뜀');const snap=async()=>{const f=tmp('s');await A.locator('#mqr .qr').screenshot({path:f});const t=QRR.read(f);fs.unlinkSync(f);return t};
+  await A.ck('mqr');await A.waitForSelector('#mqr .qr');await A.waitForTimeout(600);{const t=QRR.has?await snap():'';ok('초대 QR에 지금 초대 링크가 들어 있음',!QRR.has||t===`http://localhost:${PORT}/start/?j=${T0}`,t)}
+  ok('QR 아래에 언제까지 쓸 수 있는지 적음',(await A.locator('#mqr .soft').innerText()).includes('폰 카메라로 비추면 가입 안내가 열려요. '+day+'까지 쓸 수 있어요.'),await A.locator('#mqr').innerText());ok('QR을 띄워도 초대 링크는 그대로',INV()===T0);
+  ok('QR이 화면 안에 다 보임',await A.evaluate(()=>{const r=document.querySelector('#mqr .qr').getBoundingClientRect();return r.top>=document.querySelector('header').getBoundingClientRect().bottom&&r.bottom<=document.querySelector('nav').getBoundingClientRect().top&&r.width>=220}));await A.shot('inv_qr');
+  await A.sync();ok('새로 읽어도 띄운 QR은 남음',await A.locator('#mqr .qr').count()===1);
   await A.ck('mreinvite');ok('모두 막기는 한 번 더 물음',(await A.locator('[data-a=mreinvite]').innerText()).includes('한 번 더')&&INV()===T0);await A.ck('mreinvite');await A.waitForTimeout(500);const T1=INV();
   ok('보낸 링크를 모두 막음',T1!==T0&&/^[0-9a-f]{32}$/.test(T1)&&(await toast()).includes('모두 막았어요')&&await clip()===`http://localhost:${PORT}/start/?j=${T0}`,[T1,await clip(),await toast()]);
+  ok('모두 막으면 띄워 둔 QR도 닫힘',!await A.locator('#mqr').count()&&await A.locator('[data-a=mqr]').innerText()==='초대 QR 보기'&&(await toast()).includes('초대 링크와 QR을 모두 막았어요'),await toast());
   await A.ck('minvite');await A.waitForTimeout(400);ok('막은 뒤 보내기를 누르면 새 링크',await clip()===`http://localhost:${PORT}/start/?j=${T1}`,await clip());
+  await A.ck('mqr');await A.waitForSelector('#mqr .qr');await A.waitForTimeout(600);const QT=QRR.has?await snap():`http://localhost:${PORT}/start/?j=${T1}`;ok('막은 뒤 QR을 띄우면 새 링크가 들어 있음',QT===`http://localhost:${PORT}/start/?j=${T1}`,QT);
+  {const[d]=await Promise.all([A.waitForEvent('download'),A.click('[data-a=mqrimg]')]),f=tmp('d');await d.saveAs(f);const t=QRR.has?QRR.read(f):QT;fs.unlinkSync(f);ok('QR 사진에도 같은 링크',d.suggestedFilename()==='TeamCODE_invite_QR.png'&&t===QT,[d.suggestedFilename(),t])}
+  {const c=await br.newContext(GAL),p=await c.newPage();await p.goto(QT);await p.waitForSelector('#inst');ok('QR을 비춘 폰은 초대 링크로 온 것과 같은 설치 안내를 봄',await tok(p)===T1&&!await p.locator('#needinv').count(),[await tok(p),p.url()]);await c.close()}
+  await A.ck('mqr');ok('닫기를 누르면 QR이 닫힘',!await A.locator('#mqr').count());
   {const b=await A.locator('[data-a=minvite]').boundingBox();ok('버튼이 누르기 충분한 크기',b.height>=44,b)}ok('운영진 화면 옆으로 넘침 없음',await A.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0);
 
   // 4. 막은 링크나 기한이 지난 링크로 온 사람은 가입할 수 없다. 이미 가입한 회원은 그대로 쓴다
