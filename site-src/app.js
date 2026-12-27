@@ -780,14 +780,15 @@ function confetti(){if(still())return;const o=document.createElement('div');o.cl
 function cheer(){const o=document.querySelector('[data-cheer]');if(!o)return;let L=[];try{L=JSON.parse(localStorage.getItem('tc-cheer')||'[]')}catch(e){}const N=[...document.querySelectorAll('[data-cheer]')].filter(x=>!L.includes(x.dataset.cheer));if(!N.length)return;
   try{localStorage.setItem('tc-cheer',JSON.stringify([...L,...N.map(x=>x.dataset.cheer)].slice(-200)))}catch(e){}
   N.forEach(x=>{mv(x,[{opacity:0,transform:'scale(.7)'},{transform:'scale(1.06)',offset:.65},{opacity:1,transform:'none'}],650,{delay:250});mv(x.querySelector('svg'),[{transform:'translateY(-40px) rotate(-18deg)',opacity:0},{transform:'none',opacity:1}],700,{delay:550,easing:'cubic-bezier(.3,1.6,.5,1)'})});confetti()}
-/* 시작 화면: 로고가 한 번 반짝인 뒤 첫 화면이 준비되면 걷힌다. 늦어도 5초 뒤에는 걷힌다 */
+/* 시작 화면: 로고가 나온 뒤 첫 화면이 준비되면 걷힌다. 누르면 기다리지 않는다. 늦어도 5초 뒤에는 걷힌다 */
 const on1=()=>!!spot;
 /* 새 버전을 받으려고 다시 열 때, 보던 화면을 그대로 이어서 연다. 다시 열어도 되는 때인지는 idle 이 정한다 */
 const AT=(()=>{try{const a=JSON.parse(sessionStorage.getItem('tc-at')||'null');sessionStorage.removeItem('tc-at');return a&&Date.now()-a.t<60000?a:null}catch(e){return null}})();
 window.idle=()=>!Object.values(Y.draft).some(x=>x.trim())&&(!$('myavg')||$('myavg').value===String(M[S.me]?.a??''))&&!S.f&&!hold&&!lock&&!Object.keys({...pend,...busy}).length&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')&&![...V.querySelectorAll('form input')].some(x=>x.value);
 window.keep=()=>{const{me,f,...s}=S;try{sessionStorage.setItem('tc-at',JSON.stringify({t:Date.now(),s:store?s:null,y:scrollY}))}catch(e){}};
-const T0=Date.now()-(AT?5000:0);let up,opened=new Promise(r=>up=r);
-const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;setTimeout(()=>{o.classList.add('out');up();reveal.out=1;if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)},Math.max(0,(still()?500:1750)-(Date.now()-T0)))};
+const T0=Date.now()-(AT?5000:0);let up,opened=new Promise(r=>up=r),spMs=1750,spGo=0;
+const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;const go=()=>{if(reveal.out)return;reveal.out=1;o.classList.add('out');up();if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)};spGo?go():(reveal.go=go,setTimeout(go,Math.max(0,(still()?500:spMs)-(Date.now()-T0))))};
+$('splash')?.addEventListener('click',()=>{spGo=1;reveal.go?.()});
 setTimeout(()=>reveal(),2300);
 /* 불러오는 동안 보이는 뼈대는 index.html 의 첫 화면을 그대로 쓴다 */
 const skel=V.innerHTML;logoDots();

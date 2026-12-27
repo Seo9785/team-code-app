@@ -976,14 +976,15 @@ function confetti(){if(still())return;const o=document.createElement('div');o.cl
 function cheer(){const o=document.querySelector('[data-cheer]');if(!o)return;let L=[];try{L=JSON.parse(localStorage.getItem('tc-cheer')||'[]')}catch(e){}const N=[...document.querySelectorAll('[data-cheer]')].filter(x=>!L.includes(x.dataset.cheer));if(!N.length)return;
   try{localStorage.setItem('tc-cheer',JSON.stringify([...L,...N.map(x=>x.dataset.cheer)].slice(-200)))}catch(e){}
   N.forEach(x=>{mv(x,[{opacity:0,transform:'scale(.7)'},{transform:'scale(1.06)',offset:.65},{opacity:1,transform:'none'}],650,{delay:250});mv(x.querySelector('svg'),[{transform:'translateY(-40px) rotate(-18deg)',opacity:0},{transform:'none',opacity:1}],700,{delay:550,easing:'cubic-bezier(.3,1.6,.5,1)'})});confetti()}
-/* 시작 화면: 로고가 한 번 반짝인 뒤 첫 화면이 준비되면 걷힌다. 늦어도 5초 뒤에는 걷힌다 */
+/* 시작 화면: 로고가 나온 뒤 첫 화면이 준비되면 걷힌다. 누르면 기다리지 않는다. 늦어도 5초 뒤에는 걷힌다 */
 const on1=()=>!!spot;
 /* 새 버전을 받으려고 다시 열 때, 보던 화면을 그대로 이어서 연다. 다시 열어도 되는 때인지는 idle 이 정한다 */
 const AT=(()=>{try{const a=JSON.parse(sessionStorage.getItem('tc-at')||'null');sessionStorage.removeItem('tc-at');return a&&Date.now()-a.t<60000?a:null}catch(e){return null}})();
 window.idle=()=>!Object.values(Y.draft).some(x=>x.trim())&&(!$('myavg')||$('myavg').value===String(M[S.me]?.a??''))&&!S.f&&!hold&&!lock&&!Object.keys({...pend,...busy}).length&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')&&![...V.querySelectorAll('form input')].some(x=>x.value);
 window.keep=()=>{const{me,f,...s}=S;try{sessionStorage.setItem('tc-at',JSON.stringify({t:Date.now(),s:store?s:null,y:scrollY}))}catch(e){}};
-const T0=Date.now()-(AT?5000:0);let up,opened=new Promise(r=>up=r);
-const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;setTimeout(()=>{o.classList.add('out');up();reveal.out=1;if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)},Math.max(0,(still()?500:1750)-(Date.now()-T0)))};
+const T0=Date.now()-(AT?5000:0);let up,opened=new Promise(r=>up=r),spMs=1750,spGo=0;
+const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;const go=()=>{if(reveal.out)return;reveal.out=1;o.classList.add('out');up();if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)};spGo?go():(reveal.go=go,setTimeout(go,Math.max(0,(still()?500:spMs)-(Date.now()-T0))))};
+$('splash')?.addEventListener('click',()=>{spGo=1;reveal.go?.()});
 setTimeout(()=>reveal(),2300);
 /* 불러오는 동안 보이는 뼈대는 index.html 의 첫 화면을 그대로 쓴다 */
 const skel=V.innerHTML;logoDots();
@@ -1031,19 +1032,44 @@ function segs(){const now={};document.querySelectorAll('#tabs:not([hidden]),#v .
 /* 한 화면에 하나씩만 쓰는 큰 움직임. 화면이 다시 그려져도 이어지도록 시작한 때를 적어 두고 그만큼 건너뛴다. 동작 줄이기를 켜면 모두 멈춘다 */
 const moR={},moRun=(k,x={})=>{moR[k]={t:Date.now(),...x}},moAt=(k,ms)=>{const r=moR[k];if(!r)return-1;const t=Date.now()-r.t;if(t>=ms){delete moR[k];return-1}return t};
 const mGo=(o,k,ms,at,x)=>{if(!o?.animate||still())return;const a=o.animate(k,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both',...x});a.currentTime=at;a.onfinish=()=>o.isConnected&&!o.classList.contains('bk_')&&a.cancel();return a};
-/* 파티클 → 글자: 볼링핀 열 개 자리에 모여 있던 점이 흩어졌다가 TEAM CODE 가 된다 */
+/* 시작 화면: 공이 레인을 굴러가 스트라이크, 핀이 조각나 흩어졌다가 그 조각이 팀 로고로 모인다 (파티클 → 글자). 누르면 바로 넘어간다 */
 function logoDots(){
-  const o=$('splash'),im=o?.querySelector('.sm img');if(!im||still()||AT)return;
+  const HIT=640,LOGO=1960,o=$('splash'),im=o?.querySelector('.sm img');if(!im||still()||AT)return;spMs=2550;
   const run=()=>{if(!im.naturalWidth||!o.isConnected)return;const R={width:im.offsetWidth,height:im.offsetHeight},W=o.clientWidth,H=o.clientHeight,q=Math.min(2,devicePixelRatio||1),x0=(W-R.width)/2,y0=(H-R.height)/2;if(!R.width)return;
     const s=document.createElement('canvas'),st=1.8,w=s.width=Math.round(R.width/st),h=s.height=Math.round(R.height/st),g=s.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);let D;try{D=g.getImageData(0,0,w,h).data}catch(e){return}
     const P=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(D[i+3]>110)P.push([x0+x*st,y0+y*st,`rgb(${D[i]},${D[i+1]},${D[i+2]})`])}if(P.length<100)return;
-    const cv=document.createElement('canvas');cv.width=W*q;cv.height=H*q;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';const c=cv.getContext('2d');c.scale(q,q);o.append(cv);o.classList.add('dots_');
-    const gap=Math.min(46,W/8),pins=[];for(let r=0;r<4;r++)for(let k=0;k<=r;k++)pins.push([W/2+(k-r/2)*gap,H/2+(1.5-r)*gap*.87]);
-    const A_=P.map((p,i)=>{const n=pins[i%10],a=(i/10|0)*2.399,r=gap*.32*Math.sqrt((i/10|0)/(P.length/10));return{x:n[0]+Math.cos(a)*r,y:n[1]+Math.sin(a)*r,p,d:((i*.377)%1)*220,b:((i*.731)%1-.5)*150}});
-    const t0=performance.now(),ez=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-    const f=()=>{const t=performance.now()-t0;c.clearRect(0,0,W,H);c.globalAlpha=Math.min(1,t/160)*(t>1080?Math.max(0,1-(t-1080)/200):1);
-      for(const a of A_){const k=ez(Math.min(1,Math.max(0,(t-230-a.d)/640))),v=Math.sin(k*Math.PI);c.fillStyle=k>.55?a.p[2]:'#f5c451';c.fillRect(a.x+(a.p[0]-a.x)*k+v*a.b*.5,a.y+(a.p[1]-a.y)*k-v*a.b,1.7,1.7)}
-      if(t<1290&&o.isConnected)requestAnimationFrame(f);else cv.remove()};f()};
+    const cv=document.createElement('canvas');cv.width=W*q;cv.height=H*q;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';const c=cv.getContext('2d');o.append(cv);o.classList.add('dots_');
+    /* 레인은 1미터를 1로 놓고 원근으로 그린다. 핀은 6미터 앞, 로고가 나올 자리에 선다 */
+    const U=Math.min(W*.6,270),F=U*6,by=H/2+U*.34,hz=by-U*1.25,pr=(x,y,z)=>[W/2+x*F/z,hz+(1.25-y)*F/z,F/z],lin=(...a)=>{const G=c.createLinearGradient(a[0],a[1],a[2],a[3]);a[4].forEach((k,i)=>G.addColorStop(a[5]?a[5][i]:i/(a[4].length-1),k));return G};
+    const pins=[];for(let r=3;r>=0;r--)for(let k=0;k<=r;k++){const X=(k-r/2)*.305,Z=6+r*.264,p=pr(X,0,Z),d=Math.hypot(X-.05,r*.264);pins.push({x:p[0],y:p[1],s:p[2]*.52,t:HIT+d*150,dx:X})}
+    const pin=new Path2D('M-.085 0C-.16-.12-.165-.3-.13-.42C-.09-.55-.06-.6-.06-.7C-.06-.76-.09-.8-.09-.87C-.09-.96-.05-1 0-1C.05-1 .09-.96 .09-.87C.09-.8 .06-.76 .06-.7C.06-.6 .09-.55 .13-.42C.165-.3 .16-.12 .085 0Z');
+    const half=y=>y<.12?.1+y*.45:y<.42?.155:y<.6?.155-(y-.42)*.5:y<.76?.06:.085,rnd=(i,n)=>{const v=Math.sin(i*12.9898+n*78.233)*43758.5453;return v-Math.floor(v)};
+    const A_=P.map((p,i)=>{const n=pins[(rnd(i,1)*10)|0],v=rnd(i,2),u=(rnd(i,3)*2-1)*half(v),big=i%7===0,a=rnd(i,5)*6.283,sp=(.35+rnd(i,6)*1.5)*U;
+      return{x:n.x+u*n.s,y:n.y-v*n.s,t:n.t,vx:Math.cos(a)*sp*1.35+(u*3+n.dx*1.6)*U,vy:Math.sin(a)*sp-U*1.15,p,d:rnd(i,7)*230,c:v>.66&&v<.7||v>.73&&v<.77?'#d8343a':u>.05?'#b9b5ab':'#f6f2e8',z:big?3.5+rnd(i,8)*6:1.8,a,w:(rnd(i,9)-.5)*22,big}});
+    /* 공 겉면의 금빛 무늬와 손가락 구멍. 구 위의 점을 굴려서 앞쪽만 그린다 */
+    const ln=[0,1,2].map(k=>Array.from({length:26},(_,i)=>{const a=i/25*4.6+k*2.1,b=Math.sin(a*1.7+k*2)*.8;return[Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)]})),hole=[[.16,.93],[-.16,.93],[0,.76]].map(([x,y])=>[x,y,-Math.sqrt(1-x*x-y*y)]);
+    const ball=(x,y,r,rot,al)=>{const co=Math.cos(rot),si=Math.sin(rot),tn=v=>[v[0]*.96-v[1]*.28*co+v[2]*.28*si,v[1]*co-v[2]*si,v[1]*si+v[2]*co];c.save();c.globalAlpha*=al;c.translate(x,y);
+      const G=c.createRadialGradient(-r*.35,-r*.45,r*.05,0,0,r);G.addColorStop(0,'#6d5a2a');G.addColorStop(.35,'#2b2416');G.addColorStop(.85,'#0d0c0b');G.addColorStop(1,'#59471c');c.fillStyle=G;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.save();c.clip();c.lineCap='round';
+      for(const L of ln)for(let i=1;i<L.length;i++){const a=tn(L[i-1]),b=tn(L[i]);if(a[2]>0||b[2]>0)continue;c.strokeStyle=`rgba(245,196,81,${(-b[2]*.85).toFixed(2)})`;c.lineWidth=r*.09;c.beginPath();c.moveTo(a[0]*r,-a[1]*r);c.lineTo(b[0]*r,-b[1]*r);c.stroke()}
+      c.fillStyle='#000';for(const v of hole){const a=tn(v);if(a[2]<-.1){c.beginPath();c.ellipse(a[0]*r,-a[1]*r,r*.1,r*.1*Math.max(.3,-a[2]),0,0,7);c.fill()}}c.restore();
+      c.fillStyle='rgba(255,246,220,.75)';c.beginPath();c.ellipse(-r*.36,-r*.5,r*.17,r*.1,-.6,0,7);c.fill();c.restore()};
+    const ez=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,cl=t=>Math.max(0,Math.min(1,t));let t0;
+    const f=now=>{t0??=now;const t=now-t0;if(!o.isConnected||t>LOGO+240)return cv.remove();c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,W,H);
+      const k=t-HIT,sh=k>0&&k<300?(1-k/300)*7:0,la=cl(t/140)*(1-cl((t-1080)/420));c.translate(Math.sin(t*.09)*sh,Math.cos(t*.13)*sh);
+      if(la>0){c.globalAlpha=la;const a=pr(-.53,0,1),b=pr(.53,0,1),d=pr(.53,0,7.3),e=pr(-.53,0,7.3);
+        const gu=[pr(-.78,0,1),pr(.78,0,1),pr(.78,0,7.3),pr(-.78,0,7.3)];c.fillStyle=lin(0,e[1],0,H,['#1a1712','#08080a']);c.beginPath();gu.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.fill();
+        c.fillStyle=lin(0,e[1],0,H*1.05,['#e0ac62','#a97435','#3a2711'],[0,.35,1]);c.beginPath();[a,b,d,e].forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.fill();
+        c.strokeStyle='rgba(40,22,6,.28)';c.lineWidth=1;c.beginPath();for(let i=1;i<13;i++){const x=-.53+i*1.06/13,m=pr(x,0,1),n=pr(x,0,7.3);c.moveTo(m[0],m[1]);c.lineTo(n[0],n[1])}c.stroke();
+        c.fillStyle='rgba(60,30,8,.75)';for(let i=-3;i<4;i++){const z=3.1-Math.abs(i)*.16,m=pr(i*.135,0,z+.2),n=pr(i*.135-.022,0,z),l=pr(i*.135+.022,0,z);c.beginPath();c.moveTo(m[0],m[1]);c.lineTo(n[0],n[1]);c.lineTo(l[0],l[1]);c.fill()}
+        for(const p of pins)if(t<p.t){c.save();c.translate(p.x,p.y);c.scale(p.s,p.s);c.globalAlpha=la*.2;c.save();c.scale(1,-.55);c.fillStyle='#fff';c.fill(pin);c.restore();c.globalAlpha=la;c.fillStyle=lin(-.16,0,.16,0,['#d8d3c6','#fffdf6','#f0ebde','#8f8a80'],[0,.35,.65,1]);c.fill(pin);c.clip(pin);c.fillStyle='#d8343a';c.fillRect(-.2,-.7,.4,.035);c.fillRect(-.2,-.77,.4,.035);c.restore()}
+      }
+      /* 공: 오른쪽에서 휘어 들어와 1번과 3번 사이로 */
+      const u=t/HIT;if(u<1.35){const z=1.5+4.4*u,x=u<1?.05+.36*Math.sin(Math.PI*Math.min(1,.18+u*.82)):.05-(u-1)*.3,m=pr(x,.14,z),n=pr(x,0,z),r=.14*m[2];c.globalAlpha=la*.5;c.fillStyle='#140b02';c.beginPath();c.ellipse(n[0],n[1],r*.95,r*.2,0,0,7);c.fill();c.globalAlpha=la;ball(m[0],m[1],r,-u*15,1-cl((u-1.05)/.3))}
+      if(k>0&&k<260){const e=k/260,r=U*(.15+.75*e),G=c.createRadialGradient(W/2,by-U*.2,0,W/2,by-U*.2,r);G.addColorStop(0,`rgba(255,244,205,${.9*(1-e)})`);G.addColorStop(1,'rgba(245,196,81,0)');c.globalAlpha=1;c.fillStyle=G;c.fillRect(0,0,W,H)}
+      const al=t>LOGO?cl(1-(t-LOGO)/220):1;c.globalAlpha=al;
+      for(const a of A_){if(t<a.t)continue;const s=(t-a.t)/1000,e=(1-Math.exp(-3.2*s))/3.2,k=ez(cl((t-1060-a.d)/620)),X=a.x+a.vx*e,Y=a.y+a.vy*e+U*1.5*s*s,x=X+(a.p[0]-X)*k,y=Y+(a.p[1]-Y)*k,z=a.z+(1.8-a.z)*k;c.fillStyle=k>.5?a.p[2]:a.c;
+        if(a.big&&k<.9){const h=a.a+a.w*s*(1-k);c.beginPath();for(let j=0;j<3;j++)c.lineTo(x+Math.cos(h+j*2.2)*z,y+Math.sin(h+j*2.2)*z*(j==1?.55:1));c.fill()}else c.fillRect(x,y,z,z)}
+      requestAnimationFrame(f)};requestAnimationFrame(f)};
   im.complete&&im.naturalWidth?run():im.addEventListener('load',()=>{if(Date.now()-T0<400)run()},{once:true})}
 /* 보스: 남은 체력만큼 뾰족하고, 맞을수록 납작해지는 덩어리 하나 (블롭 → 모핑) */
 const bossD=r=>{const n=18,P=Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2,k=(i%2?-1:1)*5.5*r,R=25+5*r+k;return[40+Math.cos(a)*R*(1+.28*(1-r)),40+22*(1-r)+Math.sin(a)*R*(.3+.7*r)]});
