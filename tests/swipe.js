@@ -1,4 +1,4 @@
-// 옆으로 밀어 넘기기 점검: 아래 메뉴, 위쪽 탭, 고르는 줄, 끝 칸, 빼 둔 화면(점수·적는 화면), 위아래 스크롤, 옆으로 스크롤되는 곳, 화면 가장자리, 동작 줄이기.
+// 옆으로 밀어 넘기기 점검: 아래 메뉴, 위쪽 탭, 고르는 줄, 끝 칸, 점수 화면(점수가 그대로 남는지), 빼 둔 화면(글을 적는 화면), 위아래 스크롤, 옆으로 스크롤되는 곳, 화면 가장자리, 동작 줄이기.
 // 사용: node tests/swipe.js [그림 폴더]
 const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2];let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(g).slice(0,600))};
 const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8191);
@@ -40,8 +40,7 @@ const run=async(b,w,h,still,me)=>{console.log(`--- ${w}x${h}${still?' 동작 줄
     await tap('nav button[data-v=game]');await tap('#v [data-a=open][data-v=e1]');await is('일정 안의 참석, 1게임',{nav:'일정',tabs:'참석',seg:'1게임'});
     for(const n of['2게임','3게임','4게임']){await left();await is(`팀 보기가 ${n}`,{tabs:'참석',seg:n})}await right();await is('오른쪽으로 밀면 3게임',{tabs:'참석',seg:'3게임'});await left();
     await left();await is('마지막 게임 다음은 점수 탭',{nav:'일정',tabs:'점수'});await shot('score');
-    await left();await is('점수 화면에서는 왼쪽으로 밀어도 그대로',{tabs:'점수'});await right();await is('점수 화면에서는 오른쪽으로 밀어도 그대로',{tabs:'점수'});
-    await drag(w*.8,h*.6,-120,0,200,false);g=await st();ok('점수 화면은 끌려오지도 않음',g.tf===''&&g.tabs==='점수',g);await touch('touchEnd');await nap(300);
+    await right();await is('점수에서 오른쪽은 참석',{tabs:'참석',seg:'4게임'});await left();await left();await is('점수에서 왼쪽은 순위',{tabs:'순위'});
     await tap('#tabs [data-v=result]');await right();await is('순위에서 오른쪽은 점수',{tabs:'점수'});await tap('#tabs [data-v=result]');
     await left();await is('순위에서 왼쪽은 게임의 사이드와 브리킷',{tabs:'게임',seg:'사이드와 브리킷'});await left();await is('다음은 미니게임',{tabs:'게임',seg:'미니게임'});await left();await is('일정 안의 끝에서는 그대로',{tabs:'게임',seg:'미니게임'});
     await right();await is('오른쪽은 사이드와 브리킷',{tabs:'게임',seg:'사이드와 브리킷'});await right();await is('그다음은 순위',{tabs:'순위'});
@@ -57,6 +56,26 @@ const run=async(b,w,h,still,me)=>{console.log(`--- ${w}x${h}${still?' 동작 줄
     await tap('header [data-a=tab][data-v=club]');g=await p.evaluate(()=>document.querySelector('#v').innerText.slice(0,40));await left();await right();ok('메뉴 화면에서는 안 넘어감',await p.evaluate(()=>document.querySelector('#v').innerText.slice(0,40))===g&&(await st()).nav==='',g);
     await tap('nav button[data-v=game]');await tap('header [data-a=guide]');await p.waitForSelector('#guide[open]');await left(h*.45);await left(h*.45);ok('사용 설명을 밀 때 뒤의 화면은 그대로',await p.evaluate(()=>document.querySelector('#guide .row .soft span').textContent!=='1 / 7'&&document.querySelector('nav button[aria-current]').dataset.v==='game'));
     await close()}
+  {const{p,nap,drag,left,right,st,is,tap,shot,touch,w,h,close}=await run(b,390,844,false,'');let g;
+    await tap('nav button[data-v=game]');await tap('#v [data-a=open][data-v=e1]');await tap('#v [data-a=setup]');await tap('#v [data-a=start]');await tap('#tabs [data-v=score]');await is('점수판을 열면 1게임',{tabs:'점수',seg:'1게임'});
+    // 점수 화면: 게임 번호, 탭 차례로 넘어가고 적은 점수는 그대로 남는다
+    const all=async()=>{await nap(900);return p.evaluate(()=>JSON.stringify(Object.entries(JSON.parse(localStorage.getItem('teamcode-preview-12')).events.e1.players).map(([i,x])=>[i,x.s||{}])))},cell=n=>p.evaluate(n=>{const i=[...document.querySelectorAll('#v input[data-p]:not([readonly])')][n];i.scrollIntoView({block:'center'});const r=i.getBoundingClientRect();return{id:i.id,x:r.left+r.width/2,y:r.top+r.height/2,v:i.value}},n),foc=()=>p.evaluate(()=>document.activeElement.id);
+    await p.fill('#v input[data-p]','201');await p.evaluate(()=>document.activeElement.blur());for(const n of['2게임','3게임','4게임']){await left();await is(`점수 화면에서 왼쪽은 ${n}`,{tabs:'점수',seg:n})}g=await all();
+    for(const n of['3게임','2게임','1게임']){await right();await is(`점수 화면에서 오른쪽은 ${n}`,{tabs:'점수',seg:n})}await left();await is('점수 화면에서 왼쪽은 2게임',{tabs:'점수',seg:'2게임'});ok('넘기기만 하면 점수가 하나도 안 바뀜',await all()===g);
+    {let c=await cell(0);await nap(300);await drag(c.x,c.y,-150,4);let q=await st();ok('점수 칸 위에서 밀어도 넘어감',q.tabs!=='점수'||q.seg==='3게임',q);ok('점수 칸 위에서 밀면 그 칸이 눌리지 않음',!(await foc()).startsWith('s-'),await foc());ok('점수 칸 위에서 밀어도 점수는 그대로',await all()===g);
+      await tap('#tabs [data-v=score]');await tap('#v .seg [data-a=g][data-v="1"]');c=await cell(0);await nap(300);await p.touchscreen.tap(c.x,c.y);ok('점수 칸을 누르면 전처럼 적을 수 있음',await foc()===c.id,await foc());
+      await p.fill('#'+c.id,'');await p.keyboard.type('17');await drag(c.x,c.y,-150,4);q=await st();ok('적고 있는 칸 안에서 밀면 안 넘어감',q.seg==='2게임'&&await foc()===c.id&&q.tf==='',q);
+      await p.evaluate(()=>{const i=document.activeElement;i.setSelectionRange(2,2)});await p.keyboard.type('8');await p.evaluate(()=>scrollTo(0,0));await nap(200);await left(h*.75);q=await st();ok('적던 중 다른 곳을 밀면 다음 게임',q.tabs==='점수'&&q.seg==='3게임',q);
+      await nap(900);ok('적던 178점이 그대로 남음',await p.evaluate(id=>{const[,m]=id.match(/^s-(.+)-1$/);return JSON.parse(localStorage.getItem('teamcode-preview-12')).events.e1.players[m].s?.g1},c.id)==='178');ok('다른 사람과 다른 게임 점수는 그대로',await p.evaluate(([o,id])=>{const m=id.match(/^s-(.+)-1$/)[1];return JSON.parse(o).every(([i,s])=>Array.from({length:4},(_,k)=>'g'+k).every(k=>i===m&&k==='g1'||(JSON.parse(localStorage.getItem('teamcode-preview-12')).events.e1.players[i].s?.[k]??'')===(s[k]??'')))},[g,c.id]));
+      ok('넘어간 뒤 숫자를 눌러도 엉뚱한 칸에 안 들어감',!(await foc()).startsWith('s-'));await p.evaluate(()=>scrollTo(0,0));await nap(200);await right();ok('돌아오면 적은 점수가 보임',await p.inputValue('#'+c.id)==='178');await left()}
+    await drag(w*.8,h*.6,-120,0,200,false);g=await st();ok('점수 화면도 손가락을 따라 끌려옴',/^translateX\(-/.test(g.tf)&&g.tabs==='점수',g);await touch('touchEnd');await nap(450);await is('손을 떼면 4게임',{tabs:'점수',seg:'4게임'});
+    await drag(w*.5,h*.7,0,-h*.3,200);g=await st();ok('점수 화면을 위로 밀면 스크롤만 됨',g.tabs==='점수'&&g.seg==='4게임'&&g.y>0&&g.tf==='',g);await p.evaluate(()=>scrollTo(0,0));await nap(250);
+    await left();await is('점수의 끝 게임 다음은 순위',{tabs:'순위'});
+    // 게임마다 팀이 같은 점수판은 게임 번호 줄이 없어서 바로 탭이 넘어간다. 화면이 거의 점수 칸이다
+    await tap('#bk');await tap('#v [data-a=open][data-v=e4]');await tap('#tabs [data-v=score]');{const c=await cell(2);await nap(300);await drag(c.x,c.y,-150,4);await is('팀이 같은 점수판: 점수 칸 위에서 왼쪽은 순위',{tabs:'순위'});await right();await is('다시 점수',{tabs:'점수'});const k=await cell(2);await nap(300);await drag(k.x,k.y,150,4);await is('점수 칸 위에서 오른쪽은 참석',{tabs:'참석'})}
+    // 적을 수 없는 회원도 볼 때는 밀어서 넘긴다
+    await tap('#tabs [data-v=score]');await p.selectOption('#who','m4');await nap(300);if(!await p.locator('#v input[data-p]').count()){await tap('#v [data-a=open][data-v=e4]');await tap('#tabs [data-v=score]')}
+    g=await p.evaluate(()=>{const i=document.querySelector('#v input[data-p][readonly]');i.scrollIntoView({block:'center'});const r=i.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}});await nap(300);await drag(g.x,g.y,150,4);await is('적을 수 없는 칸 위에서 밀어도 참석으로',{tabs:'참석'});await close()}
   {const{p,nap,drag,left,right,st,is,tap,touch,w,h,close}=await run(b,390,844,true,'');
     await drag(w*.8,h*.6,-120,0,200,false);ok('동작 줄이기: 미는 동안 화면이 끌려오지 않음',(await st()).tf==='');await touch('touchEnd');await nap(300);await is('동작 줄이기: 그래도 일정으로 넘어감',{nav:'일정'});await right();await is('동작 줄이기: 홈으로 돌아옴',{nav:'홈'});await close()}
   for(const[w,h]of[[360,780],[320,568]]){const{p,nap,drag,left,right,st,is,tap,shot,close}=await run(b,w,h,false,'m4');const y=h*.86;let g;

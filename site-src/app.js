@@ -727,7 +727,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ${gst()?'':qa('대회에서 나갈래요를 누르면 신청이 돼요?','아니요. 나갈래요는 같이 나가는 회원을 서로 알려 주는 표시예요. 신청은 신청 버튼을 눌러 주최 측 페이지에서 따로 해 주세요. 한 번 더 누르면 표시가 지워져요.')}
     ${gst()||!plOn()||!op()?'':qa('같이하는 게임은 어떻게 열어요?','일정의 게임 탭에서 미니게임을 누르면 나와요. 운영진만 열 수 있고, 열기 전에는 회원에게 안 보여요. 짝꿍전과 보스전은 점수판 점수로 저절로 셈하고, 포커와 빙고는 치면서 직접 눌러요. 돈은 오가지 않아요.')}
     ${gst()||!toolOn()?'':qa('프레임 기록이 에버에 들어가요?','아니요. 프레임 기록은 나만 보는 연습 기록이에요. 에버는 점수판에 적힌 정기전과 승인된 벙 점수로만 정해져요.')}
-    ${qa('화면을 옆으로 밀어도 넘어가요?','네. 화면을 옆으로 밀면 옆 메뉴나 옆 탭으로 넘어가요. 점수나 글을 적는 화면에서는 넘어가지 않으니 위의 탭을 눌러 주세요.')}
+    ${qa('화면을 옆으로 밀어도 넘어가요?','네. 화면을 옆으로 밀면 옆 메뉴나 옆 탭으로 넘어가요. 점수 화면에서도 돼요. 적은 점수는 그대로 남아요. 글을 적는 화면에서는 넘어가지 않아요.')}
     ${qa('벙은 누가 만들어요?','회원 누구나 일정에서 벙 만들기를 눌러 만들 수 있어요. 만든 사람이 참석자를 넣고 점수판을 열어요. 벙 점수는 운영진이 승인하면 에버에 들어가요.')}
     ${qa('알림은 어디서 켜요?','메뉴의 폰 알림에서 켜요. 팀이 나오거나 낼 돈이 생기면 알려 드려요. 대회 접수가 시작될 때도 알려 드리는데, 이 알림만 끄려면 일정의 대회 일정 화면에서 꺼요. 아이폰은 홈 화면에 추가한 앱에서만 알림이 와요.')}
     ${qa('비밀번호를 잊었거나 이름을 바꾸고 싶어요',`${who}에게 말해 주세요. 운영진이 비밀번호를 지워 주고 초대 링크를 보내 주면, 같은 이름으로 다시 가입해서 기록을 그대로 이어 쓸 수 있어요. 이름 바꾸기와 탈퇴도 운영진이 해 줘요.`)}
@@ -1158,8 +1158,9 @@ addEventListener('hashchange',()=>{if(/^#(ev=|pay=|play=|season|meets|go=)/.test
   document.addEventListener('touchend',()=>end(true));document.addEventListener('touchcancel',()=>end(false))}
 
 /* 옆으로 밀어 넘기기: 화면을 옆으로 밀면 보이는 고르는 줄, 위쪽 탭, 아래 메뉴 차례로 옆 칸을 찾아 그 단추를 누른 것처럼 넘어간다.
-   안쪽 묶음이 끝 칸이면 바깥 묶음의 옆 칸으로 간다. 글이나 점수를 적는 화면, 일정 안이나 사람 화면의 바깥 메뉴, 옆으로 스크롤되는 곳에서는 쓰지 않는다 */
-const SWA=new Set(['g','view','sort','season']),swOff=()=>!!S.f&&S.f.k!=='meets'||S.tab==='game'&&!!S.eid&&S.view==='score';
+   안쪽 묶음이 끝 칸이면 바깥 묶음의 옆 칸으로 간다. 글을 적는 화면, 일정 안이나 사람 화면의 바깥 메뉴, 옆으로 스크롤되는 곳에서는 쓰지 않는다.
+   점수 화면은 거의 점수 칸이라 칸 위에서 밀어도 넘어간다. 숫자가 든 칸을 적고 있을 때 그 칸 안에서만 넘기지 않는다. 적은 점수는 한 글자마다 이미 담겨 있어서 넘어가도 남는다 */
+const SWA=new Set(['g','view','sort','season']),swOff=()=>!!S.f&&S.f.k!=='meets';
 function swTo(d){
   if(swOff())return null;
   const sib=b=>{let x=b;do x=d>0?x.nextElementSibling:x.previousElementSibling;while(x&&(x.tagName!=='BUTTON'||x.disabled));return x},top=HD.getBoundingClientRect().bottom;
@@ -1170,7 +1171,7 @@ function swTo(d){
   if(S.eid)return null;
   const n=document.querySelector('nav button[aria-current]'),u=n&&n.offsetParent&&sib(n);return u?[u,-1]:null}
 {let x0=0,y0=0,t0=0,on=0,dx=0,to=null,tm=0;
-  const free=e=>{for(let o=e.target;o&&o!==document.body;o=o.parentElement){if(o.matches?.('input,select,textarea,[contenteditable]'))return false;if(o.scrollWidth>o.clientWidth+1&&/auto|scroll/.test(getComputedStyle(o).overflowX))return false}return true};
+  const free=e=>{for(let o=e.target;o&&o!==document.body;o=o.parentElement){if(o.matches?.('input,select,textarea,[contenteditable]')&&!(o.matches('input[data-p]')&&(o.readOnly||!o.value||o!==document.activeElement)))return false;if(o.scrollWidth>o.clientWidth+1&&/auto|scroll/.test(getComputedStyle(o).overflowX))return false}return true};
   const can=e=>{const t=e.touches[0];return e.touches.length===1&&!!store&&!lock&&!hold&&!document.body.classList.contains('out')&&!document.querySelector('dialog[open]')&&!swOff()&&(e.target===document.body||e.target===document.documentElement||!!e.target.closest?.('#v,#sum,#tabs'))&&t.clientX>24&&t.clientX<innerWidth-24&&free(e)};
   const put=v=>{clearTimeout(tm);V.style.transition='none';V.style.transform=`translateX(${v}px)`},clear=()=>{clearTimeout(tm);V.style.transition=V.style.transform=''};
   const back=()=>{if(!V.style.transform)return;V.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)';V.style.transform='translateX(0)';tm=setTimeout(clear,220)};
@@ -1181,7 +1182,7 @@ function swTo(d){
     /* 손가락을 따라 조금만 끌려온다. 넘어갈 곳이 없으면 훨씬 덜 끌려온다 */
     if(!still())put(Math.sign(x)*Math.min(to[0]?56:14,Math.abs(x)*(to[0]?.4:.12)))},{passive:false});
   const end=(e,ok)=>{const was=on;on=0;if(was!==2)return;const d=dx<0?1:-1,far=Math.abs(dx)>=64||Math.abs(dx)>=36&&Math.abs(dx)/Math.max(1,e.timeStamp-t0)>.5,t=ok&&far&&swTo(d);
-    if(!t)return back();clear();swDir=d;swAt=t[1];try{t[0].click()}finally{swDir=0;swAt=-1}};
+    if(!t)return back();clear();const a=document.activeElement;if(a?.matches('input[data-p]'))a.blur();swDir=d;swAt=t[1];try{t[0].click()}finally{swDir=0;swAt=-1}};
   document.addEventListener('touchend',e=>end(e,true));document.addEventListener('touchcancel',e=>end(e,false))}
 
 /* 로그인 */
