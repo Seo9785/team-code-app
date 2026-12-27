@@ -5,7 +5,7 @@ R=pathlib.Path(__file__).parent;S=R/'site-src';D=R/'docs'
 URL='https://qowqslcjtbfknkhqmjzb.supabase.co';KEY='sb_publishable_k53MqR4F6-N_TBHp1YCGmQ_yBl9FGCG'
 app=(S/'app.js').read_text().replace('/*__MOTION__*/',(S/'motion.js').read_text()).replace('/*__PLAY__*/',(S/'play.js').read_text()).replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0]).replace('/*__QR__*/',(S/'qr.js').read_text().split('if(typeof module')[0])
 if 'preview' in sys.argv:
-    h=(S/'index.html').read_text().replace('__LOGO__','data:image/png;base64,'+base64.b64encode((D/'icons/logo.png').read_bytes()).decode()).replace('<script src="app.js"></script>','<script>\n'+app+'</script>');(R/'tests/preview.html').write_text(h);sys.exit()
+    h=(S/'index.html').read_text().replace('__LOGO__','data:image/png;base64,'+base64.b64encode((D/'icons/logo.png').read_bytes()).decode()).replace('<script src="app.js"></script>','<script>\n'+app.replace('icons/rules.webp','data:image/webp;base64,'+base64.b64encode((D/'icons/rules.webp').read_bytes()).decode())+'</script>');(R/'tests/preview.html').write_text(h);sys.exit()
 def cut(s,t):
     global app
     i=app.index(s);j=app.index(t,i);app=app[:i]+app[j:]
@@ -35,6 +35,6 @@ for k,v in files.items():(D/k).write_text(v)
 P=['표지','오늘 할 일 세 가지','안드로이드 폰에 깔기','아이폰에 깔기','가입하기','앱 둘러보기','참석과 참가비','폰 알림','팀과 레인','점수와 순위','티어 뱃지','티어 핸디','개인 사이드','브리킷','벙과 게스트','응원과 한마디','랭킹과 내 기록','업적 뱃지','맞대결과 시즌 결산','자주 묻는 것','새해 인사']
 (D/'start/index.html').write_text((S/'start.html').read_text().replace('__PAGES__',''.join((f'<a href="start/#slot">' if i in(3,21) else '')+f'<img src="start/p{i:02d}.webp" width="810" height="1440" loading="lazy" alt="{i}쪽 {t}">'+('</a>' if i in(3,21) else '') for i,t in enumerate(P,1))))
 (D/'start/start.js').write_text((S/'start.js').read_text())
-L=['./','config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js','manifest.webmanifest','icons/logo.png','icons/icon3-192.png','icons/badge.png']
+L=['./','config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js','manifest.webmanifest','icons/logo.png','icons/rules.webp','icons/icon3-192.png','icons/badge.png']
 sw=(S/'sw.js').read_text().replace('__FILES__',json.dumps(L));ver=hashlib.sha256(''.join(files.values()).encode()+sw.encode()).hexdigest()[:10]
 (D/'sw.js').write_text(sw.replace('__VER__',ver));(D/'index.html').write_text(h.replace('<html lang="ko">',f'<html lang="ko" data-ver="{ver}">',1));(D/'.nojekyll').write_text('');print('ok',ver)

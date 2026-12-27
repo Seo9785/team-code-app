@@ -42,8 +42,8 @@ const run=async(b,w,h,still,me)=>{console.log(`--- ${w}x${h}${still?' 동작 줄
     await left();await is('마지막 게임 다음은 점수 탭',{nav:'일정',tabs:'점수'});await shot('score');
     await right();await is('점수에서 오른쪽은 참석',{tabs:'참석',seg:'4게임'});await left();await left();await is('점수에서 왼쪽은 순위',{tabs:'순위'});
     await tap('#tabs [data-v=result]');await right();await is('순위에서 오른쪽은 점수',{tabs:'점수'});await tap('#tabs [data-v=result]');
-    await left();await is('순위에서 왼쪽은 게임의 사이드와 브리킷',{tabs:'게임',seg:'사이드와 브리킷'});await left();await is('다음은 미니게임',{tabs:'게임',seg:'미니게임'});await left();await is('일정 안의 끝에서는 그대로',{tabs:'게임',seg:'미니게임'});
-    await right();await is('오른쪽은 사이드와 브리킷',{tabs:'게임',seg:'사이드와 브리킷'});await right();await is('그다음은 순위',{tabs:'순위'});
+    await left();await is('순위에서 왼쪽은 게임의 사이드와 토너먼트',{tabs:'게임',seg:'사이드와 토너먼트'});await left();await is('다음은 미니게임',{tabs:'게임',seg:'미니게임'});await left();await is('일정 안의 끝에서는 그대로',{tabs:'게임',seg:'미니게임'});
+    await right();await is('오른쪽은 사이드와 토너먼트',{tabs:'게임',seg:'사이드와 토너먼트'});await right();await is('그다음은 순위',{tabs:'순위'});
     await tap('#tabs [data-v=join]');await tap('#v .seg [data-a=g][data-v="0"]');await right();await is('일정 안의 첫 칸에서는 아래 메뉴로 넘어가지 않음',{nav:'일정',tabs:'참석',seg:'1게임'});ok('일정 안에 그대로 있음',!(await p.evaluate(()=>document.getElementById('bk').hidden)));
     // 적는 화면은 뺀다
     await p.evaluate(()=>scrollTo(0,0));await nap(300);await tap('#bk');await tap('#v [data-a=evnew][data-v="정기전"]');g=await p.evaluate(()=>document.querySelector('#v h2').textContent);await left();await right();ok('일정 만들기 화면에서는 안 넘어감',await p.evaluate(()=>document.querySelector('#v h2').textContent)===g&&(await st()).tf===''&&await p.locator('#f-title').count()===1,g);
