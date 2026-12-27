@@ -17,11 +17,11 @@ const run=async(b,w,h,still,me)=>{console.log(`--- ${w}x${h}${still?' 동작 줄
   {const{p,nap,drag,left,right,st,is,tap,shot,touch,w,h,close}=await run(b,390,844,false,'');let g;
     // 아래 메뉴, 위쪽 탭, 고르는 줄을 차례로 지난다
     await is('처음은 홈',{nav:'홈'});await left();await is('홈에서 왼쪽으로 밀면 일정',{nav:'일정'});await left();await is('일정에서 밀면 회비',{nav:'회비'});
-    await left();await is('회비에서 밀면 기록의 내 기록',{nav:'기록',tabs:'내 기록'});await left();await is('내 기록에서 밀면 랭킹의 에버',{nav:'기록',tabs:'랭킹',seg:'에버'});
+    await left();await is('회비에서 밀면 기록의 내 기록',{nav:'MY',tabs:'내 기록'});await left();await is('내 기록에서 밀면 랭킹의 에버',{nav:'MY',tabs:'랭킹',seg:'에버'});
     for(const n of['상승','참석','하이','올커버']){await left();await is(`랭킹 고르는 줄이 ${n}`,{tabs:'랭킹',seg:n})}await shot('rank');
-    await left();await is('끝 칸에서는 더 넘어가지 않음',{nav:'기록',tabs:'랭킹',seg:'올커버'});
+    await left();await is('끝 칸에서는 더 넘어가지 않음',{nav:'MY',tabs:'랭킹',seg:'올커버'});
     for(const n of['하이','참석','상승','에버']){await right();await is(`오른쪽으로 밀면 ${n}`,{tabs:'랭킹',seg:n})}
-    await right();await is('첫 칸에서 오른쪽은 바깥 탭인 내 기록',{nav:'기록',tabs:'내 기록'});await right();await is('내 기록에서 오른쪽은 회비',{nav:'회비'});
+    await right();await is('첫 칸에서 오른쪽은 바깥 탭인 내 기록',{nav:'MY',tabs:'내 기록'});await right();await is('내 기록에서 오른쪽은 회비',{nav:'회비'});
     await right();await is('회비에서 오른쪽은 일정',{nav:'일정'});await right();await is('일정에서 오른쪽은 홈',{nav:'홈'});await right();await is('홈에서 오른쪽은 그대로',{nav:'홈'});
     ok('옆으로 밀 때 당겨서 새로고침은 안 나옴',await p.evaluate(()=>document.getElementById('ptr').hidden));
     // 위아래로 내릴 때, 조금만 밀 때, 가장자리에서 밀 때는 넘어가지 않는다
@@ -80,7 +80,7 @@ const run=async(b,w,h,still,me)=>{console.log(`--- ${w}x${h}${still?' 동작 줄
     await drag(w*.8,h*.6,-120,0,200,false);ok('동작 줄이기: 미는 동안 화면이 끌려오지 않음',(await st()).tf==='');await touch('touchEnd');await nap(300);await is('동작 줄이기: 그래도 일정으로 넘어감',{nav:'일정'});await right();await is('동작 줄이기: 홈으로 돌아옴',{nav:'홈'});await close()}
   for(const[w,h]of[[360,780],[320,568]]){const{p,nap,drag,left,right,st,is,tap,shot,close}=await run(b,w,h,false,'m4');const y=h*.86;let g;
     // 작은 폰은 첫 화면의 대부분이 옆으로 넘기는 일정 카드라서, 그 아래에서 민다
-    await left(y);await is('일정',{nav:'일정'});await left(y);await is('회비',{nav:'회비'});await left(y);await is('내 기록',{nav:'기록',tabs:'내 기록'});await left(y);await is('랭킹',{tabs:'랭킹',seg:'에버'});await shot('rank');await right(y);await right(y);await right(y);await is('다시 일정',{nav:'일정'});
+    await left(y);await is('일정',{nav:'일정'});await left(y);await is('회비',{nav:'회비'});await left(y);await is('내 기록',{nav:'MY',tabs:'내 기록'});await left(y);await is('랭킹',{tabs:'랭킹',seg:'에버'});await shot('rank');await right(y);await right(y);await right(y);await is('다시 일정',{nav:'일정'});
     await tap('#v [data-a=open][data-v=e1]');await is('회원도 일정 안에서 팀 보기',{tabs:'참석',seg:'1게임'});
     // 게임 번호 줄이 화면에 보일 때만 게임이 넘어가고, 안 보이면 위쪽 탭이 넘어간다
     await p.evaluate(()=>document.querySelector('#v .seg').scrollIntoView({block:'center'}));await nap(300);await left(y);g=await st();ok('게임 번호가 보이면 2게임으로',g.tabs==='참석'&&g.seg==='2게임'&&g.tf==='',g);

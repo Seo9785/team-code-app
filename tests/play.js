@@ -59,7 +59,7 @@ const open=async(b,w,h,o={})=>{const x=await b.newContext({viewport:{width:w,hei
     await start('draw');await sub();ok('무엇을 뽑는지 물음',(await p.locator('#toast').innerText()).includes('무엇을 뽑는지'));await p.fill('#f-t','커피 살 사람 <b>');await p.chk('draw_new');await sub();ok('뽑기 결과',/커피 살 사람 <b>[\s\S]*8명 가운데 1명을 뽑았어요/.test(await p.t()),await p.t());await p.chk('all');
     await p.tap('[data-a=pdel]');await p.tap('[data-a=pdel]');ok('지우기',!(await p.t()).includes('커피 살 사람'));
     await p.tap('#tabs [data-a=view][data-v=result], [data-a=view][data-v=result]');ok('순위 화면에 결과',(await p.t()).includes('같이한 게임')&&(await p.t()).includes('3게임 스트라이크 포커'));
-    await p.tap('[data-a=view][data-v=join]');ok('참석 화면에 오늘 쓰는 도구',(await p.t()).includes('오늘 쓰는 도구'));
+    await p.tap('[data-a=view][data-v=join]');ok('정기전 참석 화면에는 오늘 쓰는 도구가 없음',!(await p.t()).includes('오늘 쓰는 도구'));await p.home();
     // 프레임
     await p.tap('.dc [data-a=frame]');await p.tap('[data-a=fball].go');await p.tap('[data-a=fpin][data-v="9"]');await p.chk('frame1');await p.tap('[data-a=fball][data-v=sel]');ok('10번 핀 설명',(await p.t()).includes('10번 핀')&&(await p.t()).includes('왼쪽으로 9보드 옮겨 서요'),await p.t());ok('두 번째 공에는 남은 핀만',await p.locator('[data-a=fpin]:not([disabled])').count()===1);await p.chk('frame2');await p.tap('[data-a=fball].go');
     await p.tap('[data-a=cancel]');ok('닫고 다시 열어도 이어짐',await p.locator('.dc').count()===1);await p.reload();await p.waitForSelector('#splash',{state:'detached'});await p.home();await p.tap('.dc [data-a=frame]');0;ok('새로 열어도 이어짐',(await p.t()).includes('3프레임 1번째 공')&&(await p.locator('.fs_ em').first().innerText())==='20',await p.t());

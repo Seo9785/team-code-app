@@ -414,15 +414,15 @@ const P={sup:false,on:false,can(){return LIVE&&'PushManager'in window&&'Notifica
 /* 새로 생긴 기능: [들어온 판, 이름, 설명, 보여 줄 조건]. 새 판이 위에 오게 적는다. 폰마다 마지막으로 확인한 판보다 뒤에 들어온 것만 보여 준다. 소식을 더하면 맨 앞의 판 이름도 같이 올린다 */
 const NEWS=['2026-12-27c',[
   ['2026-12-27c','벙 참석하기','벙은 홈의 벙 카드나 일정의 참석 화면에서 참석하기를 직접 눌러요. 못 오게 되면 참석 취소를 누르면 돼요.'],
-  ['2026-12-27c','내 기록 카드','기록 탭의 내 기록에서 에버와 티어, 순위, 최근 점수를 사진 한 장으로 받아 카톡에 올릴 수 있어요.'],
+  ['2026-12-27c','내 기록 카드','MY 탭의 내 기록에서 에버와 티어, 순위, 최근 점수를 사진 한 장으로 받아 카톡에 올릴 수 있어요.'],
   ['2026-12-27c','내 공','내 기록 아래쪽에 쓰는 공을 적어 두면 회원끼리 서로 볼 수 있어요.',()=>gearOn()],
   ['2026-12-27c','대회 전날 알림','대회 일정에서 나갈래요를 누른 대회는 전날 저녁에 폰으로 한 번 알려 드려요.',()=>goOn()],
   ['2026-12-27c','장부와 한 번에 안내','회비 탭에서 클럽 돈이 들어오고 나간 것을 적고, 안 낸 사람 안내 글을 한 번에 복사할 수 있어요. 입금 확인을 누른 돈은 장부에 저절로 적혀요. 운영진만 봐요.',()=>lgOn()],
   ['2026-12-27c','초대 QR','메뉴의 회원 초대 링크에서 QR을 띄워 옆에 있는 새 회원에게 보여 줄 수 있어요. 운영진만 봐요.',()=>op()],
   ['2026-12-27b','같이하는 게임','일정의 게임 탭, 미니게임에서 운영진만 열 수 있어요. 포커, 팀 빙고, 점수 맞히기, 비밀 미션, 짝꿍전, 보스전, 뽑기가 있고, 열기 전에는 회원에게 안 보여요.',()=>plOn()&&op()],
-  ['2026-12-27b','프레임 적기','던질 때마다 남은 핀을 누르면 최고 가능 점수와 스페어 설 자리가 나오고, 자주 놓치는 핀을 알려 줘요. 기록 탭에 있어요.',()=>toolOn()],
+  ['2026-12-27b','프레임 적기','던질 때마다 남은 핀을 누르면 최고 가능 점수와 스페어 설 자리가 나오고, 자주 놓치는 핀을 알려 줘요. MY 탭에 있어요.',()=>toolOn()],
   ['2026-12-27b','라인 노트','볼링장마다 쓴 공과 선 자리를 회원끼리 나눠요. 일정의 참석 화면에 있어요.',()=>toolOn()],
-  ['2026-12-27b','승급 계산과 게임별 평균','기록 탭에서 다음 정기전에 몇 점을 치면 티어가 오르는지 볼 수 있어요.'],
+  ['2026-12-27b','승급 계산과 게임별 평균','MY 탭에서 다음 정기전에 몇 점을 치면 티어가 오르는지 볼 수 있어요.'],
   ['2026-12-27b','대회 나갈래요','대회 일정에서 나갈래요를 누르면 같이 나가는 회원이 서로 보여요.',()=>goOn()]]];
 const nkey=()=>'tc-news-'+S.me,newsCard=()=>{if(gst())return'';let v;try{v=localStorage.getItem(nkey())}catch(e){return''}if(v===NEWS[0])return'';const A=seen()?NEWS[1].filter(x=>(!v||x[0]>v)&&(!x[3]||x[3]())):[];if(!A.length){try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}return''}
   /* 가장 새 판은 설명까지, 그 앞 판에서 못 본 것은 이름만 한 줄로 보여 준다 */
@@ -431,7 +431,7 @@ const nkey=()=>'tc-news-'+S.me,newsCard=()=>{if(gst())return'';let v;try{v=local
 /*__PLAY__*/
 function vHome(){
   const n=next().slice(0,6),m=mine(),wb=Object.values(D.bills).reduce((a,b)=>a+Object.values(b.p).filter(x=>x==='sent').length,0),we=evs().filter(e=>Object.values(e.pay||{}).includes('sent')),wait=wb+we.reduce((a,e)=>a+Object.values(e.pay).filter(x=>x==='sent').length,0),m0=months()[0],ups=m0?rise(m0):[],note=acct().notice;
-  return{T:'',Q:'',B:`${LIVE&&window.installCard?.(1)||''}${bdCard()}${meetHot()}${n.length?`<div class="swipe" id="sw">${n.map(e=>evCard(e,n.length>1)).join('')}</div>${n.length>1?`<div class="dots" aria-hidden="true">${n.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="card"><b class="ct">잡힌 일정이 없어요</b><span class="soft">${op()?'정기전이나 벙을 만들고 참석자를 넣으면 팀이 바로 짜여요.':'정기전은 운영진이 만들어요. 벙은 누구나 만들 수 있어요.'}</span><button data-a="evnew" class="go wide">${op()?'일정 만들기':'벙 만들기'}</button></div>`}${next().map(e=>dayCard(e,1)).join('')}${goSoon()}
+  return{T:'',Q:'',B:`${n.length?`<div class="swipe" id="sw">${n.map(e=>evCard(e,n.length>1)).join('')}</div>${n.length>1?`<div class="dots" aria-hidden="true">${n.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="card"><b class="ct">잡힌 일정이 없어요</b><span class="soft">${op()?'정기전이나 벙을 만들고 참석자를 넣으면 팀이 바로 짜여요.':'정기전은 운영진이 만들어요. 벙은 누구나 만들 수 있어요.'}</span><button data-a="evnew" class="go wide">${op()?'일정 만들기':'벙 만들기'}</button></div>`}${LIVE&&window.installCard?.(1)||''}${bdCard()}${meetHot()}${next().map(e=>dayCard(e,1)).join('')}${goSoon()}
   ${P.sup&&!P.on&&P.ask()?'<div class="card"><b class="ct">폰 알림을 켜 둘까요?</b><span class="soft">팀이 나오거나 낼 돈이 생기면 앱이 닫혀 있어도 알려 드려요.</span><div class="yn"><button data-a="pushlater">나중에 하기</button><button data-a="pushon" class="go">알림 켜기</button></div></div>':''}${(q=>q&&q===qPrev(qOf(day()))&&(new Date(day())-new Date(`${day().slice(0,4)}-${String(qOf(day()).slice(5)*3-2).padStart(2,'0')}-01`))<14*864e5?seaCard(q):'')(quarters().find(x=>x<qOf(day())))}
   ${D.info[S.me]?.phone&&D.info[S.me]?.birth?'':'<button class="card line" data-a="info"><span><b>내 정보를 적어 주세요</b><span class="soft">핸드폰 번호와 생년월일이에요</span></span><span class="go2">적기</span></button>'}
   ${next().filter(owes).map(e=>payCard(e,e.id,1)).join('')}${tierCard(S.me)}${newsCard()}
@@ -678,7 +678,7 @@ const W={
     return`${top}${payCard(e,S.eid)}${e.memo?`<div class="card note">${esc(e.memo)}</div>`:''}
     ${payList(e,S.eid)}${host(e)&&df?`<div class="card warn"><b class="ct">점수판을 연 뒤에 참석자가 바뀌었어요</b><span class="soft">바뀐 참석자로 맞추면 이미 적은 점수는 그대로 남아요.</span><button data-a="setup" data-v="sync" class="wide">참석자 맞추러 가기</button></div>`:''}
     ${host(e)&&!e.players?`<button class="${e.date>day()?'wide key':'go'}" data-a="setup">${n?`참석자 ${n}명으로 점수판 열기`:'점수판 열기'}</button>`:''}
-    ${dayCard(e)}${vTeams(e)}<h2>참석자</h2>${fold(up?'오기로 한 사람':'온 사람',y.map(nm).concat(Gs.map(g=>g.n)))}${host(e)&&up?`<div class="card"><b class="ct">게스트 초대</b><span class="soft">링크를 받은 사람은 가입하지 않고 이 일정의 팀, 점수, 순위, 사이드만 봐요. 링크 없이 이름만 넣으려면 ${e.players?'참석자와 팀 고치기':'점수판 열기'}의 게스트 추가에 적어 주세요.</span>${Gs.map(g=>`<div class="row" style="padding:6px 0"><span><b>${esc(g.n)}</b> <span class="soft">${g.a?'에버 '+esc(g.a):'에버 없음'}${g.w?', 여자':''}</span></span><button data-a="gout" data-v="${esc(g.id)}">빼기</button></div>`).join('')}<button class="wide key" data-a="invite">초대 링크 보내기</button><button class="wide" data-a="reinvite">링크 새로 만들기</button><input id="glink" readonly hidden aria-label="초대 링크" style="margin-top:8px"></div>`:''}${up&&e.place?`<a class="wide abtn" href="https://map.naver.com/p/search/${esc(encodeURIComponent(e.place))}" target="_blank" rel="noopener">지도에서 볼링장 찾기</a>`:''}${toolOn()&&e.place&&e.date!==day()?`<button class="wide" data-a="lane" data-v="${esc(e.place)}">이 볼링장 라인 노트${lanesAt(e.place).length?` ${lanesAt(e.place).length}개`:''}</button>`:''}${gst()||!up?'':'<button data-a="view" data-v="names" class="wide">볼링장 제출 명단 보기</button>'}`},
+    ${e.kind==='정기전'?'':dayCard(e)}${vTeams(e)}<h2>참석자</h2>${fold(up?'오기로 한 사람':'온 사람',y.map(nm).concat(Gs.map(g=>g.n)))}${host(e)&&up?`<div class="card"><b class="ct">게스트 초대</b><span class="soft">링크를 받은 사람은 가입하지 않고 이 일정의 팀, 점수, 순위, 사이드만 봐요. 링크 없이 이름만 넣으려면 ${e.players?'참석자와 팀 고치기':'점수판 열기'}의 게스트 추가에 적어 주세요.</span>${Gs.map(g=>`<div class="row" style="padding:6px 0"><span><b>${esc(g.n)}</b> <span class="soft">${g.a?'에버 '+esc(g.a):'에버 없음'}${g.w?', 여자':''}</span></span><button data-a="gout" data-v="${esc(g.id)}">빼기</button></div>`).join('')}<button class="wide key" data-a="invite">초대 링크 보내기</button><button class="wide" data-a="reinvite">링크 새로 만들기</button><input id="glink" readonly hidden aria-label="초대 링크" style="margin-top:8px"></div>`:''}${up&&e.place?`<a class="wide abtn" href="https://map.naver.com/p/search/${esc(encodeURIComponent(e.place))}" target="_blank" rel="noopener">지도에서 볼링장 찾기</a>`:''}${toolOn()&&e.place&&(e.date!==day()||e.kind==='정기전')?`<button class="wide" data-a="lane" data-v="${esc(e.place)}">이 볼링장 라인 노트${lanesAt(e.place).length?` ${lanesAt(e.place).length}개`:''}</button>`:''}${gst()||!up?'':'<button data-a="view" data-v="names" class="wide">볼링장 제출 명단 보기</button>'}`},
   names(e){const L=roster(e);return`<h2>볼링장 제출 명단 ${L.length}명</h2><p class="soft">참석자로 넣은 사람으로 저절로 만들어져요. 점수판을 열면 게스트도 들어가요.</p>${L.map((n,i)=>`<div class="li"><span class="n r">${i+1}</span><b>${esc(n)}</b></div>`).join('')||'<p class="empty">아직 참석자가 없어요.</p>'}<p style="margin-top:20px"><button class="go" data-a="ncopy">명단 복사</button></p><textarea id="out" readonly hidden aria-label="복사할 명단"></textarea>`},
   score(e){
     if(!e.players)return need(e);const ro=host(e)?'':'readonly';
@@ -797,13 +797,12 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ${qa('핸디는 얼마나 받아요?','개인 사이드와 브리킷에서는 함께 겨루는 사람 가운데 가장 높은 티어가 0점이고, 나머지는 티어 핸디 표의 차이만큼 한 게임마다 받아요. 표는 일정의 게임 화면에 있어요.')}
     ${qa('브리킷이 뭐예요?','번호를 뽑아 둘씩 겨루고, 이긴 사람만 다음 게임으로 올라가는 1대1 토너먼트예요. 한 라운드에 한 게임을 쳐요.')}
     ${gst()?'':qa('생일 축하 알림은 누구에게 가요?','생일 날 아침 9시에 회원들 폰과 홈에 누구 생일인지 알려요. 생일인 사람에게는 축하 알림이 가요. 태어난 해와 나이는 운영진과 본인만 봐요. 알리고 싶지 않으면 메뉴의 내 정보에서 알리지 않기를 골라 주세요.')}
-    ${gst()?'':qa('승급 계산은 어떻게 나와요?','에버는 지금까지 친 정기전과 승인된 벙의 모든 게임 평균이에요. 그래서 다음 정기전에서 칠 게임 수와 지금까지의 합계로, 몇 점을 치면 티어가 바뀌는지 미리 셈해요. 기록 탭의 내 기록에서 볼 수 있어요.')}
+    ${gst()?'':qa('승급 계산은 어떻게 나와요?','에버는 지금까지 친 정기전과 승인된 벙의 모든 게임 평균이에요. 그래서 다음 정기전에서 칠 게임 수와 지금까지의 합계로, 몇 점을 치면 티어가 바뀌는지 미리 셈해요. MY 탭의 내 기록에서 볼 수 있어요.')}
     ${gst()?'':qa('대회에서 나갈래요를 누르면 신청이 돼요?','아니요. 나갈래요는 같이 나가는 회원을 서로 알려 주는 표시예요. 신청은 신청 버튼을 눌러 주최 측 페이지에서 따로 해 주세요. 한 번 더 누르면 표시가 지워져요. 나가기로 한 대회는 전날 저녁 7시쯤 폰 알림으로 한 번 알려 드려요.')}
-    ${gst()?'':qa('내 기록 카드는 어디서 만들어요?','기록 탭의 내 기록에서 내 기록 카드 사진으로 보내기를 누르면 에버와 티어, 순위, 최근 점수가 사진 한 장으로 나와요. 내 기록으로만 만들 수 있어요.')}
+    ${gst()?'':qa('내 기록 카드는 어디서 만들어요?','MY 탭의 내 기록에서 내 기록 카드 사진으로 보내기를 누르면 에버와 티어, 순위, 최근 점수가 사진 한 장으로 나와요. 내 기록으로만 만들 수 있어요.')}
     ${gearOn()?qa('내 공은 누가 봐요?','회원 모두가 내 기록 화면에서 봐요. 여덟 개까지 적을 수 있고, 고치거나 지우는 것은 본인만 할 수 있어요.'):''}
     ${lgOn()?qa('장부는 누가 봐요?','운영진만 봐요. 회비 탭 아래쪽의 장부에서 들어온 돈과 나간 돈을 적으면 남은 돈이 저절로 셈돼요. 입금 확인을 누른 회비와 참가비는 저절로 적히고, 확인을 취소하면 빠져요.'):''}
     ${gst()||!plOn()||!op()?'':qa('같이하는 게임은 어떻게 열어요?','일정의 게임 탭에서 미니게임을 누르면 나와요. 운영진만 열 수 있고, 열기 전에는 회원에게 안 보여요. 짝꿍전과 보스전은 점수판 점수로 저절로 셈하고, 포커와 빙고는 치면서 직접 눌러요. 돈은 오가지 않아요.')}
-    ${gst()||!toolOn()?'':qa('프레임 기록이 에버에 들어가요?','아니요. 프레임 기록은 나만 보는 연습 기록이에요. 에버는 점수판에 적힌 정기전과 승인된 벙 점수로만 정해져요.')}
     ${qa('화면을 옆으로 밀어도 넘어가요?','네. 화면을 옆으로 밀면 옆 메뉴나 옆 탭으로 넘어가요. 점수 화면에서도 돼요. 적은 점수는 그대로 남아요. 글을 적는 화면에서는 넘어가지 않아요.')}
     ${qa('벙은 누가 만들어요?','회원 누구나 일정에서 벙 만들기를 눌러 만들 수 있어요. 만든 사람이 참석자를 넣고 점수판을 열어요. 벙 점수는 운영진이 승인하면 에버에 들어가요.')}
     ${qa('알림은 어디서 켜요?','메뉴의 폰 알림에서 켜요. 팀이 나오거나 낼 돈이 생기면 알려 드려요. 대회 접수가 시작될 때도 알려 드리는데, 이 알림만 끄려면 일정의 대회 일정 화면에서 꺼요. 아이폰은 홈 화면에 추가한 앱에서만 알림이 와요.')}
@@ -1039,6 +1038,8 @@ function qrImg(o){const W=1080,q=o.q,px=Math.floor(840/(q.n+8)),z=px*(q.n+8),cv=
 async function giveImg(f,t){if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast(t,0,1)}
 let arm={};let evd=null; // 다 적지 못하고 나온 새 일정
+/* 정기전을 새로 만들 때 장소에 미리 적어 두는 볼링장. 저장하기 전에 고칠 수 있다 */
+const HALL='코오롱 스포렉스',hallTo=(f,k)=>{if(k==='정기전'){if(!f.place)f.place=HALL}else if(f.place===HALL)f.place='';f.kind=k};
 const twice=(b,k,t)=>{if(arm.k===k&&Date.now()-arm.t<4000){arm={};return true}arm={k,t:Date.now()};const o=b.textContent;b.textContent=t;setTimeout(()=>{if(b.isConnected)b.textContent=o},4000);return false};
 
 const id0=i=>i;
@@ -1058,7 +1059,7 @@ const A={...playAct,
   async pushon(v,b){b.disabled=true;const r=await P.turn(true);b.disabled=false;render();toast(r==='ok'?'알림을 켰어요. 곧 확인 알림이 와요.':r==='no'?'알림이 막혀 있어요. 폰 설정의 앱 알림에서 Team CODE를 켜 주세요.':'알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.',0,r==='ok')},
   async pushoff(){await P.turn(false);render();toast('이 폰의 알림을 껐어요.',0,1)},pushlater(){try{localStorage.setItem('tc-push','later')}catch(e){}render()},
   rv(v){S.rv=v;S.pid='';S.sea='';go()},who(v,b){const was=S.pid,r=(v?b?.querySelector('.tb'):V.querySelector('.tc .tb.lg'))?.getBoundingClientRect();S.pid=v;S.tab='rank';S.rv='rank';fly=!!r;go();fly=false;shared(r,V.querySelector(v?'.tc .tb.lg':`.list [data-a=who][data-v="${CSS.escape(was)}"] .tb`))},ups(){S.tab='rank';S.sea='';S.rv='rank';S.sort='up';S.pid='';go()},nedit(){S.f={k:'note',notice:acct().notice||''};go()},async nsave(){if(await write(()=>store.set('club','main',{...acct(),notice:S.f.notice.trim()}))){S.f=null;go()}},view(v){S.view=v;render()},year(v){S.year=v;render()},sort(v){S.sort=v;render()},
-  set(v,b){const k=b.dataset.k,f=S.f;f[k]=/^\d+$/.test(v)?+v:v;if(k==='m'){if(v==='br'){if(!(+f.g>=0))f.g=0;if(f.d!=='auto')f.d='auto'}else{f.g='all';f.d=v==='fee'?'auto':'w1'}if(E[S.eid].kind==='벙')f.amt=''}render()},tog(v){S.f[v]=!S.f[v];render()},
+  set(v,b){const k=b.dataset.k,f=S.f;if(f.k==='ev'&&!f.id&&k==='kind')hallTo(f,v);f[k]=/^\d+$/.test(v)?+v:v;if(k==='m'){if(v==='br'){if(!(+f.g>=0))f.g=0;if(f.d!=='auto')f.d='auto'}else{f.g='all';f.d=v==='fee'?'auto':'w1'}if(E[S.eid].kind==='벙')f.amt=''}render()},tog(v){S.f[v]=!S.f[v];render()},
   sway(v){S.f.g=v==='one'?0:v;render()},
   tho(v){const e=E[S.eid],L=lineup(e,S.eid);S.f={k:'tho',g:L.rot?+v:0};for(let g=0;g<(L.rot?L.G:1);g++)for(let t=0;t<L.T;t++)S.f[`t${g}_${t}`]=thOf(e,g,t);go()},
   thfill(){const e=E[S.eid],L=lineup(e,S.eid);for(let g=0;g<(L.rot?L.G:1);g++)for(const x of gaps(e,L,g))S.f[`t${g}_${x.t}`]=x.need;render()},
@@ -1077,7 +1078,7 @@ const A={...playAct,
   toss(v){const[n,id]=v.split('|');if(id)S.tossed=id;render();openToss(+n)},payopen(v){A.open(v);S.po=v;render()},
   async epay(v,b,u){const was=E[v].pay?.[S.me]||'';if(await upd({pay:{[S.me]:was?'':'sent'}},v)){render();if(!u)toast(was?'송금 완료를 취소했어요.':'운영진에게 송금했다고 알렸어요.',()=>A.epay(v,0,1))}},
   async eok(v,q,u){const[id,i]=v.split('|'),o=E[id].pay?.[i]||'',n=u??(o==='ok'?'':'ok');S.po=id;if(await upd({pay:{[i]:n}},id)){render();if(u==null)toast(`${nm(i)} ${n?'입금을 확인했어요.'+lgSay(payT(E[id]),feeOf(E[id])):'확인을 취소했어요.'}`,()=>A.eok(v,0,o))}},
-  evnew(v){if(evd&&(evd.title||evd.place||evd.memo)){S.f=evd;if(v)S.f.kind=v;return go()}S.f=evd={k:'ev',nid:uid(),kind:v||(op()?'정기전':'벙'),title:'',place:'',date:day(),time:'19:00',memo:'',fee:Object.values(E).filter(feeOf).sort((x,y)=>y.date.localeCompare(x.date))[0]?.fee||''};go()},
+  evnew(v){if(evd&&(evd.title||evd.place&&evd.place!==HALL||evd.memo)){S.f=evd;if(v)hallTo(evd,v);return go()}S.f=evd={k:'ev',nid:uid(),kind:v||(op()?'정기전':'벙'),title:'',place:'',date:day(),time:'19:00',memo:'',fee:Object.values(E).filter(feeOf).sort((x,y)=>y.date.localeCompare(x.date))[0]?.fee||''};hallTo(evd,evd.kind);go()},
   async ever(v){const id=S.eid,o=E[id].ever;if(await write(()=>store.ever(id,v),'저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')){toast(v==='ok'?'이 벙 점수를 에버에 넣었어요.':o==='ok'?'이 벙 점수를 에버에서 뺐어요.':'에버에 넣지 않기로 했어요.',0,v==='ok');render()}},
   everopen(v){S.tab='game';S.eid=v;S.view='result';S.g=0;go()},
   evedit(){const e=E[S.eid];S.f={k:'ev',id:S.eid,kind:e.kind,title:e.title||'',place:e.place||'',date:e.date,time:e.time||'',memo:e.memo||'',fee:e.fee||''};go()},
