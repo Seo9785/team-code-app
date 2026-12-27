@@ -671,7 +671,7 @@ function vSeason(){
   const r=recap(q),me=r.A.find(x=>x.id===S.me),pos=me&&rank(r.A.map(x=>({...x})),'avg').find(x=>x.id===S.me).r,who=L=>L.slice(0,3).map(x=>esc(x.n)).join(', ')+(L.length>3?` 외 ${L.length-3}명`:'');
   return`<div class="man who"><b class="ct">시즌 결산</b><button data-a="season" data-v="">랭킹으로</button></div>${Q.length>1?`<div class="seg">${Q.slice(0,4).map(x=>btn('season',x,`${x.slice(2,4)}년 ${x.slice(5)}분기`,x===q)).join('')}</div>`:''}
   <p class="soft" style="margin:0 2px 10px">${qMon(q)} 정기전 ${r.n}번의 기록이에요.${r.done?'':' 분기가 끝나면 확정돼요.'}</p>
-  ${r.mvp.length?`<div class="champ">${CROWN}<span class="soft">${r.done?'':'지금 '}${q.slice(5)}분기 MVP</span><b>${who(r.mvp)}</b><span class="gold">에버 ${one(r.mvp[0].avg)}</span></div>`:''}
+  ${r.mvp.length?`<div class="champ">${CROWN}<span class="soft">${r.done?'':'지금 '}${q.slice(5)}분기 MVP</span><b data-kn>${who(r.mvp)}</b><span class="gold">에버 ${one(r.mvp[0].avg)}</span></div>`:''}
   <div class="list">${AWARDS.map(([k,t,f,v])=>{const L=r[k],x=L[0];return`<div class="man">${x?ava(x.id,x.n,avg(x.id)):face('?')}<span><b>${x?who(L):'아직 없어요'}</b><span class="soft">${t}${x?`, ${f(x)}`:k==='up'?', 지난 분기 기록이 있어야 나와요':''}</span></span>${x?`<span class="n">${v(x)}</span>`:''}</div>`}).join('')}</div>
   ${me?`<h2>나의 ${q.slice(5)}분기</h2><div class="tri"><div><span>에버</span><b>${one(me.avg)}</b></div><div><span>에버 순위</span><b>${pos}위</b></div><div><span>하이게임</span><b>${me.hi}</b></div></div>`:''}
   <button data-a="scopy" data-v="${q}" class="go wide" style="margin-top:14px">카톡에 보낼 글 복사</button><p class="soft" style="margin:10px 2px 0">MVP는 이 분기 게임을 절반 이상 친 사람 가운데 에버가 가장 높은 사람이에요.</p><textarea id="out" rows="8" readonly hidden></textarea>`}
@@ -790,7 +790,7 @@ const T0=Date.now()-(AT?5000:0);let up,opened=new Promise(r=>up=r);
 const reveal=()=>{const o=$('splash');if(!o||reveal.on)return;reveal.on=1;setTimeout(()=>{o.classList.add('out');up();reveal.out=1;if(on1())ever();[...V.children].slice(0,10).forEach(x=>mv(x,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],340,{delay:80}));setTimeout(()=>o.remove(),450)},Math.max(0,(still()?500:1750)-(Date.now()-T0)))};
 setTimeout(()=>reveal(),2300);
 /* 불러오는 동안 보이는 뼈대는 index.html 의 첫 화면을 그대로 쓴다 */
-const skel=V.innerHTML;
+const skel=V.innerHTML;logoDots();
 /* 알림 배지 */
 const nb=n=>n?`<i class="nb" aria-label="알림 ${n}개">${n>99?'99+':n}</i>`:'';
 const sentIn=e=>op()?Object.values(e.pay||{}).filter(x=>x==='sent').length:0;
@@ -832,6 +832,7 @@ const rows=()=>S.f?[]:S.tab==='game'&&!S.eid?[...V.querySelectorAll('[data-a=ope
 let thumbs={};
 function segs(){const now={};document.querySelectorAll('#tabs:not([hidden]),#v .seg:not(.mk):not(.tg)').forEach(s=>{const f=s.querySelector('button'),b=s.querySelector('button.on');if(!b)return;const k=s.id+f.dataset.a+(f.dataset.k||'')+(s.id?f.dataset.v:''),r=now[k]={x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth},o=thumbs[k];if(o)s.dataset.keep=1;if(!o||still()||o.x===r.x&&o.y===r.y)return;
   const i=document.createElement('i');i.className='th';i.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${b.offsetHeight}px`;s.append(i);b.classList.add('sl');mv(b,[{color:'#a9acb5'},{color:'#16171b'}],240);i.animate([{transform:`translate(${o.x-r.x}px,${o.y-r.y}px)`,width:o.w+'px'},{transform:'none',width:r.w+'px'}],{duration:300,easing:'cubic-bezier(.3,1.2,.4,1)'}).onfinish=()=>{i.remove();b.classList.remove('sl')}});thumbs=now}
+/*__MOTION__*/
 function motion(){
   const now={tab:S.tab,eid:S.tab==='game'?S.eid:'',view:S.view,g:S.g||0,f:S.f?.k||'',pid:S.pid||'',rv:S.rv||'',sea:S.sea||''},was=spot;spot=now;
   const moved=was&&Object.keys(now).find(k=>now[k]!==was[k])||(swDir?'sw':'');
@@ -848,8 +849,8 @@ function motion(){
   for(const id in seenW){const old=wins[id];if(!old||moved||S.drawn===id){V.querySelectorAll(`.rd`).forEach(r=>{const q=[...r.parentNode.children].indexOf(r);if(S.drawn!==id||q)mv(r,[{opacity:0,transform:'translateX(-16px)'},{opacity:1,transform:'none'}],360,{delay:140+q*170})})}
     else for(const k in seenW[id])if(seenW[id][k]&&seenW[id][k]!==old[k]){const[q,i]=k.split('-').map(Number),at=x=>V.querySelector(`[data-m^="${CSS.escape(id)}|${x}|"]`);mv(at(k)?.querySelector('.w'),[{background:'#f5c451'},{background:'transparent'}],900);mv(at(`${q+1}-${i>>1}`)?.children[i%2],[{opacity:0,transform:'translateX(-60px)'},{opacity:1,transform:'none'}],520,{delay:260})}
     wins[id]=seenW[id]}
-  cheer()}
-document.addEventListener('click',e=>{const b=e.target.closest?.('button[data-a]');tapEl=b;tapped=b?{a:b.dataset.a,v:b.dataset.v,k:b.dataset.k}:null},true);
+  motion16(moved||(was?'':'first'));cheer()}
+document.addEventListener('click',e=>{const b=e.target.closest?.('button[data-a]');tapEl=b;tapped=b?{a:b.dataset.a,v:b.dataset.v,k:b.dataset.k}:null;bgW.last=b?.dataset.v},true);
 /* 폰의 뒤로 가기. 화면이 한 단계 깊어질 때마다 기록을 남기고, 앱 안의 목록·취소·저장으로 돌아오면 그 기록을 도로 뺀다. 같은 화면 안의 탭은 단계로 세지 않는다 */
 const HK=['tab','eid','view','g','pid','sea','rv'],fk=f=>f?f.k+(f.id||''):'',hkey=()=>[S.tab,S.eid,S.pid,S.sea?1:0,fk(S.f)].join('|');
 function nav(){if(!store)return;const k=hkey(),h=history.state?.k!=null?history.state:null,n=Object.fromEntries(HK.map(x=>[x,S[x]??'']));if(nav.skip)return;

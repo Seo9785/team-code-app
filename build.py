@@ -3,7 +3,7 @@
 import base64,sys,hashlib,json,re,pathlib
 R=pathlib.Path(__file__).parent;S=R/'site-src';D=R/'docs'
 URL='https://qowqslcjtbfknkhqmjzb.supabase.co';KEY='sb_publishable_k53MqR4F6-N_TBHp1YCGmQ_yBl9FGCG'
-app=(S/'app.js').read_text().replace('/*__PLAY__*/',(S/'play.js').read_text()).replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0])
+app=(S/'app.js').read_text().replace('/*__MOTION__*/',(S/'motion.js').read_text()).replace('/*__PLAY__*/',(S/'play.js').read_text()).replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0])
 if 'preview' in sys.argv:
     h=(S/'index.html').read_text().replace('__LOGO__','data:image/png;base64,'+base64.b64encode((D/'icons/logo.png').read_bytes()).decode()).replace('<script src="app.js"></script>','<script>\n'+app+'</script>');(R/'tests/preview.html').write_text(h);sys.exit()
 def cut(s,t):
