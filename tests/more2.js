@@ -7,7 +7,7 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
   for(const[w,h,rm,cl]of[[390,844,0,1],[320,568,1,0]]){console.log(`--- ${w}x${h}${rm?' 동작 줄이기':''}${cl?'':' 자동 복사가 안 되는 폰'}`);
     const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:O?2:1,hasTouch:true,isMobile:true,timezoneId:'Asia/Seoul',reducedMotion:rm?'reduce':'no-preference',acceptDownloads:true,...(cl?{permissions:['clipboard-read','clipboard-write']}:{})}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
     await p.clock.setFixedTime(new Date(TODAY+'T12:00:00+09:00'));
-    await p.addInitScript(()=>{if(localStorage.getItem('t-set'))return;localStorage.setItem('t-set','1');for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,i===2||i===4?'2026-12-27b':'2026-12-27c')}});
+    await p.addInitScript(()=>{if(localStorage.getItem('t-set'))return;localStorage.setItem('t-set','1');for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,i===2||i===4?'2026-12-27b':'2026-12-28')}});
     await p.goto('http://localhost:8192/');await p.waitForSelector('#splash',{state:'detached'});
     const tap=async x=>{await p.click(x);await p.waitForTimeout(320)},me=async m=>{await p.selectOption('#who',m);await p.waitForTimeout(300)},nav=v=>tap(`nav button[data-v=${v}]`),toast=()=>p.locator('#toast').innerText(),tx=x=>p.locator(x).first().innerText().then(t=>t.replace(/\n+/g,'|')),all=x=>p.evaluate(x=>[...document.querySelectorAll(x)].map(o=>o.innerText.replace(/\n+/g,'|')),x);
     const data=()=>p.evaluate(K=>JSON.parse(localStorage.getItem(K)),K),ov=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),shot=async n=>{if(O){await p.waitForTimeout(350);await p.screenshot({path:`${O}/more2_${w}_${n}.png`,fullPage:true})}};
@@ -84,9 +84,9 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
     ok('자주 묻는 것 (운영진): 기록 카드, 내 공, 장부, 전날 알림',['내 기록 카드는 어디서 만들어요?','내 공은 누가 봐요?','장부는 누가 봐요?','전날 저녁 7시쯤 폰 알림으로 한 번 알려 드려요.'].every(x=>t.includes(x)),t.slice(-900));await tap('#guide [data-u=done]');
 
     // 6. 새로 생긴 기능: 지난 판을 확인한 사람에게는 새 판만
-    await nav('home');t=await tx('#v .news');ok('운영진: 새 판 여섯 가지만 (지난 판 소식은 다시 안 나옴)',/^새로 생긴 기능\|벙 참석하기\|.+\|내 기록 카드\|.+\|내 공\|.+\|대회 전날 알림\|.+\|장부와 한 번에 안내\|.+\|초대 QR\|.+\|확인했어요$/.test(t)&&!t.includes('같이하는 게임')&&!t.includes('앞서 생긴 것'),t);
-    await me('m4');await nav('home');t=await tx('#v .news');ok('회원: 운영진용 소식(장부, 초대 QR)은 빼고 네 가지',/^새로 생긴 기능\|벙 참석하기\|.+\|내 기록 카드\|.+\|내 공\|.+\|대회 전날 알림\|.+\|확인했어요$/.test(t)&&!t.includes('장부')&&!t.includes('초대 QR'),t);await shot('news');ok('홈이 옆으로 안 넘침',await ov()<=0,await ov());
-    await tap('#v .news button');ok('확인하면 사라지고 다시 안 나옴',!await p.locator('#v .news').count()&&await p.evaluate(()=>localStorage.getItem('tc-news-m4'))==='2026-12-27c');
+    await nav('home');t=await tx('#v .news');ok('운영진: 못 본 것만 (지난 판 소식은 다시 안 나옴)',/^새로 생긴 기능\|게임 설명\|.+\|앞서 생긴 것: 벙 참석하기, 내 기록 카드, 내 공, 대회 전날 알림, 장부와 한 번에 안내, 초대 QR\|확인했어요$/.test(t),t);
+    await me('m4');await nav('home');t=await tx('#v .news');ok('회원: 운영진용 소식(장부, 초대 QR)은 뺌',/^새로 생긴 기능\|게임 설명\|.+\|앞서 생긴 것: 벙 참석하기, 내 기록 카드, 내 공, 대회 전날 알림\|확인했어요$/.test(t),t);await shot('news');ok('홈이 옆으로 안 넘침',await ov()<=0,await ov());
+    await tap('#v .news button');ok('확인하면 사라지고 다시 안 나옴',!await p.locator('#v .news').count()&&await p.evaluate(()=>localStorage.getItem('tc-news-m4'))==='2026-12-28');
     await mine();await tap('header [data-a=guide]');await tap('#guide [data-u=faq]');await p.waitForTimeout(500);t=await p.locator('#guide').evaluate(o=>o.textContent);ok('자주 묻는 것 (회원): 장부 얘기는 없음',t.includes('내 공은 누가 봐요?')&&!t.includes('장부는 누가 봐요?'));await tap('#guide [data-u=done]');
 
     // 7. 모두 냈으면 안 낸 돈 모음이 없음
