@@ -386,9 +386,9 @@ const P={sup:false,on:false,can(){return LIVE&&'PushManager'in window&&'Notifica
       P.on=false;P.mark('off');const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await store.push.off(s.endpoint).catch(()=>{});await s.unsubscribe()}return'ok'}catch(e){return'bad'}}};
 /* 새로 생긴 기능: 앱이 저절로 바뀌니 무엇이 생겼는지 홈에서 한 번 알려 준다. 확인하면 다음 소식 때까지 안 나온다.
    처음 온 회원은 사용 설명이 먼저라서 건너뛴다. 소식을 바꾸면 첫 칸의 날짜도 바꾼다 */
-const NEWS=['2026-12-27b',[['같이하는 게임','일정의 게임 탭, 미니게임에서 포커, 팀 빙고, 내 점수 맞히기, 비밀 미션, 짝꿍전, 보스전, 뽑기를 다 같이 할 수 있어요.'],['프레임 적기','던질 때마다 남은 핀을 누르면 최고 가능 점수와 스페어 설 자리가 나오고, 자주 놓치는 핀을 알려 줘요. 기록 탭에 있어요.'],['라인 노트','볼링장마다 쓴 공과 선 자리를 회원끼리 나눠요. 일정의 참석 화면에 있어요.'],['승급 계산과 게임별 평균','기록 탭에서 다음 정기전에 몇 점을 치면 티어가 오르는지 볼 수 있어요.'],['대회 나갈래요','대회 일정에서 나갈래요를 누르면 같이 나가는 회원이 서로 보여요.']]];
+const NEWS=['2026-12-27b',[['같이하는 게임','일정의 게임 탭, 미니게임에서 운영진만 열 수 있어요. 포커, 팀 빙고, 점수 맞히기, 비밀 미션, 짝꿍전, 보스전, 뽑기가 있고, 열기 전에는 회원에게 안 보여요.'],['프레임 적기','던질 때마다 남은 핀을 누르면 최고 가능 점수와 스페어 설 자리가 나오고, 자주 놓치는 핀을 알려 줘요. 기록 탭에 있어요.'],['라인 노트','볼링장마다 쓴 공과 선 자리를 회원끼리 나눠요. 일정의 참석 화면에 있어요.'],['승급 계산과 게임별 평균','기록 탭에서 다음 정기전에 몇 점을 치면 티어가 오르는지 볼 수 있어요.'],['대회 나갈래요','대회 일정에서 나갈래요를 누르면 같이 나가는 회원이 서로 보여요.']]];
 const nkey=()=>'tc-news-'+S.me,newsCard=()=>{if(gst())return'';let v;try{v=localStorage.getItem(nkey())}catch(e){return''}if(v===NEWS[0])return'';if(!seen()){try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}return''}
-  return`<div class="card news"><b class="ct">새로 생긴 기능</b>${NEWS[1].filter(x=>(goOn()||x[0]!=='대회 나갈래요')&&(plOn()||x[0]!=='같이하는 게임')&&(toolOn()||!['프레임 적기','라인 노트'].includes(x[0]))).map(([t,d])=>`<span class="soft"><b>${t}</b> ${d}</span>`).join('')}<button class="wide" data-a="newsok">확인했어요</button></div>`};
+  return`<div class="card news"><b class="ct">새로 생긴 기능</b>${NEWS[1].filter(x=>(goOn()||x[0]!=='대회 나갈래요')&&(plOn()&&op()||x[0]!=='같이하는 게임')&&(toolOn()||!['프레임 적기','라인 노트'].includes(x[0]))).map(([t,d])=>`<span class="soft"><b>${t}</b> ${d}</span>`).join('')}<button class="wide" data-a="newsok">확인했어요</button></div>`};
 /*__PLAY__*/
 function vHome(){
   const n=next().slice(0,6),m=mine(),wb=Object.values(D.bills).reduce((a,b)=>a+Object.values(b.p).filter(x=>x==='sent').length,0),we=evs().filter(e=>Object.values(e.pay||{}).includes('sent')),wait=wb+we.reduce((a,e)=>a+Object.values(e.pay).filter(x=>x==='sent').length,0),m0=months()[0],ups=m0?rise(m0):[],note=acct().notice;
@@ -709,7 +709,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ${gst()?'':qa('생일 축하 알림은 누구에게 가요?','생일 날 아침 9시에 회원들 폰과 홈에 누구 생일인지 알려요. 생일인 사람에게는 축하 알림이 가요. 태어난 해와 나이는 운영진과 본인만 봐요. 알리고 싶지 않으면 메뉴의 내 정보에서 알리지 않기를 골라 주세요.')}
     ${gst()?'':qa('승급 계산은 어떻게 나와요?','에버는 지금까지 친 정기전과 승인된 벙의 모든 게임 평균이에요. 그래서 다음 정기전에서 칠 게임 수와 지금까지의 합계로, 몇 점을 치면 티어가 바뀌는지 미리 셈해요. 기록 탭의 내 기록에서 볼 수 있어요.')}
     ${gst()?'':qa('대회에서 나갈래요를 누르면 신청이 돼요?','아니요. 나갈래요는 같이 나가는 회원을 서로 알려 주는 표시예요. 신청은 신청 버튼을 눌러 주최 측 페이지에서 따로 해 주세요. 한 번 더 누르면 표시가 지워져요.')}
-    ${gst()||!plOn()?'':qa('같이하는 게임은 어떻게 해요?','일정의 게임 탭에서 미니게임을 누르면 나와요. 정기전은 운영진이, 벙은 만든 사람이나 운영진이 시작해요. 짝꿍전과 보스전은 점수판 점수로 저절로 셈하고, 포커와 빙고는 치면서 직접 눌러요. 돈은 오가지 않아요.')}
+    ${gst()||!plOn()||!op()?'':qa('같이하는 게임은 어떻게 열어요?','일정의 게임 탭에서 미니게임을 누르면 나와요. 운영진만 열 수 있고, 열기 전에는 회원에게 안 보여요. 짝꿍전과 보스전은 점수판 점수로 저절로 셈하고, 포커와 빙고는 치면서 직접 눌러요. 돈은 오가지 않아요.')}
     ${gst()||!toolOn()?'':qa('프레임 기록이 에버에 들어가요?','아니요. 프레임 기록은 나만 보는 연습 기록이에요. 에버는 점수판에 적힌 정기전과 승인된 벙 점수로만 정해져요.')}
     ${qa('화면을 옆으로 밀어도 넘어가요?','네. 화면을 옆으로 밀면 옆 메뉴나 옆 탭으로 넘어가요. 점수나 글을 적는 화면에서는 넘어가지 않으니 위의 탭을 눌러 주세요.')}
     ${qa('벙은 누가 만들어요?','회원 누구나 일정에서 벙 만들기를 눌러 만들 수 있어요. 만든 사람이 참석자를 넣고 점수판을 열어요. 벙 점수는 운영진이 승인하면 에버에 들어가요.')}
@@ -815,7 +815,7 @@ let evers={};
 function ever(){if(!reveal.out||S.f)return;const o=S.tab==='home'?V.querySelector('.tc>.man>.n'):S.tab==='rank'&&S.rv!=='rank'?V.querySelector('.tc .big'):null,t=o?.firstChild;if(t?.nodeType!==3)return;
   const k=S.tab+S.me,v=t.data;if(evers[k]!==v)roll(o,evers[k]??v.replace(/\d/g,'0'),v);evers[k]=v}
 /* Morph: 저장이 되는 버튼은 동그란 스피너로 줄어들고 체크로 끝난다. 그동안 다른 소식이 와도 화면을 다시 그리지 않는다 */
-let hold=0;const MO=new Set('evsave attsave psave start bsave acsave nsave msave isave ssave thsave thosave capsave xsave myavg epay sent'.split(' ')),nap=t=>new Promise(r=>setTimeout(r,t));
+let hold=0;const MO=new Set('evsave attsave psave start bsave acsave nsave msave isave ssave thsave thosave capsave xsave psub fsave lsave myavg epay sent'.split(' ')),nap=t=>new Promise(r=>setTimeout(r,t));
 function morph(b,any){if(!b?.isConnected||still()||!any&&(!MO.has(b.dataset.a)||b.textContent.includes('취소')))return;
   const h=b.offsetHeight/2,t0=Date.now(),full='inset(0 0 round 14px)',dot=`inset(0 calc(50% - ${h}px) round ${h}px)`;hold++;b.style.clipPath=dot;b.classList.add('mo','busy');mv(b,[{clipPath:full},{clipPath:dot}],260);
   return async ok=>{await nap(Math.max(0,320-(Date.now()-t0)));hold--;

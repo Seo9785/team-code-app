@@ -42,15 +42,12 @@ grant select, delete on public.my_games, public.lane_notes to authenticated;
 grant all on public.plays, public.play_own, public.my_games, public.lane_notes to service_role;
 alter publication supabase_realtime add table public.plays, public.lane_notes;
 
--- 게임을 열고 끝내는 사람은 운영진이나 그 벙을 만든 사람이다
-create function private.is_host(d jsonb) returns boolean language sql stable security definer set search_path='' as
-$$ select private.is_op() or coalesce(d->>'kind'='벙' and d->>'by'=private.my_id()::text,false) $$;
-
+-- 게임을 열고 끝내고 지우는 것은 운영진만 한다. 회원은 운영진이 연 게임만 본다 (열기 전에는 줄이 없다)
 create function private.play_new(e text, id_ text, kind_ text, o jsonb) returns void language plpgsql security definer set search_path='' as $$
 declare m uuid:=private.guard(); d jsonb; q jsonb:='{}'; g int; n int; k text; w jsonb; b int[]; begin
   select data into d from public.events where id=e for update;
   if d is null or jsonb_typeof(d->'players') is distinct from 'object' then raise exception 'bad'; end if;
-  if not private.is_host(d) then raise exception 'forbidden'; end if;
+  if not private.is_op() then raise exception 'forbidden'; end if;
   if (select count(*) from public.plays where event_id=e)>=30 then raise exception 'play_full'; end if;
   if jsonb_typeof(o) is distinct from 'object' then raise exception 'bad'; end if;
   if kind_ in ('poker','bingo','guess') or kind_='pair' and coalesce(o->>'g','')<>'all' then
@@ -96,7 +93,7 @@ create function private.play_act(id_ text, act text, who text, v text) returns v
 declare m uuid:=private.guard(); p public.plays; d jsonb; q jsonb; h boolean; w text:=coalesce(who,m::text); t text; c int; n int; ln int; b boolean[]; k jsonb; begin
   select * into p from public.plays where id=id_;
   if p.id is null then raise exception 'bad'; end if;
-  select data into d from public.events where id=p.event_id; h:=private.is_host(d);
+  select data into d from public.events where id=p.event_id; h:=private.is_op();
   select * into p from public.plays where id=id_ for update; if p.id is null then raise exception 'bad'; end if; q:=p.data;
   if act='del' then if not h then raise exception 'forbidden'; end if; delete from public.plays where id=id_; return; end if;
   if act='end' then if not h then raise exception 'forbidden'; end if;
@@ -160,5 +157,5 @@ create function public.play_new(e text, id text, kind text, o jsonb default '{}'
 create function public.play_act(id text, act text, who text default null, v text default null) returns void language sql set search_path='' as $$ select private.play_act(id,act,who,v) $$;
 create function public.my_game_save(id uuid, day date, place text, r jsonb, score int) returns void language sql set search_path='' as $$ select private.my_game_save(id,day,place,r,score) $$;
 create function public.lane_save(id uuid, place text, ball text, stand int, aim int, body text) returns void language sql set search_path='' as $$ select private.lane_save(id,place,ball,stand,aim,body) $$;
-revoke execute on function private.is_host, private.play_new, private.play_act, private.my_game_save, private.lane_save, public.play_new, public.play_act, public.my_game_save, public.lane_save from public, anon, authenticated;
+revoke execute on function private.play_new, private.play_act, private.my_game_save, private.lane_save, public.play_new, public.play_act, public.my_game_save, public.lane_save from public, anon, authenticated;
 grant execute on function private.play_new, private.play_act, private.my_game_save, private.lane_save, public.play_new, public.play_act, public.my_game_save, public.lane_save to authenticated;
