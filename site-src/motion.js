@@ -15,8 +15,8 @@ function logoDots(){
     const half=y=>y<.12?.1+y*.45:y<.42?.155:y<.6?.155-(y-.42)*.5:y<.76?.06:.085,rnd=(i,n)=>{const v=Math.sin(i*12.9898+n*78.233)*43758.5453;return v-Math.floor(v)};
     const A_=P.map((p,i)=>{const n=pins[(rnd(i,1)*10)|0],v=rnd(i,2),u=(rnd(i,3)*2-1)*half(v),big=i%7===0,a=rnd(i,5)*6.283,sp=(.35+rnd(i,6)*1.5)*U;
       return{x:n.x+u*n.s,y:n.y-v*n.s,t:n.t,vx:Math.cos(a)*sp*1.35+(u*3+n.dx*1.6)*U,vy:Math.sin(a)*sp-U*1.15,p,d:rnd(i,7)*230,c:v>.66&&v<.7||v>.73&&v<.77?'#d8343a':u>.05?'#b9b5ab':'#f6f2e8',z:big?3.5+rnd(i,8)*6:1.8,a,w:(rnd(i,9)-.5)*22,big}});
-    /* 공: 점마다 빛을 계산하는 진짜 구. 무늬(검정과 금색 마블, 손가락 구멍, 핀 자국)는 팔면체로 펼쳐 한 번만 만들고, 매 장면 회전한 자리의 색을 세 번 섞어 도는 번짐을 낸다 */
-    const N=176,TX=192,tx=new Float32Array(TX*TX*3),nm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+    /* 공: 점마다 빛을 계산하는 진짜 구. 무늬(검정과 금색 마블, 손가락 구멍, 핀 자국)는 팔면체로 펼쳐 한 번만 만들고, 매 장면 회전한 자리의 색을 일곱 번 섞어 도는 번짐을 낸다 (0.8초에 36라디안, 430RPM쯤) */
+    const N=148,TX=192,tx=new Float32Array(TX*TX*3),nm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
     const HO=[[-.15,.3,1],[.15,.3,1],[0,-.72,.85]].map(nm),PN=nm([.75,.35,.6]);
     for(let j=0;j<TX;j++)for(let i=0;i<TX;i++){let x=(i+.5)/TX*2-1,y=(j+.5)/TX*2-1;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const a=x;x=(1-Math.abs(y))*(a<0?-1:1);y=(1-Math.abs(a))*(y<0?-1:1)}const l=Math.hypot(x,y,z),X=x/l,Y=y/l,Z=z/l;
       let a=X*1.5+.7,b=Y*1.5,e=Z*1.5+.3;for(let k=1;k<4;k++){const f=k*1.7,m=.85/k,A=a+Math.sin(b*f+k)*m,B=b+Math.sin(e*f+k*2.1)*m,C=e+Math.sin(a*f+k*3.7)*m;a=A;b=B;e=C}
@@ -29,10 +29,10 @@ function logoDots(){
       const lamp=ry>.25?(sm(.13,.05,Math.abs(rx+.42))+.75*sm(.1,.04,Math.abs(rx-.2)))*sm(.25,.55,ry)*sm(.99,.9,ry):0,wood=ry<0?sm(0,-.5,ry)*(.55+.45*Math.max(0,-rz)):0,gl=Math.exp(-((x+.34)**2+(y-.46)**2)*60),ao=1-.62*sm(-.35,-1,y);
       px.push((j*N+i)*4,x,y,z,dif*ao,255*(lamp*(.34+fr)+gl*.55)+wood*(38+190*fr),250*(lamp*(.33+fr)+gl*.52)+wood*(23+120*fr),232*(lamp*(.3+fr)+gl*.46)+wood*(9+52*fr),255*Math.min(1,(1-rad)*N/2))}
     const L=new Float32Array(px),bd=bi.data;
-    const spin=(w,ph)=>{const n=[-Math.cos(ph),Math.sin(ph),0],T=[w,w-.06,w-.12].map(a=>{const c=Math.cos(-a),s=Math.sin(-a),t=1-c,[x,y,z]=n;return[t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c]});
-      for(let i=0;i<L.length;i+=9){const x=L[i+1],y=L[i+2],z=L[i+3];let r=0,g=0,b=0;for(let k=0;k<3;k++){const m=T[k];let X=m[0]*x+m[1]*y+m[2]*z,Y=m[3]*x+m[4]*y+m[5]*z;const Z=m[6]*x+m[7]*y+m[8]*z,l=Math.abs(X)+Math.abs(Y)+Math.abs(Z);X/=l;Y/=l;if(Z<0){const a=X;X=(1-Math.abs(Y))*(a<0?-1:1);Y=(1-Math.abs(a))*(Y<0?-1:1)}
+    const spin=(w,ph)=>{const n=[-Math.cos(ph),Math.sin(ph),0],T=[0,1,2,3,4,5,6].map(k=>w-k*.065).map(a=>{const c=Math.cos(-a),s=Math.sin(-a),t=1-c,[x,y,z]=n;return[t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c]});
+      for(let i=0;i<L.length;i+=9){const x=L[i+1],y=L[i+2],z=L[i+3];let r=0,g=0,b=0;for(let k=0;k<7;k++){const m=T[k];let X=m[0]*x+m[1]*y+m[2]*z,Y=m[3]*x+m[4]*y+m[5]*z;const Z=m[6]*x+m[7]*y+m[8]*z,l=Math.abs(X)+Math.abs(Y)+Math.abs(Z);X/=l;Y/=l;if(Z<0){const a=X;X=(1-Math.abs(Y))*(a<0?-1:1);Y=(1-Math.abs(a))*(Y<0?-1:1)}
           const o=(Math.min(TX-1,(Y+1)*TX/2|0)*TX+Math.min(TX-1,(X+1)*TX/2|0))*3;r+=tx[o];g+=tx[o+1];b+=tx[o+2]}
-        const p=L[i],d=L[i+4]/3;bd[p]=r*d+L[i+5];bd[p+1]=g*d+L[i+6];bd[p+2]=b*d+L[i+7];bd[p+3]=L[i+8]}bx.putImageData(bi,0,0)};
+        const p=L[i],d=L[i+4]/7;bd[p]=r*d+L[i+5];bd[p+1]=g*d+L[i+6];bd[p+2]=b*d+L[i+7];bd[p+3]=L[i+8]}bx.putImageData(bi,0,0)};
     const ez=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,cl=t=>Math.max(0,Math.min(1,t));let t0;
     const f=now=>{t0??=now;const t=now-t0;if(!o.isConnected||t>LOGO+240)return cv.remove();c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,W,H);
       const k=t-HIT,sh=k>0&&k<300?(1-k/300)*7:0,la=cl(t/140)*(1-cl((t-1220)/420));c.translate(Math.sin(t*.09)*sh,Math.cos(t*.13)*sh);
@@ -44,7 +44,7 @@ function logoDots(){
         for(const p of pins)if(t<p.t){c.save();c.translate(p.x,p.y);c.scale(p.s,p.s);c.globalAlpha=la*.2;c.save();c.scale(1,-.55);c.fillStyle='#fff';c.fill(pin);c.restore();c.globalAlpha=la;c.fillStyle=lin(-.16,0,.16,0,['#d8d3c6','#fffdf6','#f0ebde','#8f8a80'],[0,.35,.65,1]);c.fill(pin);c.clip(pin);c.fillStyle='#d8343a';c.fillRect(-.2,-.7,.4,.035);c.fillRect(-.2,-.77,.4,.035);c.restore()}
       }
       /* 오른쪽에서 휘어 들어와 1번과 3번 사이로. 처음엔 옆으로 돌다가 핀 앞에서 앞으로 구른다 */
-      const u=t/HIT;if(u<1.3&&la>0){const z=1.5+4.4*u,x=u<1?.05+.07*(1-u)+.24*Math.sin(Math.PI*u**1.3):.05-(u-1)*.3,m=pr(x,.14,z),n=pr(x,0,z),r=.14*m[2],v=la*(1-cl((u-1.05)/.25));spin(u*13+1.2,.95-.6*cl(u));
+      const u=t/HIT;if(u<1.3&&la>0){const z=1.5+4.4*u,x=u<1?.05+.07*(1-u)+.24*Math.sin(Math.PI*u**1.3):.05-(u-1)*.3,m=pr(x,.14,z),n=pr(x,0,z),r=.14*m[2],v=la*(1-cl((u-1.05)/.25));spin(u*36+1.2,.95-.6*cl(u));
         c.globalAlpha=v*.2;c.save();c.translate(n[0],n[1]);c.scale(1,-.8);c.drawImage(bc,-r,-r*2,r*2,r*2);c.restore();
         const S=c.createRadialGradient(0,0,0,0,0,1);S.addColorStop(0,'rgba(10,5,0,.85)');S.addColorStop(.45,'rgba(10,5,0,.5)');S.addColorStop(1,'rgba(10,5,0,0)');c.globalAlpha=v;c.save();c.translate(n[0]+r*.08,n[1]);c.scale(r*1.15,r*.26);c.fillStyle=S;c.fillRect(-1,-1,2,2);c.restore();
         c.drawImage(bc,m[0]-r,m[1]-r,r*2,r*2)}
