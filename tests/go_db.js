@@ -9,7 +9,7 @@ const tap=async(p,t)=>{await p.locator('main .mt',{hasText:t}).first().locator('
   const id=n=>sql(`select id from public.members where n='${n}'`),me=id('운영');
   await A.tab('game');ok('표시한 대회가 없으면 일정 탭에 내가 나갈 대회 줄이 없음',!(await A.locator('[data-a=meets]').innerText()).includes('내가 나갈 대회'));await A.ck('meets');let L=await st(A);const up=L.filter(x=>x.b).length;
   ok('대회 68개, 앞으로 열릴 대회마다 나갈래요',L.length===68&&up>=55&&L.filter(x=>x.b).every(x=>x.b==='나갈래요'&&!x.on)&&!L.some(x=>x.g)&&!(await A.locator('.mgc').count())&&rows()==='',[L.length,up,rows()]);
-  ok('안내 글',(await A.tx()).includes('나갈래요를 누르면 같이 나가는 회원끼리 서로 보여요. 신청이 되는 것은 아니에요.'));
+  ok('안내 글',(await A.tx()).includes('나갈래요를 누르면 같이 나가는 회원끼리 서로 보이고, 전날 저녁에 폰 알림으로 한 번 알려 드려요. 신청이 되는 것은 아니에요.'));
   // 누르면 DB에 적힌다. DB에 있는 대회와 앱에만 적은 대회 모두
   await tap(A,J);const t1=await toast(A);await tap(A,R);L=await st(A);const c=t=>L.find(x=>x.t===t);
   ok('누르면 DB에 내 줄이 생김 (DB에 있는 대회와 앱에만 적은 대회)',/^j2027-01-24:운영,r\d{4}-\d\d-\d\d[a-z]?:운영$/.test(rows()),rows());
@@ -36,7 +36,7 @@ const tap=async(p,t)=>{await p.locator('main .mt',{hasText:t}).first().locator('
   await A.ck('cancel');await A.tab('home');await A.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('tc-news-'))localStorage.removeItem(k)});await A.reload();await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(400);
   ok('홈의 새로 생긴 기능에 대회 나갈래요',(await A.locator('.news').innerText()).includes('대회 나갈래요'),await A.locator('.news').innerText().catch(()=>'없음'));
   // 표가 없는 DB(옛 DB)에서는 기능을 숨기고 대회 일정은 그대로
-  sql('drop function public.meet_go_set(text,boolean); drop function private.meet_go_set(text,boolean); drop table public.meet_go');
+  sql('drop function public.meet_go_set(text,boolean,text); drop function private.meet_go_set(text,boolean,text); drop table public.meet_go');
   await A.reload();await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(400);ok('표가 없으면 새로 생긴 기능에서도 뺌',await A.locator('.news').count()===1&&!(await A.locator('.news').innerText()).includes('나갈래요'));
   await A.tab('game');ok('표가 없으면 일정 탭 줄도 없음',!(await A.locator('[data-a=meets]').innerText()).includes('내가 나갈 대회'));await A.ck('meets');L=await st(A);
   ok('표가 없으면 나갈래요를 숨기고 대회 68개와 신청 버튼은 그대로',L.length===68&&!L.some(x=>x.b||x.g)&&!(await A.locator('.mgc').count())&&await A.locator('main .mt a.go2').count()>=50&&!(await A.tx()).includes('나갈래요'),[L.length,L.filter(x=>x.b).length]);

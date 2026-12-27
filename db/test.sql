@@ -419,7 +419,7 @@ select t.c('go limit is per member','03',$q$select meet_go_set('p2099-09-09',tru
 select t.c('go room again','02',$q$select meet_go_set('p2099-09-09',true)$q$,'ok');
 do $$ begin
   if (select count(*) from pg_publication_tables where pubname='supabase_realtime' and tablename='meet_go')=1 then raise notice 'PASS go realtime'; else raise notice 'FAIL go realtime'; end if;
-  if not has_function_privilege('anon','public.meet_go_set(text,boolean)','execute') and not has_function_privilege('anon','private.meet_go_set(text,boolean)','execute') and has_function_privilege('authenticated','public.meet_go_set(text,boolean)','execute')
+  if not has_function_privilege('anon','public.meet_go_set(text,boolean,text)','execute') and not has_function_privilege('anon','private.meet_go_set(text,boolean,text)','execute') and has_function_privilege('authenticated','public.meet_go_set(text,boolean,text)','execute')
     then raise notice 'PASS go grants'; else raise notice 'FAIL go grants'; end if;
   insert into public.members(id,n,a,status) values('10000000-0000-0000-0000-000000000009','지울사람',150,'ok'); insert into public.meet_go(meet_id,member_id) values('j2099-01-01','10000000-0000-0000-0000-000000000009');
   delete from public.members where id='10000000-0000-0000-0000-000000000009';
@@ -444,3 +444,86 @@ do $$ begin
   if not has_function_privilege('anon','public.rsvp(text,text)','execute') and not has_function_privilege('anon','private.rsvp(text,text)','execute') and has_function_privilege('authenticated','public.rsvp(text,text)','execute') and has_function_privilege('authenticated','private.rsvp(text,text)','execute')
     then raise notice 'PASS bung grants'; else raise notice 'FAIL bung grants'; end if; end $$;
 delete from public.events where id in ('bng1','bng0','reg9');
+-- 내 공 (db/025): 회원끼리 보고, 본인 것만 함수로 적고 고치고, 본인 것만 지운다
+\set g1 'a0000000-0000-0000-0000-000000000001'
+\set g2 'a0000000-0000-0000-0000-000000000002'
+select t.c('gear anon read','anon','select count(*) from gear','permission denied'),t.c('gear anon save','anon',$q$select gear_save(gen_random_uuid(),'공',15,'',false)$q$,'permission denied'),
+ t.c('gear stranger read','05','select count(*) from gear','n=0'),t.c('gear stranger save','05',$q$select gear_save(gen_random_uuid(),'공',15,'',false)$q$,'not_member'),
+ t.c('gear wait save','04',$q$select gear_save(gen_random_uuid(),'공',15,'',false)$q$,'not_member');
+select t.c('gear save','02',$q$select gear_save('a0000000-0000-0000-0000-000000000001','  하이퍼셀  ',15,' 주력 ',true)$q$,'ok');
+select t.c('gear saved trimmed','03',$q$select n||'/'||lb||'/'||note||'/'||main||'/'||member_id from gear where id='a0000000-0000-0000-0000-000000000001'$q$,'n=하이퍼셀/15/주력/true/10000000-0000-0000-0000-000000000002');
+select t.c('gear second main','02',$q$select gear_save('a0000000-0000-0000-0000-000000000002','스페어볼',null,null,true)$q$,'ok');
+select t.c('gear one main','02',$q$select string_agg(n,',' order by n)||'/'||count(*) from gear where main$q$,'n=스페어볼/1'),t.c('gear no weight','02',$q$select coalesce(lb::text,'없음')||'/'||note from gear where id='a0000000-0000-0000-0000-000000000002'$q$,'n=없음/');
+select t.c('gear edit own','02',$q$select gear_save('a0000000-0000-0000-0000-000000000001','하이퍼셀 퓨전',14,'',false)$q$,'ok');
+select t.c('gear edited in place','03',$q$select count(*)||'/'||max(n)||'/'||min(lb) from gear$q$,'n=2/하이퍼셀 퓨전/14');
+select t.c('gear edit others','03',$q$select gear_save('a0000000-0000-0000-0000-000000000001','남의 공',15,'',false)$q$,'forbidden'),t.c('gear main stays per member','03',$q$select gear_save('a0000000-0000-0000-0000-000000000003','내 공',15,'',true)$q$,'ok');
+select t.c('gear mains','02',$q$select string_agg(n,',' order by n) from gear where main$q$,'n=내 공,스페어볼');
+select t.c('gear blank name','02',$q$select gear_save(gen_random_uuid(),'   ',15,'',false)$q$,'bad'),t.c('gear null id','02',$q$select gear_save(null,'공',15,'',false)$q$,'bad'),
+ t.c('gear long name','02',format($q$select gear_save(gen_random_uuid(),'%s',15,'',false)$q$,repeat('가',31)),'gear_n_check'),t.c('gear light','02',$q$select gear_save(gen_random_uuid(),'공',5,'',false)$q$,'gear_lb_check'),
+ t.c('gear heavy','02',$q$select gear_save(gen_random_uuid(),'공',17,'',false)$q$,'gear_lb_check'),t.c('gear long note','02',format($q$select gear_save(gen_random_uuid(),'공',15,'%s',false)$q$,repeat('가',61)),'gear_note_check');
+select t.c('gear direct insert','02',$q$insert into gear(id,member_id,n) values(gen_random_uuid(),'10000000-0000-0000-0000-000000000002','몰래')$q$,'permission denied'),t.c('gear direct update','02',$q$update gear set n='몰래'$q$,'permission denied');
+select t.c('gear delete others','03',$q$with d as (delete from gear where id='a0000000-0000-0000-0000-000000000001' returning 1) select count(*) from d$q$,'n=0'),t.c('gear still there','02','select count(*) from gear','n=3');
+select t.c('gear delete own','02',$q$with d as (delete from gear where id='a0000000-0000-0000-0000-000000000002' returning 1) select count(*) from d$q$,'n=1');
+insert into public.gear(id,member_id,n) select gen_random_uuid(),'10000000-0000-0000-0000-000000000002','공'||g from generate_series(1,7) g;
+select t.c('gear limit','02',$q$select gear_save(gen_random_uuid(),'아홉째',15,'',false)$q$,'gear_full'),t.c('gear edit at limit','02',$q$select gear_save('a0000000-0000-0000-0000-000000000001','하이퍼셀',15,'',true)$q$,'ok'),
+ t.c('gear limit is per member','03',$q$select gear_save(gen_random_uuid(),'둘째',14,'',false)$q$,'ok');
+-- 장부 (db/025): 운영진만 읽고, 함수로만 적고, 운영진만 지운다
+select t.c('ledger anon read','anon','select count(*) from ledger','permission denied'),t.c('ledger anon save','anon',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',50000)$q$,'permission denied'),
+ t.c('ledger member save','02',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',50000)$q$,'forbidden'),t.c('ledger stranger save','05',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',50000)$q$,'not_member');
+select t.c('ledger op save','01',$q$select ledger_save('b0000000-0000-0000-0000-000000000001','2099-01-02','out','  레인비  ',50000)$q$,'ok');
+select t.c('ledger op read','01',$q$select t||'/'||amt||'/'||io||'/'||day||'/'||by from ledger$q$,'n=레인비/50000/out/2099-01-02/10000000-0000-0000-0000-000000000001'),
+ t.c('ledger member sees none','02','select count(*) from ledger','n=0'),t.c('ledger stranger sees none','05','select count(*) from ledger','n=0');
+select t.c('ledger op edit','01',$q$select ledger_save('b0000000-0000-0000-0000-000000000001','2099-01-03','in','회비',30000)$q$,'ok');
+select t.c('ledger edited in place','01',$q$select count(*)||'/'||max(t)||'/'||max(amt)||'/'||max(io)||'/'||max(day) from ledger$q$,'n=1/회비/30000/in/2099-01-03');
+select t.c('ledger bad io','01',$q$select ledger_save(gen_random_uuid(),'2099-01-02','x','레인비',1)$q$,'ledger_io_check'),t.c('ledger zero','01',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',0)$q$,'ledger_amt_check'),
+ t.c('ledger minus','01',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',-5)$q$,'ledger_amt_check'),t.c('ledger blank','01',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','  ',1)$q$,'bad'),
+ t.c('ledger no day','01',$q$select ledger_save(gen_random_uuid(),null,'out','레인비',1)$q$,'bad'),t.c('ledger old day','01',$q$select ledger_save(gen_random_uuid(),'1999-01-02','out','레인비',1)$q$,'ledger_day_check'),
+ t.c('ledger long','01',format($q$select ledger_save(gen_random_uuid(),'2099-01-02','out','%s',1)$q$,repeat('가',41)),'ledger_t_check');
+select t.c('ledger direct insert','01',$q$insert into ledger(id,day,io,t,amt) values(gen_random_uuid(),'2099-01-02','out','몰래',1)$q$,'permission denied'),t.c('ledger direct update','01','update ledger set amt=1','permission denied');
+select t.c('ledger member delete','02',$q$with d as (delete from ledger returning 1) select count(*) from d$q$,'n=0'),t.c('ledger op delete','01',$q$with d as (delete from ledger returning 1) select count(*) from d$q$,'n=1');
+select t.c('ledger writer leaves','01',$q$select ledger_save('b0000000-0000-0000-0000-000000000002','2099-02-02','out','상품',20000)$q$,'ok');
+-- 나갈 대회 전날 알림 (db/025): 이름을 같이 적어 두고, 전날 한 번만 본인에게 간다
+select t.c('go title','03',$q$select meet_go_set('r2099-06-06',true,E'  새해맞이\n오픈  ')$q$,'ok'),t.c('go title long','03',format($q$select meet_go_set('r2099-06-07',true,'%s')$q$,repeat('가',200)),'ok'),
+ t.c('go no title','03',$q$select meet_go_set('r2099-06-08',true)$q$,'ok'),t.c('go blank title','03',$q$select meet_go_set('r2099-06-09',true,'   ')$q$,'ok');
+select t.c('go title saved','03',$q$select title from meet_go where meet_id='r2099-06-06'$q$,'n=새해맞이 오픈'),t.c('go title cut','03',$q$select char_length(title) from meet_go where meet_id='r2099-06-07'$q$,'n=80'),
+ t.c('go title empty','03',$q$select coalesce(max(title),'없음')||count(*) from meet_go where meet_id in ('r2099-06-08','r2099-06-09')$q$,'n=없음2'),
+ t.c('go told hidden default','03',$q$select bool_or(told)::text from meet_go$q$,'n=false'),t.c('go told not writable','03',$q$update meet_go set told=true$q$,'permission denied'),
+ t.c('eve direct','02','select private.push_meet_eve()','permission denied'),t.c('eve anon','anon','select private.push_meet_eve()','permission denied');
+do $$ declare tm text:=to_char((now() at time zone 'Asia/Seoul')::date+1,'YYYY-MM-DD'); af text:=to_char((now() at time zone 'Asia/Seoul')::date+2,'YYYY-MM-DD');
+  m2 uuid:='10000000-0000-0000-0000-000000000002'; m3 uuid:='10000000-0000-0000-0000-000000000003'; m1 uuid:='10000000-0000-0000-0000-000000000001'; r private.push_out; begin
+  perform set_config('request.jwt.claim.sub','',false);
+  delete from public.meet_go; truncate private.push_out; delete from private.push_subs;
+  insert into private.push_subs(endpoint,member_id,p256dh,auth) select t.ep('eve'||right(x::text,1)),x,repeat('a',87),repeat('b',22) from unnest(array[m1,m2,m3]) x;
+  insert into public.meets(id,host,day,title) values('j'||tm,'j',tm::date,'진승 오픈');
+  insert into public.meet_go(meet_id,member_id,title,at) values('j'||tm,m2,null,now()-interval '3 minutes'),('j'||tm,m3,'앱이 적어 둔 이름',now()-interval '2 minutes'),
+    ('r'||tm||'a',m2,'로드필드 주말리그',now()-interval '1 minute'),('b'||af,m2,'모레 대회',now()),('m'||tm,m1,null,now());
+  perform private.push_meet_eve();
+  if (select count(*) from private.push_out)=4 and (select bool_and(title='내일은 대회 날이에요' and url='./#meets' and cardinality(ids)=1) from private.push_out) then raise notice 'PASS eve one each'; else raise notice 'FAIL eve one each %',(select count(*) from private.push_out); end if;
+  select * into r from private.push_out where ids=array[m2] and body like '진승%';
+  if r.body='진승 오픈 · 같이 나가는 회원 나' then raise notice 'PASS eve title from meets and friend'; else raise notice 'FAIL eve title from meets and friend [%]',r.body; end if;
+  select * into r from private.push_out where ids=array[m3];
+  if r.body='앱이 적어 둔 이름 · 같이 나가는 회원 가' then raise notice 'PASS eve title from app'; else raise notice 'FAIL eve title from app [%]',r.body; end if;
+  select * into r from private.push_out where ids=array[m2] and body like '로드필드%';
+  if r.body='로드필드 주말리그' then raise notice 'PASS eve alone'; else raise notice 'FAIL eve alone [%]',r.body; end if;
+  select * into r from private.push_out where ids=array[m1];
+  if r.body='나가기로 표시한 대회' then raise notice 'PASS eve unknown title'; else raise notice 'FAIL eve unknown title [%]',r.body; end if;
+  if (select count(*) from public.meet_go where told)=4 and not (select told from public.meet_go where meet_id='b'||af) then raise notice 'PASS eve marks told'; else raise notice 'FAIL eve marks told'; end if;
+  perform private.push_meet_eve();
+  if (select count(*) from private.push_out)=4 then raise notice 'PASS eve once'; else raise notice 'FAIL eve once %',(select count(*) from private.push_out); end if;
+  perform private.push_meet_eve(af::date);
+  if (select count(*) from private.push_out)=5 and (select body from private.push_out where body like '모레%')='모레 대회' then raise notice 'PASS eve next day later'; else raise notice 'FAIL eve next day later'; end if;
+  update public.meet_go set told=false; truncate private.push_out; update public.members set status='wait' where id=m3;
+  perform private.push_daily();
+  if (select count(*) from private.push_out where title='내일은 대회 날이에요')=3 and (select body from private.push_out where ids=array[m2] and body like '진승%')='진승 오픈' then raise notice 'PASS eve rides daily and skips waiting'; else raise notice 'FAIL eve rides daily and skips waiting %',(select count(*) from private.push_out); end if;
+  update public.members set status='ok' where id=m3;
+end $$;
+do $$ begin
+  if (select count(*) from pg_publication_tables where pubname='supabase_realtime' and tablename in ('gear','ledger'))=2 then raise notice 'PASS gear ledger realtime'; else raise notice 'FAIL gear ledger realtime'; end if;
+  if not has_function_privilege('anon','public.gear_save(uuid,text,int,text,boolean)','execute') and not has_function_privilege('anon','private.gear_save(uuid,text,int,text,boolean)','execute') and has_function_privilege('authenticated','public.gear_save(uuid,text,int,text,boolean)','execute')
+    and not has_function_privilege('anon','public.ledger_save(uuid,date,text,text,int)','execute') and not has_function_privilege('anon','private.ledger_save(uuid,date,text,text,int)','execute') and has_function_privilege('authenticated','public.ledger_save(uuid,date,text,text,int)','execute')
+    and not has_function_privilege('authenticated','private.push_meet_eve(date)','execute') and not has_function_privilege('anon','private.push_meet_eve(date)','execute')
+    then raise notice 'PASS gear ledger grants'; else raise notice 'FAIL gear ledger grants'; end if;
+  insert into public.members(id,n,a,status) values('10000000-0000-0000-0000-000000000009','지울사람',150,'ok'); insert into public.gear(id,member_id,n) values(gen_random_uuid(),'10000000-0000-0000-0000-000000000009','공');
+  insert into public.ledger(id,day,io,t,amt,by) values(gen_random_uuid(),'2099-03-03','out','간식','9000','10000000-0000-0000-0000-000000000009');
+  delete from public.members where id='10000000-0000-0000-0000-000000000009';
+  if (select count(*) from public.gear where member_id='10000000-0000-0000-0000-000000000009')=0 and (select count(*) from public.ledger where t='간식' and by is null)=1 then raise notice 'PASS gear removed and ledger kept with member'; else raise notice 'FAIL gear removed and ledger kept with member'; end if; end $$;
