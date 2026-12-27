@@ -741,7 +741,7 @@ function vMe(id){
   const L=log(id),g=L.flatMap(x=>x.v.slice().reverse()).slice(0,8).reverse(),v=avg(id),mx=Math.max(...g,v),hi=Math.max(0,...L.flatMap(x=>x.v)),A=awards(id),yr=day().slice(0,4),pos=(a)=>{const x=a.find(x=>x.id===id);return x?x.r+'위':'없음'};
   const tr=L.slice(0,6).reverse().map(x=>({d:x.e.date,v:x.raw/x.c}));
   const[tn,win]=L.reduce((o,x)=>{const d=duel(x.e,id);return[o[0]+d[0],o[1]+d[1]]},[0,0]);
-  return`${id!==S.me?`<div class="man who">${M[id]?.face&&X.ready()?`<button class="fb" data-a="fsee" data-v="${esc(id)}" aria-label="프로필 사진 크게 보기">${ava(id,nm(id),avg(id))}</button>`:pb({n:nm(id),a:avg(id)})}<b class="ct">${esc(nm(id))}</b><button data-a="who" data-v="">랭킹으로</button></div>`:''}${tierCard(id,1)}${id===S.me?upCalc(id)+'<button class="lk wide" data-a="guide" data-v="faq" style="margin:-4px 0 10px">티어 점수표 보기</button>':''}
+  return`${id!==S.me?`<div class="man who">${M[id]?.face&&X.ready()?`<button class="fb" data-a="fsee" data-v="${esc(id)}" aria-label="프로필 사진 크게 보기">${ava(id,nm(id),avg(id))}</button>`:pb({n:nm(id),a:avg(id)})}<b class="ct">${esc(nm(id))}</b><button data-a="who" data-v="">랭킹으로</button></div>`:''}${tierCard(id,1)}${id===S.me?upCalc(id)+'<button class="lk wide" data-a="tiers" style="margin:-4px 0 10px">티어 점수표 보기</button>':''}
   <div class="tri"><div><span>에버 순위</span><b>${pos(rank(stats(yr),'avg'))}</b></div><div><span>하이게임</span><b>${hi||'없음'}</b></div><div><span>참석 순위</span><b>${pos(attend(yr))}</b></div></div>
   ${id===S.me&&v?(warm(nm(id)+tier(v).n+ME_TX),'<button class="wide" data-a="meimg" style="margin:10px 0 var(--gap)">내 기록 카드 사진으로 보내기</button>'):''}${id===S.me?logCard():''}
   ${L.length?`<h2 class="hd"><span>최근 ${g.length}게임</span><span class="soft">점선은 에버 ${one(v)}</span></h2><div class="card"><div class="bars" role="img" aria-label="최근 점수 ${g.join(', ')}" style="--p:${v/mx}">${g.map(x=>`<div class="${x===Math.max(...g)?'top':''}"><i style="height:${x/mx*100}%"></i></div>`).join('')}</div><div class="bl" aria-hidden="true">${g.map(x=>`<span class="${x===Math.max(...g)?'top':''}">${x}</span>`).join('')}</div></div>
@@ -884,6 +884,7 @@ const F={
     <h2>참가자</h2>${ent?'<p class="soft" style="margin:0 2px 10px">참가비를 이미 받은 사람만 골라 주세요. 만들고 나면 회원이 직접 참여를 누를 수 있어요.</p>':''}<div class="chips">${pl(e).map(p=>btn('pick',p.id,esc(p.n),f.pick[p.id])).join('')}</div><p class="soft" id="per" style="margin-top:12px" role="status"></p>
     <div style="margin-top:12px">${inp('n','이름 (비우면 저절로 지어요)','maxlength="20"')}</div>${save('ssave','만들기')}`},
   tho:()=>{const e=E[S.eid],L=lineup(e,S.eid),f=S.f,g=L.rot?+f.g:0,G=gaps(e,L,g);return`<h2>팀 핸디</h2><p class="soft">게임마다 팀 점수에 더하는 점수예요. ${L.rot?'게임마다 팀이 달라서 게임별로 따로 넣어요.':'모든 게임에 똑같이 더해요.'}</p>${L.rot?`<div style="margin-top:12px">${seg('g',Array.from({length:L.G},(_,i)=>[i,i+1+'게임']))}</div>`:''}<div class="card st2" style="margin-top:12px">${G.map(x=>stp(`t${g}_${x.t}`,`${TN(x.t)} 평균 ${Math.round(x.av)}`,5,0,200)).join('')}</div>${G.some(x=>x.need)?`<p class="soft">차이를 메우려면 ${G.filter(x=>x.need).map(x=>`${TN(x.t)} ${x.need}점`).join(', ')}이 알맞아요.</p><button class="wide" data-a="thfill">${L.rot?'모든 게임을 ':''}추천 점수로 채우기</button>`:'<p class="soft">팀 평균이 비슷해서 핸디가 없어도 돼요.</p>'}${save('thosave','저장')}`},
+  tiers:()=>`<h2>티어는 에버 몇 점부터예요?</h2><p>${tierHow()}</p><button data-a="cancel" class="wide">닫기</button>`,
   thc:()=>`<h2>티어 핸디 표</h2><p class="soft">함께 겨루는 가장 높은 티어가 0점이고, 나머지는 이 표의 차이만큼 한 게임마다 받아요. 새로 만드는 사이드와 브리킷부터 적용되고, 이미 만든 것은 그대로예요.</p><div class="card st2" style="margin-top:12px">${TIER.map((t,i)=>stp('h'+i,t[1],5,0,100)).reverse().join('')}</div><h2>여자 핸디</h2><div class="card st2">${stp('h9','같은 티어 남자와 겨룰 때',1,0,50)}</div><button class="wide" data-a="thdef">처음 표로 되돌리기</button>${save('thsave','저장')}`,
   play:()=>fPlay(),frame:()=>fFrame(),flog:()=>fLog(),lane:()=>fLane(),
   cust:()=>`<h2>미니게임 만들기</h2>${inp('n','게임 이름','maxlength="20" placeholder="스페어 콘테스트"')}<div style="margin-top:12px">${inp('rule','규칙','maxlength="200"')}</div>${save('xsave','만들기')}`
@@ -1023,6 +1024,8 @@ function vRank(){
 }
 /* 사용 설명. 처음 들어오면 열리고, 메뉴에서 다시 볼 수 있다 */
 const gkey=()=>'tc-guide-'+S.me,seen=()=>{try{return localStorage.getItem(gkey())}catch(e){return 1}},see=()=>{try{localStorage.setItem(gkey(),'1')}catch(e){}};
+/* 티어 기준 점수. 자주 묻는 것과 MY 화면의 티어 점수표가 함께 쓴다 */
+const tierHow=()=>`에버가 아래 점수 이상이면 그 티어예요. ${TIER[1][0]} 아래는 ${TIER[0][1]}이에요. ${TIER[5][1]}까지는 한 티어 안에서 3, 2, 1 차례로 올라가요.</p><div class="card thc">${TIER.slice(1).map(t=>`<span><i class="tn" style="--t:${t[2]}">${t[1]}</i><b>${t[0]}</b></span>`).join('')}</div><p>에버는 정기전과 운영진이 승인한 벙에서 친 점수의 평균이에요.`;
 const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=>`<div class="row fl"><span>${a}</span>${b}</div>`,bd=(i,d)=>badgeSvg(i,d);
   const L=[['참석은 소모임에서 눌러요','정기전 참석은 지금처럼 소모임에서 눌러 주세요. 운영진이 참석자를 앱에 넣으면 내 팀과 레인이 여기에 나와요.',`<b class="ct">12월 정기전</b><span class="big">D-3</span><span class="soft">참석 명단에 있어요</span>`],
     ['참가비는 토스로 보내요','참가비가 있는 정기전의 참석자로 들어가면 알림이 와요. 토스로 보내고 돌아와서 송금 완료를 누르면 운영진이 확인해요.',`<b class="ct">참가비 20,000원</b>${f('토스로 보내기')}${f('송금 완료','go')}`],
@@ -1032,7 +1035,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ['응원과 한마디를 남겨요','정기전이 끝나면 일정의 순위 화면에서 응원을 누르고 짧은 한마디도 남겨 보세요.',`${f('응원 5','go')}<span class="soft">오늘 마지막 게임 최고였어요</span>`],
     ...(op()?[['운영진이 할 일','정기전을 만들고, 소모임에서 참석을 누른 회원을 참석자로 넣어 주세요. 참가비 확인과 사이드 참여 완료도 앱에서 눌러요. 새 회원이 가입하면 알림이 오니 모르는 사람이면 메뉴에서 내보내 주세요.',`${ln('<b>정기전</b>',f('일정 만들기'))}${ln('<b>참석자</b>',f('참석자 고르기'))}${ln('<b>사이드</b>',f('참여 완료'))}`]]:[])];
   const qa=(q,a)=>`<details><summary>${q}</summary><p>${a}</p></details>`,who=gst()?'운영진':'단톡방에서 운영진';
-  const FAQ=`<h2>자주 묻는 것</h2>${qa('티어는 에버 몇 점부터예요?',`에버가 아래 점수 이상이면 그 티어예요. ${TIER[1][0]} 아래는 ${TIER[0][1]}이에요. ${TIER[5][1]}까지는 한 티어 안에서 3, 2, 1 차례로 올라가요.</p><div class="card thc">${TIER.slice(1).map(t=>`<span><i class="tn" style="--t:${t[2]}">${t[1]}</i><b>${t[0]}</b></span>`).join('')}</div><p>에버는 정기전과 운영진이 승인한 벙에서 친 점수의 평균이에요.`)}
+  const FAQ=`<h2>자주 묻는 것</h2>${qa('티어는 에버 몇 점부터예요?',tierHow())}
     ${qa('랭킹에 내 이름이 안 보여요','랭킹에는 정기전이나 운영진이 승인한 벙에서 점수가 한 게임이라도 적힌 회원만 나와요. 메뉴에 직접 적은 에버만으로는 나오지 않아요.')}
     ${qa('점수는 누가 적어요?','정기전과 벙 모두 내 점수는 내가 적어요. 점수 화면 맨 위의 내 칸에 적으면 되고, 다음 날까지 고칠 수 있어요. 운영진은 모든 점수를 고칠 수 있고, 벙을 만든 사람도 자기 벙의 점수를 적을 수 있어요. 게스트 점수는 운영진이나 벙을 만든 사람이 적어요.')}
     ${gst()?'':qa('점수를 적다가 인터넷이 끊기면요?','적은 점수는 폰에 보관했다가 인터넷이 다시 연결되면 저절로 보내요. 앱을 닫아도 7일 동안 남아 있어요. 그사이 다른 사람이 같은 칸을 고쳤으면 그 점수를 그대로 둬요.')}
@@ -1398,7 +1401,7 @@ const A={...playAct,
   tho(v){const e=E[S.eid],L=lineup(e,S.eid);S.f={k:'tho',g:L.rot?+v:0};for(let g=0;g<(L.rot?L.G:1);g++)for(let t=0;t<L.T;t++)S.f[`t${g}_${t}`]=thOf(e,g,t);go()},
   thfill(){const e=E[S.eid],L=lineup(e,S.eid);for(let g=0;g<(L.rot?L.G:1);g++)for(const x of gaps(e,L,g))S.f[`t${g}_${x.t}`]=x.need;render()},
   async thosave(){const e=E[S.eid],L=lineup(e,S.eid),th={};for(let g=0;g<(L.rot?L.G:1);g++)th[thk(e,g)]=Object.fromEntries(Array.from({length:L.T},(_,t)=>[t,Math.min(200,Math.max(0,num(S.f[`t${g}_${t}`])||0))]));if(await write(()=>store.update('events',S.eid,{plan:{th}}))){S.f=null;go()}},
-  thc(){const t=th0();S.f={k:'thc',back:S.f,...Object.fromEntries(t.map((v,i)=>['h'+i,v]))};go()},thdef(){TH.forEach((v,i)=>S.f['h'+i]=v);render()},
+  tiers(){S.f={k:'tiers',back:S.f||null};go()},thc(){const t=th0();S.f={k:'thc',back:S.f,...Object.fromEntries(t.map((v,i)=>['h'+i,v]))};go()},thdef(){TH.forEach((v,i)=>S.f['h'+i]=v);render()},
   async thsave(){const f=S.f;if(await write(()=>store.set('club','main',{...acct(),th:TH.map((_,i)=>num(f['h'+i])||0)}))){S.f=f.back||null;go()}},
   step(v,b){const[d,lo,hi]=v.split('|').map(Number),k=b.dataset.k,foc=document.activeElement===b;S.f[k]=Math.min(hi,Math.max(lo,(+S.f[k]||0)+d));render();mv($('f-'+k),[{transform:`translateY(${d>0?12:-12}px)`,opacity:.1},{transform:'none',opacity:1}],200);if(foc)[...V.querySelectorAll('[data-a=step]')].find(x=>x.dataset.k===k&&x.dataset.v===v)?.focus({preventScroll:true})},
   pick(v){const p=S.f.pick;p[v]?delete p[v]:p[v]=1;render()},

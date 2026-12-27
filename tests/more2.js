@@ -80,14 +80,14 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
 
     // 5. 대회 전날 알림 안내와 자주 묻는 것
     await nav('game');await tap('#v [data-a=meets]');ok('대회 일정 안내 글에 전날 알림',(await tx('#v')).includes('나갈래요를 누르면 같이 나가는 회원끼리 서로 보이고, 전날 저녁에 폰 알림으로 한 번 알려 드려요. 신청이 되는 것은 아니에요.'));
-    await tap('#v [data-a=cancel]').catch(()=>{});await mine();await tap('#v [data-a=guide][data-v=faq]');await p.waitForTimeout(500);t=await p.locator('#guide').evaluate(o=>o.textContent);
+    await tap('#v [data-a=cancel]').catch(()=>{});await mine();await tap('header [data-a=guide]');await tap('#guide [data-u=faq]');await p.waitForTimeout(500);t=await p.locator('#guide').evaluate(o=>o.textContent);
     ok('자주 묻는 것 (운영진): 기록 카드, 내 공, 장부, 전날 알림',['내 기록 카드는 어디서 만들어요?','내 공은 누가 봐요?','장부는 누가 봐요?','전날 저녁 7시쯤 폰 알림으로 한 번 알려 드려요.'].every(x=>t.includes(x)),t.slice(-900));await tap('#guide [data-u=done]');
 
     // 6. 새로 생긴 기능: 지난 판을 확인한 사람에게는 새 판만
     await nav('home');t=await tx('#v .news');ok('운영진: 새 판 여섯 가지만 (지난 판 소식은 다시 안 나옴)',/^새로 생긴 기능\|벙 참석하기\|.+\|내 기록 카드\|.+\|내 공\|.+\|대회 전날 알림\|.+\|장부와 한 번에 안내\|.+\|초대 QR\|.+\|확인했어요$/.test(t)&&!t.includes('같이하는 게임')&&!t.includes('앞서 생긴 것'),t);
     await me('m4');await nav('home');t=await tx('#v .news');ok('회원: 운영진용 소식(장부, 초대 QR)은 빼고 네 가지',/^새로 생긴 기능\|벙 참석하기\|.+\|내 기록 카드\|.+\|내 공\|.+\|대회 전날 알림\|.+\|확인했어요$/.test(t)&&!t.includes('장부')&&!t.includes('초대 QR'),t);await shot('news');ok('홈이 옆으로 안 넘침',await ov()<=0,await ov());
     await tap('#v .news button');ok('확인하면 사라지고 다시 안 나옴',!await p.locator('#v .news').count()&&await p.evaluate(()=>localStorage.getItem('tc-news-m4'))==='2026-12-27c');
-    await mine();await tap('#v [data-a=guide][data-v=faq]');await p.waitForTimeout(500);t=await p.locator('#guide').evaluate(o=>o.textContent);ok('자주 묻는 것 (회원): 장부 얘기는 없음',t.includes('내 공은 누가 봐요?')&&!t.includes('장부는 누가 봐요?'));await tap('#guide [data-u=done]');
+    await mine();await tap('header [data-a=guide]');await tap('#guide [data-u=faq]');await p.waitForTimeout(500);t=await p.locator('#guide').evaluate(o=>o.textContent);ok('자주 묻는 것 (회원): 장부 얘기는 없음',t.includes('내 공은 누가 봐요?')&&!t.includes('장부는 누가 봐요?'));await tap('#guide [data-u=done]');
 
     // 7. 모두 냈으면 안 낸 돈 모음이 없음
     await p.evaluate(K=>{const d=JSON.parse(localStorage.getItem(K));for(const b of Object.values(d.bills))for(const i in b.p)b.p[i]='ok';for(const e of Object.values(d.events))if(e.fee)for(const i in e.rsvp||{})(e.pay??={})[i]='ok';localStorage.setItem(K,JSON.stringify(d));sessionStorage.clear()},K);
