@@ -36,7 +36,7 @@ select t.c('member makes 정기전','02',$q$select event_save('evt1','{"kind":"�
  t.c('op makes 정기전','01',$q$select event_save('evt1','{"kind":"정기전","date":"2099-01-01","games":3,"teams":2}')$q$,'ok'),
  t.c('member scores','02',$q$select event_save('evt1','{"players":{"x":{"s":{"g0":300}}}}')$q$,'forbidden'),
  t.c('member title','02',$q$select event_save('evt1','{"title":"x"}')$q$,'forbidden'),t.c('member direct update','02',$q$update events set data='{}'$q$,'permission denied'),t.c('member del event','02',$q$select event_del('evt1')$q$,'forbidden'),
- t.c('self rsvp gone','02',$q$select rsvp('evt1','yes')$q$,'permission denied'),t.c('member picks','02',format($q$select event_save('evt1','{"rsvp":{"%s":"yes"}}',array['rsvp'])$q$,:'m2'),'forbidden'),
+ t.c('self rsvp not for 정기전','02',$q$select rsvp('evt1','yes')$q$,'forbidden'),t.c('member picks','02',format($q$select event_save('evt1','{"rsvp":{"%s":"yes"}}',array['rsvp'])$q$,:'m2'),'forbidden'),
  t.c('op picks','01',format($q$select event_save('evt1','{"rsvp":{"%s":"yes","%s":"yes","%s":"yes"}}',array['rsvp'])$q$,:'m1',:'m2',:'m3'),'ok'),t.c('pick bad value','01',format($q$select event_save('evt1','{"rsvp":{"%s":"no"}}',array['rsvp'])$q$,:'m2'),'bad'),t.c('pick bad key','01',$q$select event_save('evt1','{"rsvp":{"x":"yes"}}',array['rsvp'])$q$,'bad'),t.c('pick bad shape','01',$q$select event_save('evt1','{"rsvp":"yes"}',array['rsvp'])$q$,'bad'),
  t.c('op picks again','01',format($q$select event_save('evt1','{"rsvp":{"%s":"yes","%s":"yes"}}',array['rsvp'])$q$,:'m1',:'m2'),'ok'),
  t.c('rsvp stored','03',format($q$select data->'rsvp'->>'%s' from events$q$,:'m2'),'n=yes'),t.c('rsvp replaced','03',format($q$select data->'rsvp'?'%s' from events$q$,:'m3'),'n=false'),
@@ -424,3 +424,23 @@ do $$ begin
   insert into public.members(id,n,a,status) values('10000000-0000-0000-0000-000000000009','지울사람',150,'ok'); insert into public.meet_go(meet_id,member_id) values('j2099-01-01','10000000-0000-0000-0000-000000000009');
   delete from public.members where id='10000000-0000-0000-0000-000000000009';
   if (select count(*) from public.meet_go where member_id='10000000-0000-0000-0000-000000000009')=0 then raise notice 'PASS go removed with member'; else raise notice 'FAIL go removed with member'; end if; end $$;
+
+-- 벙은 회원이 스스로 참석을 누른다 (db/025). 정기전과 지난 벙은 안 되고, 자기 이름만 넣고 뺀다
+select set_config('request.jwt.claim.sub','',false);
+insert into public.events(id,data) values('bng1',format('{"kind":"벙","title":"번개","date":"2099-05-05","by":"%s","rsvp":{"%s":"yes"}}','10000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000003')::jsonb),
+ ('bng0',format('{"kind":"벙","date":"2020-05-05","by":"%s","rsvp":{}}','10000000-0000-0000-0000-000000000003')::jsonb),('reg9','{"kind":"정기전","date":"2099-05-06","fee":20000,"rsvp":{}}'::jsonb);
+select t.c('bung anon','anon',$q$select rsvp('bng1','yes')$q$,'permission denied'),t.c('bung stranger','05',$q$select rsvp('bng1','yes')$q$,'not_member'),t.c('bung waiting','04',$q$select rsvp('bng1','yes')$q$,'not_member');
+select t.c('bung join','02',$q$select rsvp('bng1','yes')$q$,'ok'),t.c('bung join twice','02',$q$select rsvp('bng1','yes')$q$,'ok');
+select t.c('bung joined','01',$q$select (select string_agg(k,',' order by k) from jsonb_object_keys(data->'rsvp') k)||'/'||(data->'rsvp'->>'10000000-0000-0000-0000-000000000002')||'/'||(data->>'title') from events where id='bng1'$q$,'n=10000000-0000-0000-0000-000000000002,10000000-0000-0000-0000-000000000003/yes/번개');
+select t.c('bung op joins too','01',$q$select rsvp('bng1','yes')$q$,'ok'),t.c('bung count','02',$q$select count(*) from events e, jsonb_object_keys(e.data->'rsvp') k where e.id='bng1'$q$,'n=3');
+select t.c('bung leave','02',$q$select rsvp('bng1','')$q$,'ok'),t.c('bung leave twice','02',$q$select rsvp('bng1','')$q$,'ok');
+select t.c('bung left only me','01',$q$select (select string_agg(k,',' order by k) from jsonb_object_keys(data->'rsvp') k) from events where id='bng1'$q$,'n=10000000-0000-0000-0000-000000000001,10000000-0000-0000-0000-000000000003');
+select t.c('bung bad value','02',$q$select rsvp('bng1','no')$q$,'bad'),t.c('bung null value','02',$q$select rsvp('bng1',null)$q$,'bad'),t.c('bung missing','02',$q$select rsvp('nope','yes')$q$,'forbidden'),
+ t.c('bung past','02',$q$select rsvp('bng0','yes')$q$,'closed'),t.c('bung past leave','02',$q$select rsvp('bng0','')$q$,'closed'),t.c('bung not 정기전','02',$q$select rsvp('reg9','yes')$q$,'forbidden'),
+ t.c('bung 정기전 untouched','01',$q$select data->>'rsvp' from events where id='reg9'$q$,'n={}');
+select t.c('bung host still picks','03',format($q$select event_save('bng1','{"rsvp":{"%s":"yes","%s":"yes"}}',array['rsvp'])$q$,'10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003'),'ok'),
+ t.c('bung member cannot pick others','02',format($q$select event_save('bng1','{"rsvp":{"%s":"yes"}}',array['rsvp'])$q$,'10000000-0000-0000-0000-000000000001'),'forbidden');
+do $$ begin
+  if not has_function_privilege('anon','public.rsvp(text,text)','execute') and not has_function_privilege('anon','private.rsvp(text,text)','execute') and has_function_privilege('authenticated','public.rsvp(text,text)','execute') and has_function_privilege('authenticated','private.rsvp(text,text)','execute')
+    then raise notice 'PASS bung grants'; else raise notice 'FAIL bung grants'; end if; end $$;
+delete from public.events where id in ('bng1','bng0','reg9');

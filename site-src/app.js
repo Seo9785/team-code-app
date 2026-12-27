@@ -22,7 +22,7 @@ const SL=pe?{[pe]:[['m2',''],['m3',''],['m5',''],['m2','오늘 마지막 게임 
 const say={list:async e=>[...(SL[e]||[])],async add(e,p,t){(SL[e]??=[]).push({id:uid(),p:p||null,by:S.me,t:t||null,at:day()})},async del(id){for(const e in SL)SL[e]=SL[e].filter(x=>x.id!==id)}};
 let IL=[{id:'i1',by:'m5',t:'점수 글씨가 조금 더 크면 좋겠어요',done:false,at:day()},{id:'i2',by:'m3',t:'벙 날짜를 길게 눌러 복사하고 싶어요',done:true,at:day()}];
 const ideas={list:async()=>IL.filter(x=>x.by===S.me||op()),add:async t=>{IL=[{id:uid(),by:S.me,t,done:false,at:day()},...IL]},done:async(id,v)=>{IL=IL.map(x=>x.id===id?{...x,done:v}:x)},del:async id=>{IL=IL.filter(x=>x.id!==id)}};
-return{photo,say,ideas,...localPlay(d,put),ever:async(e,v)=>{d.events[e]={...d.events[e],ever:v};put('events')},on(c,f){cb[c]=f;f({...d[c]})},async set(c,i,v){const o=d[c][i];d[c][i]=v;try{put(c)}catch(e){o===undefined?delete d[c][i]:d[c][i]=o;cb[c]?.({...d[c]});throw e}},async update(c,i,v){if(!d[c][i])throw 0;d[c][i]=merge(d[c][i],v);put(c)},async del(c,i){delete d[c][i];put(c)},async mute(v){d.info[S.me]={...d.info[S.me],nomeet:!!v};put('info')},async mgo(id,v){const L=(d.mgo[id]||[]).filter(i=>i!==S.me);if(v)L.push(S.me);if(L.length)d.mgo[id]=L;else delete d.mgo[id];put('mgo')}}};
+return{photo,say,ideas,...localPlay(d,put),ever:async(e,v)=>{d.events[e]={...d.events[e],ever:v};put('events')},on(c,f){cb[c]=f;f({...d[c]})},async set(c,i,v){const o=d[c][i];d[c][i]=v;try{put(c)}catch(e){o===undefined?delete d[c][i]:d[c][i]=o;cb[c]?.({...d[c]});throw e}},async update(c,i,v){if(!d[c][i])throw 0;d[c][i]=merge(d[c][i],v);put(c)},async del(c,i){delete d[c][i];put(c)},async mute(v){d.info[S.me]={...d.info[S.me],nomeet:!!v};put('info')},async rsvp(e,v){const r={...d.events[e].rsvp};if(v)r[S.me]='yes';else delete r[S.me];d.events[e]={...d.events[e],rsvp:r};put('events')},async mgo(id,v){const L=(d.mgo[id]||[]).filter(i=>i!==S.me);if(v)L.push(S.me);if(L.length)d.mgo[id]=L;else delete d.mgo[id];put('mgo')}}};
 let tt,did=0;
 /* 성공은 체크, 틀린 곳은 흔들기, 저장이 길어지면 버튼에 도는 표시 */
 const CK='<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 7" pathLength="1"/></svg>';
@@ -319,10 +319,12 @@ const dday=d=>{const f=s=>{const[y,m,k]=s.split('-').map(Number);return Date.UTC
 const log=id=>evs().filter(e=>inEv(e)&&e.players?.[id]).map(e=>({e,...calc(e,e.players[id]),team:e.players[id].team})).filter(x=>x.c).sort((a,b)=>b.e.date.localeCompare(a.e.date));
 const person=(x,sub,v)=>`<button class="card man" data-a="who" data-v="${esc(x.id)}"><span class="rk ${x.r===1?'gold':''}">${x.r}</span>${ava(x.id,x.n,avg(x.id))}<span><b>${esc(x.n)}</b><span class="soft">${sub}</span></span><span class="n">${v}</span></button>`;
 const tname=v=>{const t=tier(v);return`<i class="tn" style="--t:${t.c}">${t.n}</i>`};
+/* 벙은 회원이 스스로 참석을 누른다. 정기전 참석은 소모임에서 받고 운영진이 넣는다 */
+const selfIn=e=>!!e&&e.kind==='벙'&&!gst()&&e.date>=day()&&!!store?.rsvp;
 const evCard=(e,many)=>{const me=e.rsvp?.[S.me]==='yes',n=yes(e).length+gs(e).length;
   return`<article class="hero ${many?'':'solo'}"><button class="ht" data-a="open" data-v="${esc(e.id)}"><span><b>${esc(e.title||e.kind)}</b><span class="soft">${esc(md(e.date))} ${'일월화수목금토'[new Date(e.date+'T00:00').getDay()]}요일${e.place?' · '+esc(e.place):''}</span></span><span class="chip">${esc(e.kind)}</span></button>
   <div class="dd"><span class="big">${dday(e.date)}</span><span class="st"><span class="soft">시작</span>${esc(e.time||'미정')}</span></div>
-  <div class="foot"><span class="soft"><b>${n}명</b> 참석</span>${host(e)&&!e.players?`<div class="yn"><button data-a="att" data-e="${esc(e.id)}" class="${n>1?'':'go'}">참석자 고르기</button></div>`:`<span class="fs ${me?'in':'soft'}">${me?CK+'참석 명단에 있어요':e.kind==='정기전'?'참석은 소모임에서 눌러요':'참석은 만든 사람에게 알려요'}</span>`}</div></article>`};
+  <div class="foot"><span class="soft"><b>${n}명</b> 참석</span>${selfIn(e)&&!me?`<div class="yn"><button data-a="bung" data-e="${esc(e.id)}" class="go">참석하기</button></div>`:host(e)&&!e.players?`<div class="yn"><button data-a="att" data-e="${esc(e.id)}" class="${n>1||e.kind==='벙'?'':'go'}">참석자 고르기</button></div>`:`<span class="fs ${me?'in':'soft'}">${me?CK+'참석 명단에 있어요':e.kind==='정기전'?'참석은 소모임에서 눌러요':'참석은 만든 사람에게 알려요'}</span>`}</div></article>`};
 const tierCard=(id,big)=>{const v=avg(id),t=tier(v);if(!v)return`<div class="card"><b class="ct">아직 에버가 없어요</b><span class="soft">메뉴에서 내 에버를 한 번 적으면 티어가 나와요.</span></div>`;
   return big?`<div class="card tc" style="--t:${t.c}"><div class="man">${badge(t,'lg')}<span><b class="tt">${t.n}</b><span class="soft">${t.hi?t.lo?`에버 ${t.lo}부터 ${t.hi-.1}까지`:`에버 ${t.hi} 아래`:`에버 ${t.lo} 이상`}</span></span></div><div class="dd"><span class="big">${one(v)}<small>에버</small></span>${t.nx?`<span class="soft"><i class="tn" style="--t:${t.nc}">${t.nx}</i>까지 <b>${one(t.gap)}</b></span>`:''}</div>${bar(t)}</div>`
   :`<button class="card tc" style="--t:${t.c}" data-a="tab" data-v="rank"><div class="man">${badge(t)}<span><b class="tt">${t.n}</b></span><span class="n">${one(v)}<small>에버</small></span></div>${bar(t)}${t.nx?`<span class="soft"><i class="tn" style="--t:${t.nc}">${t.nx}</i>까지 ${one(t.gap)}점 남았어요</span>`:''}</button>`};
@@ -597,11 +599,13 @@ function vTeams(e){if(gst()&&!e.players)return'<h2>팀 배정</h2><p class="soft
 const W={
   join(e){const y=yes(e),up=e.date>=day(),v=e.rsvp?.[S.me]==='yes',ids=e.players?pl(e).filter(p=>!p.guest).map(p=>p.id):[],Gs=gs(e),df=e.players&&up&&(y.some(i=>!ids.includes(i))||ids.some(i=>e.rsvp?.[i]!=='yes')||Gs.some(g=>!e.players[g.id])||pl(e).some(p=>p.id[0]==='q'&&!e.guests?.[p.id])),n=y.length+Gs.length,reg=e.kind==='정기전',who=reg?'운영진':M[e.by]?nm(e.by)+'님':'만든 사람';
     const fold=(t,L)=>`<details class="card" ><summary><span>${t}</span><b>${L.length}명</b></summary><p>${L.map(esc).join(', ')||'없어요.'}</p></details>`;
-    /* 참석은 소모임에서 받는다. 운영진이나 벙을 만든 사람이 참석자를 넣고, 회원은 자기가 들어가 있는지만 본다 */
+    /* 정기전 참석은 소모임에서 받고 운영진이 넣는다. 벙은 회원이 여기서 참석하기를 누르고, 만든 사람과 운영진은 대신 넣거나 뺄 수 있다 */
+    const sj=selfIn(e)?`<div class="card bj"><b class="ct">${v?CK+'참석하기로 했어요':'이날 올 수 있나요?'}</b><span class="soft">${v?e.players&&!e.players[S.me]?`점수판이 이미 열려 있어요. ${host(e)?'아래에서 참석자를 맞추면':esc(who)+'이 참석자를 맞추면'} 팀에 들어가요.`:'못 오게 되면 참석 취소를 눌러 주세요.':'참석하기를 누르면 참석자 명단에 바로 들어가요.'}</span><button data-a="bung" data-e="${esc(S.eid)}" class="wide ${v?'':'go'}">${v?'참석 취소':'참석하기'}</button></div>`:'';
     const top=gst()?`<div class="card"><b class="ct">게스트로 참석해요</b><span class="soft">${esc(nm(S.me))}님, ${e.players?'팀과 점수는 위의 탭에서 볼 수 있어요.':`팀은 ${reg?'운영진이':'벙을 만든 사람이'} 점수판을 열면 위의 점수 탭에 나와요.`} 바뀐 내용은 저절로 들어와요.${feeOf(e)?` 참가비 ${won(feeOf(e))}은 운영진에게 내 주세요.`:''}</span>${up?'<button class="wide" data-a="gleave">참석 취소</button>':''}</div>`
-      :!up?'':host(e)?e.players?df?'':`<div class="card"><b class="ct">참석자 ${n}명으로 점수판을 열었어요</b><span class="soft">늦게 오거나 빠진 사람이 있으면 여기서 고쳐요.</span><button data-a="setup" class="wide">참석자와 팀 고치기</button></div>`
-        :`<div class="card"><b class="ct">${y.length>1?`참석자 ${n}명을 넣었어요`:'참석자를 넣어 주세요'}</b><span class="soft">${y.length>1?`${reg?'소모임 참석이':'올 사람이'} 바뀌면 여기서 다시 골라 주세요.${feeOf(e)?' 새로 넣은 회원에게 참가비 알림이 가요.':''}`:`${reg?'소모임에서 참석을 누른 회원을':'함께 치기로 한 회원을'} 골라 넣으면 팀이 바로 짜여요.${feeOf(e)?' 참가비 알림도 그 회원에게 가요.':''}${v?' 일정을 만든 나는 참석자로 먼저 들어가 있어요. 안 치면 참석자 고르기에서 빼 주세요.':''}`}</span><button data-a="att" data-e="${esc(S.eid)}" class="wide ${y.length>1?'':'go'}">참석자 고르기</button></div>`
-      :!v&&feeOf(e)&&e.pay?.[S.me]?'':`<div class="card"><b class="ct">${v?CK+'참석 명단에 있어요':reg?'참석은 소모임에서 눌러 주세요':`${esc(who)}에게 참석을 알려 주세요`}</b><span class="soft">${v?`못 오게 되면 ${reg?'소모임에서 취소하고 ':''}${esc(who)}에게 알려 주세요.`:`${esc(who)}이 참석자로 넣으면 ${feeOf(e)?'팀과 참가비가':'팀이'} 여기에 나와요.`}</span></div>`;
+      :!up?'':host(e)?sj+(e.players?df?'':`<div class="card"><b class="ct">참석자 ${n}명으로 점수판을 열었어요</b><span class="soft">늦게 오거나 빠진 사람이 있으면 여기서 고쳐요.</span><button data-a="setup" class="wide">참석자와 팀 고치기</button></div>`
+        :sj?`<div class="card"><b class="ct">${n>1?`참석자가 ${n}명 모였어요`:'참석을 기다리고 있어요'}</b><span class="soft">회원이 참석하기를 누르면 여기에 저절로 들어와요. 대신 넣거나 뺄 때는 참석자 고르기를 눌러 주세요.</span><button data-a="att" data-e="${esc(S.eid)}" class="wide">참석자 고르기</button></div>`
+        :`<div class="card"><b class="ct">${y.length>1?`참석자 ${n}명을 넣었어요`:'참석자를 넣어 주세요'}</b><span class="soft">${y.length>1?`${reg?'소모임 참석이':'올 사람이'} 바뀌면 여기서 다시 골라 주세요.${feeOf(e)?' 새로 넣은 회원에게 참가비 알림이 가요.':''}`:`${reg?'소모임에서 참석을 누른 회원을':'함께 치기로 한 회원을'} 골라 넣으면 팀이 바로 짜여요.${feeOf(e)?' 참가비 알림도 그 회원에게 가요.':''}${v?' 일정을 만든 나는 참석자로 먼저 들어가 있어요. 안 치면 참석자 고르기에서 빼 주세요.':''}`}</span><button data-a="att" data-e="${esc(S.eid)}" class="wide ${y.length>1?'':'go'}">참석자 고르기</button></div>`)
+      :sj?sj:!v&&feeOf(e)&&e.pay?.[S.me]?'':`<div class="card"><b class="ct">${v?CK+'참석 명단에 있어요':reg?'참석은 소모임에서 눌러 주세요':`${esc(who)}에게 참석을 알려 주세요`}</b><span class="soft">${v?`못 오게 되면 ${reg?'소모임에서 취소하고 ':''}${esc(who)}에게 알려 주세요.`:`${esc(who)}이 참석자로 넣으면 ${feeOf(e)?'팀과 참가비가':'팀이'} 여기에 나와요.`}</span></div>`;
     return`${top}${payCard(e,S.eid)}${e.memo?`<div class="card note">${esc(e.memo)}</div>`:''}
     ${payList(e,S.eid)}${host(e)&&df?`<div class="card warn"><b class="ct">점수판을 연 뒤에 참석자가 바뀌었어요</b><span class="soft">바뀐 참석자로 맞추면 이미 적은 점수는 그대로 남아요.</span><button data-a="setup" data-v="sync" class="wide">참석자 맞추러 가기</button></div>`:''}
     ${host(e)&&!e.players?`<button class="${e.date>day()?'wide key':'go'}" data-a="setup">${n?`참석자 ${n}명으로 점수판 열기`:'점수판 열기'}</button>`:''}
@@ -704,7 +708,7 @@ const guide=at=>{const f=(t,k='')=>`<span class="fk ${k}">${t}</span>`,ln=(a,b)=
     ${qa('점수는 누가 적어요?','정기전은 그 팀 팀장과 운영진이 적어요. 팀장 이름은 점수 화면의 팀 이름 옆에 나와요. 벙은 벙을 만든 사람과 운영진이 적어요.')}
     ${gst()?'':qa('점수를 적다가 인터넷이 끊기면요?','적은 점수는 폰에 보관했다가 인터넷이 다시 연결되면 저절로 보내요. 앱을 닫아도 7일 동안 남아 있어요. 그사이 다른 사람이 같은 칸을 고쳤으면 그 점수를 그대로 둬요.')}
     ${qa('팀을 바꾸고 싶어요','팀은 실력이 고르게 섞이도록 앱이 나눠요. 꼭 바꿔야 하면 운영진에게 말해 주세요.')}
-    ${qa('일정 안의 참석, 점수, 순위, 게임은 뭐예요?','누르면 그 화면으로 바뀌는 탭이에요. 참석 신청은 소모임에서 누르고, 운영진이 참석자를 앱에 넣어 줘요.')}
+    ${qa('일정 안의 참석, 점수, 순위, 게임은 뭐예요?','누르면 그 화면으로 바뀌는 탭이에요. 정기전 참석 신청은 소모임에서 누르고, 운영진이 참석자를 앱에 넣어 줘요. 벙은 앱의 참석 화면에서 참석하기를 직접 눌러요.')}
     ${qa('핸디는 얼마나 받아요?','개인 사이드와 브리킷에서는 함께 겨루는 사람 가운데 가장 높은 티어가 0점이고, 나머지는 티어 핸디 표의 차이만큼 한 게임마다 받아요. 표는 일정의 게임 화면에 있어요.')}
     ${qa('브리킷이 뭐예요?','번호를 뽑아 둘씩 겨루고, 이긴 사람만 다음 게임으로 올라가는 1대1 토너먼트예요. 한 라운드에 한 게임을 쳐요.')}
     ${gst()?'':qa('생일 축하 알림은 누구에게 가요?','생일 날 아침 9시에 회원들 폰과 홈에 누구 생일인지 알려요. 생일인 사람에게는 축하 알림이 가요. 태어난 해와 나이는 운영진과 본인만 봐요. 알리고 싶지 않으면 메뉴의 내 정보에서 알리지 않기를 골라 주세요.')}
@@ -980,8 +984,10 @@ const A={...playAct,
   all(){S.f.pick=Object.keys(S.f.pick).length?{}:Object.fromEntries(Object.keys(M).map(i=>[i,1]));render()},
   from(v){S.f.pick=Object.fromEntries(yes(E[v]).map(i=>[i,1]));if(!S.f.t)S.f.t=(E[v].title||E[v].kind)+' 비용';render()},
   /* 참석자는 운영진이나 벙을 만든 사람이 통째로 골라 넣는다. 빠진 회원은 빈 값으로 보내 지운다 */
-  att(v,b){const id=b?.dataset.e||S.eid;S.f={k:'att',id,pick:Object.fromEntries(yes(E[id]).map(i=>[i,1]))};go()},
-  async attsave(){const f=S.f,ids=new Set([...Object.keys(M),...Object.keys(E[f.id].rsvp||{})]);if(await upd({rsvp:Object.fromEntries([...ids].map(i=>[i,f.pick[i]&&M[i]?'yes':'']))},f.id)){S.f=null;S.tab='game';S.eid=f.id;S.view='join';S.g=0;go()}},
+  att(v,b){const id=b?.dataset.e||S.eid,P=Object.fromEntries(yes(E[id]).map(i=>[i,1]));S.f={k:'att',id,pick:P,was:{...P}};go()},
+  async attsave(){const f=S.f,r=E[f.id].rsvp||{},ids=new Set([...Object.keys(M),...Object.keys(r)]),on=i=>!!f.pick[i]!==!!f.was?.[i]?!!f.pick[i]:r[i]==='yes';if(await upd({rsvp:Object.fromEntries([...ids].map(i=>[i,on(i)&&M[i]?'yes':'']))},f.id)){S.f=null;S.tab='game';S.eid=f.id;S.view='join';S.g=0;go()}},
+  /* 벙 참석하기와 참석 취소. 취소는 한 번 더 눌러야 된다 */
+  async bung(v,b){const id=b?.dataset.e||S.eid,e=E[id];if(!selfIn(e))return;const on=e.rsvp?.[S.me]!=='yes';if(!on&&!twice(b,'bj'+id,'한 번 더 누르면 취소돼요'))return;if(await write(()=>store.rsvp(id,on))){render();toast(on?'참석자 명단에 들어갔어요.':'참석을 취소했어요.',0,1)}},
   toss(v){const[n,id]=v.split('|');if(id)S.tossed=id;render();openToss(+n)},payopen(v){A.open(v);S.po=v;render()},
   async epay(v,b,u){const was=E[v].pay?.[S.me]||'';if(await upd({pay:{[S.me]:was?'':'sent'}},v)){render();if(!u)toast(was?'송금 완료를 취소했어요.':'운영진에게 송금했다고 알렸어요.',()=>A.epay(v,0,1))}},
   async eok(v,q,u){const[id,i]=v.split('|'),o=E[id].pay?.[i]||'',n=u??(o==='ok'?'':'ok');S.po=id;if(await upd({pay:{[i]:n}},id)){render();if(u==null)toast(`${nm(i)} ${n?'입금을 확인했어요.':'확인을 취소했어요.'}`,()=>A.eok(v,0,o))}},

@@ -5,11 +5,11 @@ const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/ht
 const W=(n=120)=>p.waitForTimeout(n),T=()=>p.locator('#v').innerText(),toast=()=>p.locator('#toast').innerText(),D=()=>p.evaluate(K=>JSON.parse(localStorage.getItem(K)),K),ck=async(a,v)=>{await p.click(`#v [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}, #tabs [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`);await W()},tab=async v=>{await p.click(`nav [data-v=${v}], header [data-v=${v}]`);await W()},who=async v=>{await p.evaluate(v=>{const o=document.getElementById('who');o.value=v;o.dispatchEvent(new Event('change',{bubbles:true}))},v);await W()};
 const shot=async n=>{if(O)await p.screenshot({path:`${O}/ck_${n}.png`,fullPage:true})},open=async()=>{await p.goto('http://localhost:8171/');await p.waitForSelector('#splash',{state:'detached'})},put=async f=>{await p.evaluate(([K,f])=>{const d=JSON.parse(localStorage.getItem(K));new Function('d',f)(d);localStorage.setItem(K,JSON.stringify(d));sessionStorage.clear()},[K,f]);await open()},ev=async id=>{await tab('game');await ck('open',id)};
 await open();
-// 참석: 회원이 누르는 버튼은 없고, 운영진이나 벙을 만든 사람이 참석자를 넣는다
+// 참석: 정기전은 회원이 누르는 버튼이 없고 운영진이 넣는다. 벙은 회원이 참석하기를 누르고, 만든 사람도 대신 넣을 수 있다
 const NO='#v [data-a=rsvp],#v [data-a=att]';
-await who('m9');await ev('e2');ok('회원에게는 참석 버튼이 없음',!await p.locator(NO).count()&&(await T()).includes('박서준님에게 참석을 알려 주세요'),await T());
+await who('m9');await ev('e2');ok('벙: 회원에게 참석하기가 있고 참석자 고르기는 없음',!await p.locator(NO).count()&&await p.locator('#v .go[data-a=bung]').count()===1&&(await T()).includes('이날 올 수 있나요?')&&!(await T()).includes('참석을 알려 주세요'),await T());
 await who('m3');await ev('e2');await ck('att');await ck('pick','m9');await ck('attsave');await W(200);ok('벙을 만든 사람이 참석자를 넣음',(await D()).events.e2.rsvp.m9==='yes'&&(await toast()).includes('참석자를 저장했어요'),await toast());
-await who('m9');await ev('e2');ok('넣은 회원에게 보임',(await T()).includes('참석 명단에 있어요'),await T());await tab('home');ok('홈 카드에도 보임',(await p.locator('#sw').innerText()).includes('참석 명단에 있어요'));await shot('in');
+await who('m9');await ev('e2');ok('넣은 회원에게 보임',(await T()).includes('참석하기로 했어요')&&(await p.locator('#v [data-a=bung]').innerText())==='참석 취소',await T());await tab('home');ok('홈 카드에도 보임',(await p.locator('#sw').innerText()).includes('참석 명단에 있어요'));await shot('in');
 await who('m3');await ev('e2');await ck('att');await ck('pick','m9');await ck('attsave');await W(200);ok('빼면 지워짐',(await D()).events.e2.rsvp.m9!=='yes'&&(await D()).events.e2.rsvp.m3==='yes',JSON.stringify((await D()).events.e2.rsvp));
 await ev('e1');ok('정기전 참석자는 운영진만 넣음',!await p.locator(NO).count());
 await who('m5');await tab('bill');ok('회비 화면에 참가비',(await T()).includes('참가비를 보내 주세요')&&(await p.innerText('#sum')).includes('내가 낼 돈'),await T());await shot('bill');

@@ -84,6 +84,8 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     /* 내보내기: 로그인을 지운다. 가입하면서 생긴 이름이면 이름도 지우고, 명단에 있던 이름이면 기록과 함께 남긴다 */
     kick:async id=>{const m=D.members[id];await call({do:'reset',id});if(m?.fresh)await go(sb.from('members').delete().eq('id',id).select('id'),1);return done('members')},
     ever:async(e,v)=>{await rpc('event_ever',{e,v});return done('events')},link:(e,fresh)=>rpc('guest_link',{e,fresh:!!fresh}),invite:fresh=>call({do:'invlink',fresh:!!fresh}),unguest:async(e,g)=>{await rpc('guest_del',{e,g});return done('events')},
+    /* 벙은 회원이 스스로 참석을 누른다. 정기전은 서버가 받지 않는다 */
+    rsvp:async(e,v)=>{await rpc('rsvp',{e,v:v?'yes':''});return done('events')},
     mute:async v=>{await rpc('meet_mute',{off:!!v});return done('info')},mgo:async(id,v)=>{await rpc('meet_go_set',{mid:id,yes:!!v});return done('mgo')},
     play:{add:async(e,id,kind,o)=>{await rpc('play_new',{e,id,kind,o});return done('plays')},act:async(id,act,who,v)=>{await rpc('play_act',{id,act,who,v});return done('plays')}},
     log:{add:async(id,g)=>{await rpc('my_game_save',{id,day:g.d,place:g.p,r:g.r,score:g.s});return done('log')},del:async id=>{await go(sb.from('my_games').delete().eq('id',id).select('id'),1);return done('log')}},
