@@ -66,7 +66,7 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
     ok('적는 화면이 옆으로 안 넘침',await ov()<=0,await ov());await shot('ledger_new');
     await p.fill('#f-amt','150000');await tap('#v [data-a=lgsave]');D=await data();L=lg(D);
     ok('저장: 오늘 날짜, 적은 사람, 남은 돈이 줄어듦',L.length===7&&L[0].t==='레인비'&&L[0].io==='out'&&L[0].amt===150000&&L[0].d===TODAY&&L[0].by==='m1'&&(await toast()).includes('장부에 적었어요.')&&(await tx('#lgb'))===won(bal-150000)&&(await all('#v .ldg .man'))[0]==='레인비|12월 27일 · 김하늘|-150,000원',[L[0],await toast(),await tx('#lgb')]);
-    await tap('#v [data-a=lgnew][data-v=in]');ok('들어온 돈 적기: 이름이 바뀜',(await tx('#v .k-io .on'))==='들어온 돈'&&(await all('#v .chips button')).join()==='회비,참가비,이월금,후원');
+    await tap('#v [data-a=lgnew][data-v=in]');ok('들어온 돈 적기: 이름이 바뀜',(await tx('#v .k-io .on'))==='들어온 돈'&&(await all('#v .chips button')).join()==='이월금,후원,회비,참가비');
     await p.fill('#f-t','1월 회비');for(let i=0;i<3;i++)await tap('#v [data-a=step][data-k=amt]:not([disabled]):last-of-type');await tap('#v [data-a=lgsave]');D=await data();L=lg(D);let Z=L.find(x=>x.t==='1월 회비');
     ok('늘리기 버튼으로 3,000원을 적어 저장',Z&&Z.io==='in'&&Z.amt===3000&&(await tx('#lgb'))===won(bal-150000+3000),[Z,await tx('#lgb')]);
     await p.locator('#v [data-a=lgedit]',{hasText:'1월 회비'}).click();await p.waitForTimeout(320);ok('줄을 누르면 적어 둔 값으로 고치기',(await tx('#v h2'))==='장부 고치기'&&await p.inputValue('#f-t')==='1월 회비'&&await p.inputValue('#f-amt')==='3000'&&(await tx('#v .k-io .on'))==='들어온 돈');

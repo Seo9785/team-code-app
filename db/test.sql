@@ -473,6 +473,7 @@ insert into public.gear(id,member_id,n) select gen_random_uuid(),'10000000-0000-
 select t.c('gear limit','02',$q$select gear_save(gen_random_uuid(),'아홉째',15,'',false)$q$,'gear_full'),t.c('gear edit at limit','02',$q$select gear_save('a0000000-0000-0000-0000-000000000001','하이퍼셀',15,'',true)$q$,'ok'),
  t.c('gear limit is per member','03',$q$select gear_save(gen_random_uuid(),'둘째',14,'',false)$q$,'ok');
 -- 장부 (db/025): 운영진만 읽고, 함수로만 적고, 운영진만 지운다
+delete from public.ledger; -- 앞의 입금 확인 점검이 저절로 적은 줄(db/028)을 치우고 시작한다
 select t.c('ledger anon read','anon','select count(*) from ledger','permission denied'),t.c('ledger anon save','anon',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',50000)$q$,'permission denied'),
  t.c('ledger member save','02',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',50000)$q$,'forbidden'),t.c('ledger stranger save','05',$q$select ledger_save(gen_random_uuid(),'2099-01-02','out','레인비',50000)$q$,'not_member');
 select t.c('ledger op save','01',$q$select ledger_save('b0000000-0000-0000-0000-000000000001','2099-01-02','out','  레인비  ',50000)$q$,'ok');
@@ -487,6 +488,49 @@ select t.c('ledger bad io','01',$q$select ledger_save(gen_random_uuid(),'2099-01
 select t.c('ledger direct insert','01',$q$insert into ledger(id,day,io,t,amt) values(gen_random_uuid(),'2099-01-02','out','몰래',1)$q$,'permission denied'),t.c('ledger direct update','01','update ledger set amt=1','permission denied');
 select t.c('ledger member delete','02',$q$with d as (delete from ledger returning 1) select count(*) from d$q$,'n=0'),t.c('ledger op delete','01',$q$with d as (delete from ledger returning 1) select count(*) from d$q$,'n=1');
 select t.c('ledger writer leaves','01',$q$select ledger_save('b0000000-0000-0000-0000-000000000002','2099-02-02','out','상품',20000)$q$,'ok');
+-- 입금 확인을 누르면 장부에 저절로 적힌다 (db/028). 걷는 돈이나 정기전마다, 확인한 날마다 한 줄. 취소하면 그 사람 몫만 빠진다
+delete from public.ledger where t<>'상품';
+insert into public.bills(id,t,amt) values('20000000-0000-0000-0000-0000000000a1','1월 회비',20000);
+insert into public.bill_people values('20000000-0000-0000-0000-0000000000a1',:'m2'),('20000000-0000-0000-0000-0000000000a1',:'m3');
+select t.c('auto member sent','02',$q$select bill_sent('20000000-0000-0000-0000-0000000000a1',true)$q$,'ok'),t.c('auto sent writes nothing','01','select count(*) from ledger where src is not null','n=0');
+select t.c('auto member cannot confirm','02',$q$with x as (update bill_people set st='ok' where bill_id='20000000-0000-0000-0000-0000000000a1' returning 1) select count(*) from x$q$,'n=0'),t.c('auto still nothing','01','select count(*) from ledger where src is not null','n=0');
+select t.c('auto op confirm','01',format($q$update bill_people set st='ok' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m2'),'ok');
+select t.c('auto line','01',format($q$select t||'/'||amt||'/'||io||'/'||(day=(now() at time zone 'Asia/Seoul')::date)||'/'||src||'/'||(who->>'%s')||'/'||by from ledger where src is not null$q$,:'m2'),'n=1월 회비/20000/in/true/b:20000000-0000-0000-0000-0000000000a1/20000/'||:'m1'),
+ t.c('auto member sees none','02','select count(*) from ledger','n=0'),t.c('auto stranger sees none','05','select count(*) from ledger','n=0');
+select t.c('auto second confirm','01',format($q$update bill_people set st='ok' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m3'),'ok');
+select t.c('auto same line grows','01',$q$select count(*)||'/'||max(amt)||'/'||(select count(*) from jsonb_object_keys((select who from ledger where src is not null))) from ledger where src is not null$q$,'n=1/40000/2');
+select t.c('auto edit blocked','01',$q$select ledger_save((select id from ledger where src is not null),'2099-01-01','in','고침',1)$q$,'ledger_auto'),t.c('auto edit blocked kept','01','select max(amt) from ledger where src is not null','n=40000'),
+ t.c('auto direct update','01','update ledger set amt=1 where src is not null','permission denied'),t.c('auto fn direct','01',$q$select private.ledger_auto('b:x','t','m',1,true)$q$,'permission denied'),t.c('auto fn anon','anon',$q$select private.ledger_auto('b:x','t','m',1,true)$q$,'permission denied');
+select t.c('auto cancel one','01',format($q$update bill_people set st='' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m2'),'ok');
+select t.c('auto cancel takes share','01',format($q$select amt||'/'||(who ? '%s') from ledger where src is not null$q$,:'m2'),'n=20000/false');
+select t.c('auto cancel to sent','01',format($q$update bill_people set st='sent' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m3'),'ok'),t.c('auto empty line removed','01','select count(*) from ledger where src is not null','n=0');
+-- 다른 날에 확인하면 줄이 따로 생기고, 취소하면 그 사람이 든 줄에서 빠진다
+select t.c('auto day one','01',format($q$update bill_people set st='ok' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m3'),'ok');
+update public.ledger set day=day-1 where src is not null;
+select t.c('auto day two','01',format($q$update bill_people set st='ok' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m2'),'ok'),t.c('auto two lines','01','select count(*)||$$/$$||sum(amt) from ledger where src is not null','n=2/40000');
+select t.c('auto cancel older','01',format($q$update bill_people set st='' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m3'),'ok'),
+ t.c('auto older line gone','01',$q$select count(*)||'/'||max(amt)||'/'||bool_and(day=(now() at time zone 'Asia/Seoul')::date) from ledger where src is not null$q$,'n=1/20000/true');
+-- 줄을 지워도 입금 확인은 그대로이고, 그 뒤에 취소해도 탈이 없다
+select t.c('auto op delete','01','with d as (delete from ledger where src is not null returning 1) select count(*) from d','n=1'),t.c('auto confirm kept','01',$q$select count(*) from bill_people where bill_id='20000000-0000-0000-0000-0000000000a1' and st='ok'$q$,'n=1');
+select t.c('auto cancel after delete','01',format($q$update bill_people set st='' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m2'),'ok'),t.c('auto nothing left','01','select count(*) from ledger where src is not null','n=0');
+-- 장부에 적다가 잘못돼도 입금 확인은 된다
+alter table public.ledger add constraint tmp_fail check (src is null or src not like 'b:%');
+select t.c('auto failure does not block','01',format($q$update bill_people set st='ok' where bill_id='20000000-0000-0000-0000-0000000000a1' and member_id='%s'$q$,:'m2'),'ok'),
+ t.c('auto failure confirm saved','01',$q$select count(*)||'/'||(select count(*) from ledger where src is not null) from bill_people where bill_id='20000000-0000-0000-0000-0000000000a1' and st='ok'$q$,'n=1/0');
+alter table public.ledger drop constraint tmp_fail;
+-- 정기전 참가비: 일정 이름과 날짜로 적는다. 참가비가 없거나 정기전이 아니면 안 적는다
+select t.c('auto ev make','01',$q$select event_save('evfee1','{"kind":"정기전","date":"2099-05-05","fee":15000,"title":"  신년 정기전  "}')$q$,'ok');
+select t.c('auto ev sent','02',$q$select pay_sent('evfee1',true)$q$,'ok'),t.c('auto ev sent writes nothing','01',$q$select count(*) from ledger where src like 'e:%'$q$,'n=0');
+select t.c('auto ev confirm','01',format($q$select event_save('evfee1','{"pay":{"%s":"ok"}}')$q$,:'m2'),'ok');
+select t.c('auto ev line','01',format($q$select t||'/'||amt||'/'||src||'/'||(who->>'%s')||'/'||by from ledger where src like 'e:%%'$q$,:'m2'),'n=신년 정기전 참가비 5/5/15000/e:evfee1/15000/'||:'m1');
+select t.c('auto ev other save','01',$q$select event_save('evfee1','{"memo":"메모만 고침"}')$q$,'ok'),t.c('auto ev untouched','01',$q$select count(*)||'/'||max(amt) from ledger where src like 'e:%'$q$,'n=1/15000');
+select t.c('auto ev second','01',format($q$select event_save('evfee1','{"pay":{"%s":"ok"}}')$q$,:'m3'),'ok'),t.c('auto ev grows','01',$q$select count(*)||'/'||max(amt) from ledger where src like 'e:%'$q$,'n=1/30000');
+select t.c('auto ev cancel','01',format($q$select event_save('evfee1','{"pay":{"%s":""}}')$q$,:'m2'),'ok'),t.c('auto ev shrinks','01',$q$select count(*)||'/'||max(amt) from ledger where src like 'e:%'$q$,'n=1/15000');
+select t.c('auto ev cancel last','01',format($q$select event_save('evfee1','{"pay":{"%s":"sent"}}')$q$,:'m3'),'ok'),t.c('auto ev line gone','01',$q$select count(*) from ledger where src like 'e:%'$q$,'n=0');
+select t.c('auto ev free','01',$q$select event_save('evfee1','{"fee":0}')$q$,'ok'),t.c('auto ev free confirm','01',format($q$select event_save('evfee1','{"pay":{"%s":"ok"}}')$q$,:'m2'),'ok'),t.c('auto ev free writes nothing','01',$q$select count(*) from ledger where src like 'e:%'$q$,'n=0');
+select t.c('auto bung make','02',$q$select event_save('bungfee1','{"kind":"벙","date":"2099-05-06","fee":5000}')$q$,'ok'),t.c('auto bung host confirm','02',format($q$select event_save('bungfee1','{"pay":{"%s":"ok"}}')$q$,:'m2'),'ok'),
+ t.c('auto bung writes nothing','01',$q$select count(*) from ledger where src like 'e:%'$q$,'n=0');
+delete from public.bill_people where bill_id='20000000-0000-0000-0000-0000000000a1'; delete from public.bills where id='20000000-0000-0000-0000-0000000000a1'; delete from public.events where id in ('evfee1','bungfee1'); delete from public.ledger where src is not null;
 -- 나갈 대회 전날 알림 (db/025): 이름을 같이 적어 두고, 전날 한 번만 본인에게 간다
 select t.c('go title','03',$q$select meet_go_set('r2099-06-06',true,E'  새해맞이\n오픈  ')$q$,'ok'),t.c('go title long','03',format($q$select meet_go_set('r2099-06-07',true,'%s')$q$,repeat('가',200)),'ok'),
  t.c('go no title','03',$q$select meet_go_set('r2099-06-08',true)$q$,'ok'),t.c('go blank title','03',$q$select meet_go_set('r2099-06-09',true,'   ')$q$,'ok');
