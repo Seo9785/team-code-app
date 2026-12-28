@@ -6,20 +6,22 @@ from supertonic import TTS
 V=sys.argv[1] if len(sys.argv)>1 else 'F2';BT=60/152;SR=44100;t=TTS(auto_download=True);sty=t.get_voice_style(V)
 X=dict(mem=dict(
  hook=['정기전 날마다 톡방이 바빴죠?','이제 안 물어봐도 돼요.'],
- join=['우리 클럽 앱이 생겼어요.','이름과 비밀번호, 연락처를 적고','가입하기를 누르면 바로 쓸 수 있어요.'],
- att=['참석은 소모임에서 눌러요.','운영진이 넣어 주면 팀과 참가비가 나와요.','토스로 보내고 송금 완료를 눌러요.'],
+ join=['운영진이 보낸 초대 링크를 눌러요.','이름과 비밀번호, 연락처를 적고','가입하기를 누르면 바로 쓸 수 있어요.'],
+ att=['정기전 참석은 소모임에서 눌러요.','운영진이 넣어 주면 팀과 참가비가 나와요.','토스로 보내고 송금 완료를 눌러요.'],
+ bung=['번개 모임은 앱에서 바로 참석해요.','참석하기만 누르면 돼요.'],
  push=['참석자로 들어가면 참가비 알림이 와요.','팀이 나와도 폰으로 알려 줘요.'],
  team=['게임 번호를 누르면','우리 팀과 레인이 나와요.'],
- score=['저마다 점수를 넣으면','팀 순위와 개인 순위가 바로 바뀌어요.','팀 점수표도 볼 수 있어요.'],
+ score=['내 점수는 내가 직접 적어요.','팀 순위와 개인 순위가 바로 바뀌어요.'],
  side=['개인 사이드는 참여하기를 누르고,','참가비는 운영진에게 현금으로 주세요.'],
- br=['브리킷은 티어 차이만큼만 핸디를 받아요.','상금도 앱이 계산해요.'],
+ br=['토너먼트는 티어 차이만큼만 핸디를 받아요.','상금도 앱이 계산해요.'],
+ how=['규칙이 헷갈리면 설명 버튼을 누르세요.','게임마다 하는 법이 바로 나와요.'],
  say=['잘 친 날에는 응원을 눌러 주세요.','한마디도 남길 수 있어요.'],
  rank=['지금 우리 클럽 일등은 누구일까요?','에버도, 하이게임도 순위가 다 나와요.'],
  up=['에버가 낮아도 괜찮아요.','지난달보다 많이 오르면 상승 랭킹 일등이에요.'],
  sea=['석 달마다 시즌 MVP도 뽑아요.','소정의 상품이 있을지도 몰라요.','아직 협의 중이에요.'],
  tier=['에버가 오르면 티어 뱃지도 바뀌어요.','챌린저까지 같이 올라가 봐요!'],
  badge=['업적 뱃지도 모을 수 있어요.','200 클럽부터 퍼펙트까지 여덟 가지예요!'],
- end=['링크를 눌러 앱을 깔아 주세요.','새해 첫 정기전에서 만나요!']),
+ end=['처음이면 초대 링크로 들어와 주세요.','이제 레인에서 만나요!']),
 op=dict(
  hook=['명단에 입금에 팀 짜기까지 바쁘셨죠?','이제 운영진님들도 볼링 치세요.'],
  newm=['새 회원은 승인 없이 바로 써요.','모르는 사람은 내보내 주세요.'],
@@ -44,12 +46,13 @@ def say(x,sp):
 # 둘로 나뉜 한 문장은 이어서 읽는다: 끝에 . ? ! 가 없으면 다음 자막과 한 숨에 읽고 글자 수로 시간을 나눈다
 def trim(w):
     k=np.where(abs(w)>.012)[0];return w[max(0,k[0]-900):k[-1]+2600]
-AT={('mem','score'):{1:5.1},('mem','att'):{1:2.3},('op','score'):{1:4.0},('op','setup'):{1:4.4}} # 화면이 바뀔 때까지 기다렸다 읽는 말
+AT={('mem','score'):{1:4.1},('mem','att'):{1:2.3},('op','score'):{1:4.0},('op','setup'):{1:4.4}} # 화면이 바뀔 때까지 기다렸다 읽는 말
 import soundfile as sf
 beats=lambda f:json.loads(subprocess.check_output(['node','-e',f"console.log(JSON.stringify(require('{f}').map(s=>[s.n,s.b])))"]))
 KEEP=dict(x.split('=',1) for x in os.environ.get('KEEP','').split(',') if x);REDO=os.environ.get('REDO','').split(',')
 old_sub=json.load(open('sub.json')) if KEEP else {};sub=dict(old_sub);rms=lambda w:float(np.sqrt((w[abs(w)>.02]**2).mean()))
 for g,S in X.items():
+    if g not in os.environ.get('ONLY','mem,op').split(','):continue
     if KEEP and g not in KEEP:continue
     sc=beats(f"./scenes{'_op' if g=='op' else ''}.js")
     out=np.zeros(int((sc[-1][1][1]*BT+1)*SR),np.float32);new=np.zeros_like(out);sub[g]={};kept=[]
