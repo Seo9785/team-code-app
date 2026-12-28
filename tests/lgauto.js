@@ -68,8 +68,8 @@ const K='teamcode-preview-12',TODAY='2026-12-27',NEXT='2026-12-28',won=n=>n.toLo
     await tap('#v [data-a=lgnew][data-v=in]');await tap('#v [data-a=lgt][data-v="후원"]');await p.fill('#f-amt','50000');await tap('#v [data-a=lgsave]');ok('겹치지 않는 이름은 바로 저장',Object.values((await data()).ledger).some(x=>x.t==='후원'&&x.amt===50000)&&(await toast()).includes('장부에 적었어요.'),await toast());
 
     // 7. 자동 줄 지우기: 장부에서만 지워지고 입금 확인은 그대로, 그 뒤에 취소해도 탈이 없다
-    await p.locator('#v [data-a=lgedit]',{hasText:'다음 정기전 참가비'}).click();await p.waitForTimeout(320);await tap('#v [data-a=lgdel]');ok('지우기는 한 번 더 물음',(await tx('#v [data-a=lgdel]'))==='한 번 더 누르면 지워져요'&&(await auto('e:e1')).length===1);
-    await tap('#v [data-a=lgdel]');D=await data();ok('지워지고 장부로 돌아옴, 입금 확인은 그대로',(await auto('e:e1')).length===0&&D.events.e1.pay.m3==='ok'&&(await tx('#v .hd'))==='장부|운영진만 봐요'&&!await p.locator('#v .dup').count(),[D.events.e1.pay]);
+    await p.locator('#v [data-a=lgedit]',{hasText:'다음 정기전 참가비'}).click();await p.waitForTimeout(320);await tap('#v [data-a=lgdel]');ok('지우기는 확인 창으로 묻고, 입금 확인은 남는다고 알림',(await tx('#sure .k')).includes('1명의 입금 확인')&&(await auto('e:e1')).length===1);
+    await tap('#sure .yn button:last-child');D=await data();ok('지워지고 장부로 돌아옴, 입금 확인은 그대로',(await auto('e:e1')).length===0&&D.events.e1.pay.m3==='ok'&&(await tx('#v .hd'))==='장부|운영진만 봐요'&&!await p.locator('#v .dup').count(),[D.events.e1.pay]);
     await tap('#v [data-a=cancel]');await nav('game');if(!await p.locator('#v details[data-pay=e1]').count())await tap('#v [data-a=open][data-v=e1]');if(!await p.locator('#v details[data-pay=e1][open]').count())await tap('#v details[data-pay=e1] summary');
     const b7=bal(await data());await tap('#v details[data-pay=e1] [data-a=eok][data-v="e1|m3"]');D=await data();ok('줄을 지운 뒤 확인을 취소해도 장부는 그대로',(D.events.e1.pay.m3||'')===''&&bal(D)===b7&&(await auto('e:e1')).length===0,[D.events.e1.pay,bal(D),b7]);
 

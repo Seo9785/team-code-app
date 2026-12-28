@@ -31,7 +31,7 @@ const tx=(p,x)=>p.locator(x).first().innerText().then(t=>t.replace(/\n+/g,'|')),
   await A.click(`#v [data-a=ok][data-v="${bid}|${ga}"]`);await A.waitForTimeout(700);await A.click(`#v [data-a=ok][data-v="${bid}|${mb}"]`);await A.waitForTimeout(900);
   ok('모두 취소하면 줄이 없어지고 장부 카드도 처음으로',auto()===''&&(await tx(A,'#v .lgc')).startsWith('클럽 돈 적어 두기|')&&sql(`select st from public.bill_people where bill_id='${bid}' and member_id='${mb}'`)==='',[auto(),await tx(A,'#v .lgc')]);
   // 저절로 적힌 줄을 지워도 입금 확인은 그대로
-  await A.click(`#v [data-a=ok][data-v="${bid}|${ga}"]`);await A.waitForTimeout(900);await A.ck('ledger');await A.locator('#v [data-a=lgedit]',{hasText:'1월 회비'}).click();await A.waitForTimeout(300);await A.ck('lgdel');await A.ck('lgdel');await A.waitForTimeout(700);
+  await A.click(`#v [data-a=ok][data-v="${bid}|${ga}"]`);await A.waitForTimeout(900);await A.ck('ledger');await A.locator('#v [data-a=lgedit]',{hasText:'1월 회비'}).click();await A.waitForTimeout(300);await A.ck('lgdel');await A.click('#sure .yn button:last-child');await A.waitForTimeout(700);
   ok('줄을 지우면 장부에서만 빠지고 입금 확인은 그대로',auto()===''&&sql(`select st from public.bill_people where bill_id='${bid}' and member_id='${ga}'`)==='ok'&&(await tx(A,'#lgb'))==='0원',[auto(),await tx(A,'#lgb').catch(()=>'')]);await A.ck('cancel');
   // 정기전 참가비
   sql(`insert into public.events(id,data) values('evfee',jsonb_build_object('kind','정기전','title','시험 정기전','date','2099-03-04','time','19:00','games',3,'fee',15000,'rsvp',jsonb_build_object('${ga}','yes','${mb}','yes')))`);

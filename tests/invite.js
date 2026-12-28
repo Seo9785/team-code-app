@@ -57,7 +57,7 @@ const tok=p=>p.evaluate(()=>localStorage.getItem('tc-join')),{defaultBrowserType
 
   // 5. 비밀번호를 지운 회원은 초대 링크로 다시 가입한다
   await A.sync();await A.ck('list');await A.ck('medit',sql("select id from public.members where n='초대손님'"));
-  if(await A.locator('[data-a=mreset]').count()){await A.ck('mreset');await A.ck('mreset');await A.waitForTimeout(600);ok('비밀번호를 지우면 로그인이 지워짐',who('초대손님')==='ok/false',who('초대손님'));ok('비밀번호를 지우면 초대 링크를 보내라고 알림',(await A.locator('#toast').innerText()).includes('초대 링크를 보내 주세요'),await A.locator('#toast').innerText());
+  if(await A.locator('[data-a=mreset]').count()){await A.ck('mreset');ok('다시 가입시키기는 먼저 묻고, 기록이 남는다고 알림',(await A.locator('#sure .k').innerText()).includes('점수, 에버, 티어')&&who('초대손님')==='ok/true',who('초대손님'));await A.click('#sure .yn button:last-child');await A.waitForTimeout(600);ok('비밀번호를 지우면 로그인이 지워짐',who('초대손님')==='ok/false',who('초대손님'));ok('비밀번호를 지우면 초대 링크를 보내라고 알림',(await A.locator('#toast').innerText()).includes('초대 링크를 보내 주세요'),await A.locator('#toast').innerText());
     const B2=await open({j:T2});await B2.click('[data-go=up]');await B2.waitForSelector('[name=phone]');await fill(B2,{name:'초대손님',pin:'135790',phone:'01000002222',birth:'19910202'});await B2.click('form .go');await B2.waitForSelector('#wt,nav button[aria-current]');ok('새 링크로 같은 이름 다시 가입',who('초대손님').endsWith('/true'),who('초대손님'));/* 시험용 서버는 명단에 있던 이름을 늘 확인 대기로 둔다 */await B2.context().close()}
   else ok('회원 고치기에서 비밀번호 지우기 버튼을 찾음',false,await A.tx());
 

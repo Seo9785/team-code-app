@@ -960,13 +960,13 @@ function nav(){if(!store)return;const k=hkey(),h=history.state?.k!=null?history.
   if(left)return history.replaceState({k,n,p:h.p,y:0},'',url);
   history.replaceState({...h,y:nav.y||0},'');history.pushState({k,n,p:h.k,y:0},'',url)}
 try{history.scrollRestoration='manual'}catch(e){}
-addEventListener('popstate',e=>{const h=e.state;if(!store||h?.k==null)return;nav.skip='';if(h.k===hkey())return;const f=S.f;for(const x of HK)S[x]=h.n[x];S.f=f?.back&&h.k.endsWith('|'+fk(f.back))?f.back:null;if(S.eid&&!E[S.eid])S.eid='';$('toast').hidden=true;const k=hkey();if(k!==h.k)history.replaceState({...h,k},'');render();scrollTo(0,h.y||0)});
+addEventListener('popstate',e=>{const h=e.state;if(!store||h?.k==null)return;nav.skip='';if(h.k===hkey())return;document.getElementById('sure')?.remove();const f=S.f;for(const x of HK)S[x]=h.n[x];S.f=f?.back&&h.k.endsWith('|'+fk(f.back))?f.back:null;if(S.eid&&!E[S.eid])S.eid='';$('toast').hidden=true;const k=hkey();if(k!==h.k)history.replaceState({...h,k},'');render();scrollTo(0,h.y||0)});
 /* 일정 안에서는 내리는 만큼 로고 줄이 위로 밀려 나가고, 올리는 만큼 다시 내려온다 */
 const HD=document.querySelector('header');let rh=0,ho=0,sy=0;
 const fold=()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight));ho=rh?Math.min(rh,Math.max(0,ho+y-sy)):0;if(y<=0)ho=0;sy=y;HD.style.top=-ho+'px';HD.classList.toggle('slim',rh>0&&ho>=rh)};
 const slim=on=>{rh=on?$('tabs').offsetTop-HD.querySelector('.row').offsetTop:0;fold()};
 addEventListener('scroll',fold,{passive:true});addEventListener('resize',()=>slim(rh>0));
-function render(){
+function render(){document.getElementById('word')?.end();
   nav.y=scrollY;
   dirty=false;if(S.eid&&!E[S.eid])S.eid='',S.f=null;
   let h=S.f?F[S.f.k]():S.tab==='home'?vHome():S.tab==='bill'?vBill():S.tab==='rank'?vRank():S.tab==='club'?vClub():S.eid?vEvent():vList();
