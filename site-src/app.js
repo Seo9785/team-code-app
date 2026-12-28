@@ -596,7 +596,8 @@ const mOwn=MEETS.map(([h,d,t,v,pre,open,x={}])=>({id:h+d+(x.i||''),h,d,t,v:v||''
 const meets=()=>{if(!mDb())return mOwn;const has=new Set(D.meets.map(m=>m.id));return D.meets.map(m=>({id:m.id,h:m.host,d:m.day,t:m.title,v:m.venues||'',pre:mJoin(m.pre_day,m.pre_time),open:mJoin(m.open_day,m.open_time),end:mJoin(m.close_day,m.close_time),live:!!m.live,note:m.note||'',u:mUrl[m.id]??HOSTS[m.host]?.[1]??''})).concat(mOwn.filter(m=>!has.has(m.id)))};
 const mAt=s=>md(s.slice(0,10))+(s.length>10?' '+s.slice(11,16):''),mWd=d=>'일월화수목금토'[new Date(d+'T00:00').getDay()];
 /* 접수 글, 강조할지, 오늘이 접수 시작 날인지. 지금 접수 중이거나 오늘이 접수 날이면 강조한다. 마감을 알면 지난 뒤에는 끝났다고 적는다 */
-const mSt=m=>{const t=day(),n=new Date(),now=t+' '+[n.getHours(),n.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':'),L=[['선접수',m.pre],['접수',m.open]].filter(x=>x[1]),end=m.end?` · 마감 ${mAt(m.end)}`:'',td=L.some(x=>x[1].slice(0,10)===t);
+const nowS=()=>{const n=new Date();return day(n)+' '+[n.getHours(),n.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':')};
+const mSt=m=>{const t=day(),now=nowS(),L=[['선접수',m.pre],['접수',m.open]].filter(x=>x[1]),end=m.end?` · 마감 ${mAt(m.end)}`:'',td=L.some(x=>x[1].slice(0,10)===t);
   if(m.end&&now>(m.end.length>10?m.end:m.end+' 23:59'))return['접수가 끝났어요',false,false,true];if(m.live||!'jbp'.includes(m.h)&&m.end&&m.open&&(m.open.length>10?now>=m.open:t>m.open))return['지금 접수 중이에요'+end,true,td];
   return L.length?[L.map(([k,s])=>s.slice(0,10)===t?`오늘 ${s.length>10?s.slice(11,16)+' ':''}${k} 시작`:`${k} ${mAt(s)}`).join(' · ')+end,td,td]:['접수일은 아직 발표 전이에요',false,false]};
 /* 대회에 나가려는 회원. 누가 같이 나가는지 서로 보려고 표시한다. 신청은 주최 측 페이지에서 따로 한다. 표를 못 읽으면(null) 이 기능을 숨긴다 */
@@ -607,7 +608,8 @@ const mLi=m=>{const[tx,hot,,over]=mSt(m),hn=HOSTS[m.h]?.[0]||'',hu=m.u,up=m.d>=d
 /* 홈에는 내가 나가기로 한 대회가 일주일 안으로 다가왔을 때만 한 줄로 알려 준다 */
 const goSoon=()=>{const t=day(),L=goMine().filter(m=>(Date.parse(m.d)-Date.parse(t))/864e5<=7);if(!L.length)return'';const m=L[0],n=goL(m.id).length-1;
   return`<button class="card line gos" data-a="meets" data-v="my"><span><b class="ct">나갈 대회 ${dday(m.d)}</b><span class="soft">${md(m.d)} (${mWd(m.d)}) ${esc(m.t)}${L.length>1?` 외 ${L.length-1}개`:''}</span><span class="soft">${n>0?`같이 나가는 회원 ${n}명`:'아직 같이 나가는 회원이 없어요'}</span></span><span class="go2">보기</span></button>`};
-const mNext=()=>{const t=day();return meets().filter(m=>m.d>=t).flatMap(m=>[['선접수',m.pre],['접수',m.open]].filter(x=>x[1]&&x[1].slice(0,10)>=t).map(([k,s])=>({m,k,s}))).sort((x,y)=>x.s.localeCompare(y.s))[0]};
+/* 시각이 있으면 그 시각까지, 날짜만 있으면 그날까지 다음 접수로 본다 */
+const mNext=()=>{const t=day(),now=nowS();return meets().filter(m=>m.d>=t).flatMap(m=>[['선접수',m.pre],['접수',m.open]].filter(x=>x[1]&&(x[1].length>10?x[1]>now:x[1]>=t)).map(([k,s])=>({m,k,s}))).sort((x,y)=>x.s.localeCompare(y.s))[0]};
 /* 홈에는 접수가 시작되는 날에만 올린다. 접수 기간 내내 올리면 홈이 대회 카드로 찬다 */
 const meetHot=()=>gst()?'':meets().filter(m=>m.d>=day()&&mSt(m)[2]).map(mLi).join('');
 const meetEntry=()=>{const t=day(),U=meets().filter(m=>m.d>=t).sort((x,y)=>x.d.localeCompare(y.d)),q=mNext();return gst()||!U.length?'':`<h2>대회 일정</h2><button class="card line" data-a="meets"><span><b class="ct">앞으로 열릴 대회 ${U.length}개</b><span class="soft">다음 대회 ${md(U[0].d)} ${esc(U[0].t)}</span>${q?`<span class="soft">다음 접수 ${mAt(q.s)} ${esc(q.m.t)}${q.k==='선접수'?' 선접수':''}</span>`:''}${(n=>n?`<span class="soft">내가 나갈 대회 ${n}개</span>`:'')(goMine().length)}</span><span class="go2">보기</span></button>`};

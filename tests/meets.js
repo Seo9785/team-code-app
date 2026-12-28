@@ -41,4 +41,5 @@ const ov=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),h2=p
     ok('목록에서도 접수 날 대회만 강조',L.filter(x=>x.hot).length===1);await p.context().close()}
   {console.log('--- 360x780 운영진, 다음 날 2027-01-28');const p=await open(b,360,780,'2027-01-28T09:00:00','');ok('다음 날에는 홈 카드가 사라짐',!(await cards(p)).length);
     await p.click('nav button[data-v=game]');const e=await p.locator('[data-a=meets]').innerText();ok('다음 접수가 일반 접수로 바뀜',/앞으로 열릴 대회 55개/.test(e)&&/다음 대회 2월 13일 REV-X CUP/.test(e)&&/다음 접수 2월 3일 제24회 브런스윅 챌린지컵 1차 지역예선\n/.test(e),e);await p.context().close()}
+  for(const[at,re]of[['2026-12-28T13:59:00',/다음 접수 12월 28일 14:00 .*군산/],['2026-12-28T14:00:00',/다음 접수 (?!12월 28일)/],['2027-01-02T20:00:00',/다음 접수 1월 2일 (?!\d\d:)/]]){const p=await open(b,360,780,at,'');await p.click('nav button[data-v=game]');const e=await p.locator('[data-a=meets]').innerText();ok('다음 접수 '+at+' > '+(e.match(/다음 접수.*/)||[''])[0],re.test(e),e);await p.context().close()}
   await b.close();s.close();console.log(bad?`실패 ${bad}`:'모두 통과');process.exit(bad?1:0)})();
