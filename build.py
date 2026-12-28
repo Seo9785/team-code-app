@@ -9,9 +9,10 @@ if 'preview' in sys.argv:
 def cut(s,t):
     global app
     i=app.index(s);j=app.index(t,i);app=app[:i]+app[j:]
-cut('/* 미리보기 놀이 */','function vHome(');cut('/* 미리보기용 예시 자료','function boot(');cut('const localStore=','let tt,did')
+cut('/* 미리보기 놀이 */','/* 미리보기 놀이 끝 */');cut('/* 미리보기용 예시 자료','function boot(');cut('const localStore=','let tt,did')
 app=app.replace('st||localStore(seed())','st');cut('window.claude?.hot?.snapshot','if(LIVE)gate();');app=app[:app.index('if(LIVE)gate();')]+'gate();\n}\n'
 assert 'localPlay' not in app and 'seed(' not in app and 'localStore' not in app and 'claude' not in app
+assert 'howB=' in app and 'playBox=' in app  # 설명 창이 빠진 채 올라가 게임 탭이 멈춘 적이 있다 (2026-12-28 고침)
 h=(S/'index.html').read_text()
 h=re.sub(r'<div id="pv">.*?</div></div>\n','',h,flags=re.S);h=re.sub(r'<meta name="claude:search".*?>\n','',h);h=re.sub(r'#pv\{.*\n','',h)
 assert '#pv' not in h and 'id="who"' not in h
@@ -24,7 +25,7 @@ h=h.replace('<title>',f'''<meta http-equiv="Content-Security-Policy" content="{c
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon3-192.png"><link rel="apple-touch-icon" href="icons/apple3-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Team CODE"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>''',1)
-h=h.replace('</style>','nav{padding-bottom:env(safe-area-inset-bottom)}.ins{width:100%;max-width:460px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink)}.ins::backdrop{background:rgb(0 0 0/.65)}.ins ol{list-style:none;margin:18px 0;padding:0;display:grid;gap:18px}.ins li{display:flex;gap:14px;align-items:flex-start}.ins svg{flex:none;width:46px;height:46px;padding:11px;border-radius:12px;background:var(--key);color:var(--gold)}#inst{margin-bottom:14px}\n</style>')
+h=h.replace('</style>','nav{padding-bottom:env(safe-area-inset-bottom)}.ins{width:100%;max-width:460px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink)}.ins::backdrop{background:rgb(0 0 0/.65)}.ins ol{list-style:none;margin:16px 0;padding:0;display:grid;gap:16px}.ins li{display:flex;gap:12px;align-items:flex-start}.ins svg{flex:none;width:46px;height:46px;padding:11px;border-radius:12px;background:var(--key);color:var(--gold)}#inst{margin-bottom:12px}\n</style>')
 h=h.replace('__LOGO__','icons/logo.png')
 files={'config.js':f"window.CLUB={json.dumps({'url':URL,'key':KEY})};\n",'remote.js':(S/'remote.js').read_text(),'pwa.js':(S/'pwa.js').read_text(),'app.js':app}
 h=h.replace('<script src="app.js"></script>',''.join(f'<script src="{x}"></script>' for x in['config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js']))
