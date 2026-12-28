@@ -12,6 +12,12 @@ await put([8,5]);ok(W+' 치는 중 배지 하나',await home('m1')===1);H=r.h;r=
 await p.locator('input[data-p=m6][data-g="1"]').fill('177');await p.waitForTimeout(800);r=await p.evaluate(()=>[pgn.textContent,pgl.textContent]);ok(W+' 적으면 바로 6명, 이름 빠짐',r[0]==='8명 중 6명 입력'&&!r[1].includes('한소라'),r);
 await put([8,5]);await home('m3');if(O)await p.screenshot({path:`${O}/live_${W}_home.png`});r=await score();ok(W+' 회원은 이름 없음',r.n==='8명 중 5명 입력'&&!r.l,r);
 await put([8,8,8,8]);ok(W+' 다 적으면 배지 사라짐',await home('m1')===0);r=await score();ok(W+' 다 적음',r.t==='점수를 모두 적었어요'&&r.h===H&&r.w==='100%',r);
+ok(W+' 다 적으면 홈에 종료',await(async()=>{await home('m1');const o=await p.locator('.hero .end').count();if(O)await p.screenshot({path:`${O}/end_${W}_home.png`});return o})()===1);
+const li=()=>p.evaluate(()=>[...document.querySelectorAll('#v .card.line[data-v=e3]')].map(x=>[x.lastElementChild.innerText.replace(/\s+/g,' '),x.scrollWidth>x.clientWidth]).join());
+await p.click('nav [data-v=game]');await p.waitForTimeout(500);r=await li();ok(W+' 오늘 다 적은 일정은 목록에 종료',r==='정기전 종료,false',r);
+await put([8,5]);await home('m1');await p.click('nav [data-v=game]');await p.waitForTimeout(500);r=await li();ok(W+' 치는 중이면 종료 없음',r==='오늘,false',r);
+await put([8,5],{d:-1,kind:'벙',title:'아주 긴 이름의 벙 모임 코오롱 볼링장'});await home('m1');await p.click('nav [data-v=game]');await p.waitForTimeout(500);r=await li();ok(W+' 지난 벙은 덜 적어도 종료',r==='벙 종료,false',r);if(O){await p.locator('.card.line[data-v=e3]').evaluate(x=>x.scrollIntoView({block:'center'}));await p.screenshot({path:`${O}/end_${W}_list.png`})}
+await put([8,5],{d:2,kind:'정기전'});await home('m1');await p.click('nav [data-v=game]');await p.waitForTimeout(500);r=await li();ok(W+' 앞으로 올 일정은 종료 없음',r==='D-2,false',r);
 await put([8,3],{rot:1});await home('m1');r=await score();ok(W+' 팀 바뀜: 보고 있는 1게임',r.t==='1게임 점수를 모두 적었어요',r);await p.locator('#v [data-a=g][data-v="1"]').first().click();await p.waitForTimeout(600);r=await p.evaluate(()=>pgt.textContent+pgn.textContent);ok(W+' 팀 바뀜: 2게임',r==='2게임 점수8명 중 3명 입력',r);
 await put([8,3],{two:1});ok(W+' 오늘 둘이면 둘 다 표시',await home('m1')===2);r=await p.evaluate(()=>[...document.querySelectorAll('.live i')].map(i=>getComputedStyle(i).animationName).join());ok(W+' 깜빡임은 하나 (줄이기면 없음)',r===(W===320?'none,none':'lv,none'),r);
 await c.close()}));console.log('failures',bad);await b.close();s.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message.slice(0,500));process.exit(1)});

@@ -303,6 +303,8 @@ function everCard(e){
 const cnt=e=>{const p=pl(e);return[p.reduce((a,x)=>a+calc(e,x).c,0),p.length*(e.games||0)]};
 /* 점수를 적는 중: 오늘 일정이고 점수가 하나라도 있는데 아직 다 안 들어온 때 */
 const liveOn=e=>{if(!e.players||e.date!==day())return false;const[c,t]=cnt(e);return c>0&&c<t};
+/* 끝난 일정: 날짜가 지났거나, 오늘 일정인데 점수가 다 들어온 때 */
+const over=e=>{if(e.date!==day())return e.date<day();const[c,t]=e.players?cnt(e):[0,0];return t>0&&c===t},END='<span class="chip end">종료</span>';
 /* 지금 볼 게임과 그 점수를 아직 안 적은 사람. 게임마다 팀이 바뀌면 보고 있는 게임, 아니면 덜 적힌 첫 게임 */
 const late=e=>{const L=pl(e),m=g=>L.filter(p=>!good(p.s?.['g'+g]));let g=Math.min(S.g||0,e.games-1);if(!isRot(e)){g=0;while(g<e.games-1&&!m(g).length)g++}return{g,n:L.length,L:m(g)}};
 const evs=()=>Object.entries(E).map(([id,e])=>({id,...e}));
@@ -350,7 +352,7 @@ const tname=v=>{const t=tier(v);return`<i class="tn" style="--t:${t.c}">${t.n}</
 const selfIn=e=>!!e&&e.kind==='벙'&&!gst()&&e.date>=day()&&!!store?.rsvp;
 const evCard=(e,many)=>{const me=e.rsvp?.[S.me]==='yes',n=yes(e).length+gs(e).length;
   return`<article class="hero ${many?'':'solo'}"><button class="ht" data-a="open" data-v="${esc(e.id)}"><span><b>${esc(e.title||e.kind)}</b><span class="soft">${esc(md(e.date))} ${'일월화수목금토'[new Date(e.date+'T00:00').getDay()]}요일${e.place?' · '+esc(e.place):''}</span></span><span class="chip">${esc(e.kind)}</span></button>
-  <div class="dd"><span class="big">${dday(e.date)}</span>${liveOn(e)?`<span class="st"><span class="live"><i></i>진행 중</span>${e.time?`<span class="soft">${esc(e.time)} 시작</span>`:''}</span>`:`<span class="st"><span class="soft">시작</span>${esc(e.time||'미정')}</span>`}</div>
+  <div class="dd"><span class="big">${dday(e.date)}</span>${liveOn(e)?`<span class="st"><span class="live"><i></i>진행 중</span>${e.time?`<span class="soft">${esc(e.time)} 시작</span>`:''}</span>`:over(e)?`<span class="st">${END}${e.time?`<span class="soft">${esc(e.time)} 시작</span>`:''}</span>`:`<span class="st"><span class="soft">시작</span>${esc(e.time||'미정')}</span>`}</div>
   <div class="foot"><span class="soft"><b>${n}명</b> 참석</span>${selfIn(e)&&!me?`<div class="yn"><button data-a="bung" data-e="${esc(e.id)}" class="go">참석하기</button></div>`:host(e)&&!e.players?`<div class="yn"><button data-a="att" data-e="${esc(e.id)}" class="${n>1||e.kind==='벙'?'':'go'}">참석자 고르기</button></div>`:`<span class="fs ${me?'in':'soft'}">${me?CK+'참석 명단에 있어요':e.kind==='정기전'?'참석은 소모임에서 눌러요':'참석은 만든 사람에게 알려요'}</span>`}</div></article>`};
 const tierCard=(id,big)=>{const v=avg(id),t=tier(v);if(!v)return`<div class="card"><b class="ct">아직 에버가 없어요</b><span class="soft">메뉴에서 내 에버를 한 번 적으면 티어가 나와요.</span></div>`;
   return big?`<div class="card tc" style="--t:${t.c}"><div class="man">${badge(t,'lg')}<span><b class="tt">${t.n}</b><span class="soft">${t.hi?t.lo?`에버 ${t.lo}부터 ${t.hi-.1}까지`:`에버 ${t.hi} 아래`:`에버 ${t.lo} 이상`}</span></span></div><div class="dd"><span class="big">${one(v)}<small>에버</small>${q_('ever')}</span>${t.nx?`<span class="soft"><i class="tn" style="--t:${t.nc}">${t.nx}</i>까지 <b>${one(t.gap)}</b></span>`:''}</div>${bar(t)}</div>`
@@ -609,7 +611,7 @@ const mNext=()=>{const t=day();return meets().filter(m=>m.d>=t).flatMap(m=>[['�
 /* 홈에는 접수가 시작되는 날에만 올린다. 접수 기간 내내 올리면 홈이 대회 카드로 찬다 */
 const meetHot=()=>gst()?'':meets().filter(m=>m.d>=day()&&mSt(m)[2]).map(mLi).join('');
 const meetEntry=()=>{const t=day(),U=meets().filter(m=>m.d>=t).sort((x,y)=>x.d.localeCompare(y.d)),q=mNext();return gst()||!U.length?'':`<h2>대회 일정</h2><button class="card line" data-a="meets"><span><b class="ct">앞으로 열릴 대회 ${U.length}개</b><span class="soft">다음 대회 ${md(U[0].d)} ${esc(U[0].t)}</span>${q?`<span class="soft">다음 접수 ${mAt(q.s)} ${esc(q.m.t)}${q.k==='선접수'?' 선접수':''}</span>`:''}${(n=>n?`<span class="soft">내가 나갈 대회 ${n}개</span>`:'')(goMine().length)}</span><span class="go2">보기</span></button>`};
-const evLi=e=>{const[c,t]=cnt(e),w=t&&c===t?persons(e)[0]:null,up=e.date>=day();return`<button class="card line" data-a="open" data-v="${esc(e.id)}"><span><b class="ct">${esc(e.title||e.kind)}</b><span class="soft">${esc(md(e.date))} ${esc(e.time||'')}${e.place?' · '+esc(e.place):''}</span><span class="soft">${w?'1등 '+esc(w.n):t&&c?`${c} / ${t} 입력`:`참석 ${yes(e).length+gs(e).length}명`}</span></span><span class="${up?'n':'chip'}">${up?dday(e.date):esc(e.kind)}</span></button>`};
+const evLi=e=>{const[c,t]=cnt(e),w=t&&c===t?persons(e)[0]:null;return`<button class="card line" data-a="open" data-v="${esc(e.id)}"><span><b class="ct">${esc(e.title||e.kind)}</b><span class="soft">${esc(md(e.date))} ${esc(e.time||'')}${e.place?' · '+esc(e.place):''}</span><span class="soft">${w?'1등 '+esc(w.n):t&&c?`${c} / ${t} 입력`:`참석 ${yes(e).length+gs(e).length}명`}</span></span>${over(e)?`<span class="ends"><span class="chip">${esc(e.kind)}</span>${END}</span>`:`<span class="n">${dday(e.date)}</span>`}</button>`};
 const kinds=()=>op()?['정기전','벙']:['벙'];
 function vList(){const n=next(),p=past();return`${op()?'<h2 style="margin-top:4px">새 일정 만들기</h2>':''}<div class="seg mk" ${op()?'':'style="margin-top:4px"'}>${kinds().map(k=>`<button data-a="evnew" data-v="${k}">${op()?k:k+' 만들기'}</button>`).join('')}</div>${n.length?`<h2>다가오는 일정</h2>${n.map(evLi).join('')}`:`<p class="empty">다가오는 일정이 없어요. ${op()?'위에서 골라 만들 수 있어요.':'벙은 위에서 만들 수 있어요.'}</p>`}${meetEntry()}${p.length?`<h2>지난 일정</h2>${p.map(evLi).join('')}`:''}`}
 const F={
