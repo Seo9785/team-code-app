@@ -15,6 +15,7 @@
 - `node render_game.js 20 ck "" 1.6` 은 1.6초마다 한 장씩만 뽑아 빨리 확인한다. 장면 길이를 바꾸면 312박과 mux.sh 길이도 같이 바꾼다.
 
 ## 2026-12-28 회원용 영상
-- 장면 17개, 258박 = 101.84초. `ONLY=mem python3 voice.py F2` 로 회원용 목소리만 만든다. 운영진용 장면(scenes_op.js)과 말은 아직 옛 글이다.
+- 장면 17개, 258박 = 101.84초. `ONLY=mem python3 voice.py F2` 로 회원용 목소리만 만든다. 운영진용은 장면 15개, 226박 = 89.21초 (`ONLY=op`, `SC=./scenes_op.js`).
 - 미리보기: `node render.js 20 ck2 "" 1.1`, `node board.js` 가 구성 그림 두 장을 만든다.
-- mux.sh 의 회원용 길이와 음악은 새 음악이 정해지면 바꾼다.
+- 음악은 Suno 로 만든 88초 연주곡(저장소에 넣지 않음)이다. `music_loop.py` 로 되풀이할 곳을 찾고 `music_join.py` 로 12.47초를 이어 붙인 뒤 rubberband 로 152 BPM, 101.84초에 맞춘다(bgm_mem.wav). 운영진용은 이어 붙이지 않고 89.21초로만 맞춘다(bgm_op.wav).
+- 다 만든 뒤 720p 30프레임으로 줄여 docs/start/guide.mp4 에, 5.3초 화면을 poster.jpg 에 넣는다.

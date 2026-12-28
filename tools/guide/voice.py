@@ -24,20 +24,23 @@ X=dict(mem=dict(
  end=['처음이면 초대 링크로 들어와 주세요.','이제 레인에서 만나요!']),
 op=dict(
  hook=['명단에 입금에 팀 짜기까지 바쁘셨죠?','이제 운영진님들도 볼링 치세요.'],
+ inv=['새 회원에게는 초대 링크를 보내 주세요.','옆에 있으면 QR 코드를 보여 주면 돼요.','일주일 뒤에는 저절로 막혀요.'],
  newm=['새 회원은 승인 없이 바로 써요.','모르는 사람은 내보내 주세요.'],
  new=['정기전은 날짜만 적으면 돼요.','나머지는 지난번처럼 채우고 저장해요.'],
- att=['참석은 소모임에서 받고,','앱에는 참석자만 골라 넣어 주세요.'],
+ att=['정기전 참석은 소모임에서 받고,','앱에는 참석자만 골라 넣어 주세요.'],
  pay=['통장에 돈이 들어왔으면','입금 확인을 눌러 주세요.'],
  setup=['볼링장에서 받은 레인만 적고','점수판을 열어요.','팀은 티어가 골고루 섞이게 앱이 짜요.'],
  score=['저마다 점수를 적으면 순위까지 나와요.','결과 이미지로 공유하기를 누르면','단톡방에 사진 한 장으로 가요.'],
  gap=['팀 차이가 크면 빨간 경고가 떠요.','팀 핸디를 채우고 저장해 주세요.'],
  side=['사이드는 현금을 받은 뒤에','참여 완료를 눌러 주세요.'],
+ mini=['미니게임은 게임 열기에서 골라요.','규칙은 설명 버튼으로 바로 볼 수 있어요.'],
  bill=['회비를 안 낸 사람에게 보낼 안내글도','앱이 써 줘요.'],
+ lg=['클럽 돈은 장부에서 봐요.','입금 확인을 누르면 저절로 적혀요.'],
  xls=['지난 점수와 회비는','엑셀 파일로 한 번에 받을 수 있어요.'],
- end=['운영진님들, 올해도 고생하셨어요!']))
+ end=['이제 운영진님들도 볼링만 치세요!']))
 # 어린아이 목소리: 느리게 읽힌 뒤 빨리 돌려 목과 울림을 작게 하고, 높이만 조금 더 올린다 (KID=0 이면 원래 목소리)
 import os;KID=os.environ.get('KID','1')=='1';F,P=(1.17,1.12) if KID else (1,1)
-SAY={'MVP':'엠브이피','200 클럽':'이백 클럽','운영진님들':'운영진 님들'} # 글자와 다르게 읽을 말 (띄어 읽어야 ㄴ 소리가 또렷하다)
+SAY={'QR':'큐알','7일':'칠 일','MVP':'엠브이피','200 클럽':'이백 클럽','운영진님들':'운영진 님들'} # 글자와 다르게 읽을 말 (띄어 읽어야 ㄴ 소리가 또렷하다)
 def say(x,sp):
     for a,b in SAY.items():x=x.replace(a,b)
     w=np.asarray(t.synthesize(x,sty,lang='ko',speed=sp/F,total_steps=12)[0]).ravel().astype(np.float32)
@@ -46,11 +49,11 @@ def say(x,sp):
 # 둘로 나뉜 한 문장은 이어서 읽는다: 끝에 . ? ! 가 없으면 다음 자막과 한 숨에 읽고 글자 수로 시간을 나눈다
 def trim(w):
     k=np.where(abs(w)>.012)[0];return w[max(0,k[0]-900):k[-1]+2600]
-AT={('mem','score'):{1:4.1},('mem','att'):{1:2.3},('op','score'):{1:4.0},('op','setup'):{1:4.4}} # 화면이 바뀔 때까지 기다렸다 읽는 말
+AT={('mem','score'):{1:4.1},('mem','att'):{1:2.3},('op','score'):{1:4.0},('op','setup'):{1:4.4},('op','inv'):{1:3.4}} # 화면이 바뀔 때까지 기다렸다 읽는 말
 import soundfile as sf
 beats=lambda f:json.loads(subprocess.check_output(['node','-e',f"console.log(JSON.stringify(require('{f}').map(s=>[s.n,s.b])))"]))
 KEEP=dict(x.split('=',1) for x in os.environ.get('KEEP','').split(',') if x);REDO=os.environ.get('REDO','').split(',')
-old_sub=json.load(open('sub.json')) if KEEP else {};sub=dict(old_sub);rms=lambda w:float(np.sqrt((w[abs(w)>.02]**2).mean()))
+old_sub=json.load(open('sub.json')) if KEEP or os.environ.get('ONLY') else {};sub=dict(old_sub);rms=lambda w:float(np.sqrt((w[abs(w)>.02]**2).mean()))
 for g,S in X.items():
     if g not in os.environ.get('ONLY','mem,op').split(','):continue
     if KEEP and g not in KEEP:continue
