@@ -96,7 +96,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
     play:{add:async(e,id,kind,o)=>{await rpc('play_new',{e,id,kind,o});return done('plays')},act:async(id,act,who,v)=>{await rpc('play_act',{id,act,who,v});return done('plays')}},
     log:{add:async(id,g)=>{await rpc('my_game_save',{id,day:g.d,place:g.p,r:g.r,score:g.s});return done('log')},del:async id=>{await go(sb.from('my_games').delete().eq('id',id).select('id'),1);return done('log')}},
     lane:{add:async(id,x)=>{await rpc('lane_save',{id,place:x.p,ball:x.b,stand:x.s,aim:x.a,body:x.t});return done('lane')},del:async id=>{await go(sb.from('lane_notes').delete().eq('id',id).select('id'),1);return done('lane')}},
-    push:{key:()=>rpc('push_key'),save:s=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth})},off:ep=>rpc('push_off',{ep})},
+    push:{key:()=>rpc('push_key'),api:{url,key},save:(s,old=null)=>{const k=s.toJSON();return rpc('push_save',{ep:k.endpoint,k:k.keys.p256dh,a:k.keys.auth,old})},off:ep=>rpc('push_off',{ep})},
     photo,say,ideas:{list:()=>go(sb.from('ideas').select('id,by,t:body,done,at').order('at',{ascending:false}).limit(200)),add:t=>go(sb.from('ideas').insert({by:me.id,body:t})),
       done:(id,v)=>go(sb.from('ideas').update({done:v}).eq('id',id).select('id'),1),del:id=>go(sb.from('ideas').delete().eq('id',id).select('id'),1)},refresh:all};
   // 게스트: 로그인 없이 초대받은 일정 하나만 읽는다. 실시간 대신 잠깐씩 다시 읽는다

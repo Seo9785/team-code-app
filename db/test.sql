@@ -132,7 +132,19 @@ select set_config('request.jwt.claim.sub','',false);truncate private.push_out; s
 select t.c('push daily',null,null,'x') where false;
 do $$ begin if (select string_agg(title||cardinality(ids),',' order by title) from private.push_out)='내일까지 내 주세요2,참가비를 아직 안 보냈어요2' and (select bool_or(body like '20,000원 · 시험%' and url='./#pay=evtp') from private.push_out) then raise notice 'PASS push daily'; else raise notice 'FAIL push daily %',(select string_agg(title||cardinality(ids)||body,',') from private.push_out); end if; end $$;
 do $$ declare j uuid:=(select id from private.push_out where title like '참가비%'); a jsonb; b jsonb; begin a:=public.svc_push_take(j); b:=public.svc_push_take(j); if jsonb_array_length(a->'subs')=2 and b is null and not exists(select 1 from jsonb_array_elements(a->'subs') s where s->>'k' is not null) then raise notice 'PASS push once'; else raise notice 'FAIL push once % %',a,b; end if;
- perform public.svc_push_done(j,1,1,array[t.ep('03')]); if (select count(*) from private.push_subs)=2 then raise notice 'PASS push gone'; else raise notice 'FAIL push gone'; end if; end $$;
+ perform public.svc_push_done(j,1,1,array[t.ep('03')]); if (select count(*) from private.push_subs where gone is null)=2 then raise notice 'PASS push gone'; else raise notice 'FAIL push gone'; end if; end $$;
+-- 알림 주소가 바뀌어도 이어진다: 죽은 주소는 알려 주고, 옛 주소를 댄 폰만 새 주소로 바꾸고, 스스로 이은 것은 확인 알림을 보내지 않는다
+truncate private.push_out;
+create function t.cn(q text) returns bigint language plpgsql security definer as $$ declare n bigint; begin execute q into n; return n; end $$;
+create function t.sw(o text,e text) returns text language sql as $$ select format($q$select push_swap('%s','%s','%s','%s')::int$q$,t.ep(o),t.ep(e),repeat('a',87),repeat('b',22)) $$;
+create function t.sv(e text,o text) returns text language sql as $$ select format($q$select push_save('%s','%s','%s',%L)::int$q$,t.ep(e),repeat('a',87),repeat('b',22),t.ep(o)) $$;
+select t.c('keep dead save','03',t.sv('03','03'),'n=1'),t.c('keep dead swap','anon',t.sw('03','03'),'n=1'),t.c('keep live swap','anon',t.sw('02','02'),'n=0'),t.c('keep unknown','anon',t.sw('zz','evil'),'n=0');
+select t.c('keep unknown none','svc',$q$select t.cn($z$select count(*) from private.push_subs where endpoint like '%/evil'$z$)$q$,'n=0');
+select t.c('keep swap','anon',t.sw('03','03n'),'n=0');select t.c('keep swap who','svc',$q$select t.cn($z$select count(*) from private.push_subs s join public.members m on m.id=s.member_id where s.endpoint like '%/03n' and s.gone is null and m.uid='00000000-0000-0000-0000-000000000003'$z$)$q$,'n=1'),t.c('keep swap old','svc',$q$select t.cn($z$select count(*) from private.push_subs where endpoint like '%/03'$z$)$q$,'n=0');
+select t.c('keep steal','anon',t.sw('03n','02'),'n=0'),t.c('keep host','anon',$q$select push_swap('https://fcm.googleapis.com/fcm/send/03n','https://evil.example/x',repeat('a',87),repeat('b',22))$q$,'push_subs_endpoint_check');
+select t.c('keep steal none','svc',$q$select t.cn($z$select count(*) from private.push_subs where endpoint like '%/03n' or endpoint like '%/02'$z$)$q$,'n=2');
+select t.c('keep save','02',t.sv('02n','02'),'n=0');select t.c('keep save one','svc',$q$select t.cn($z$select count(*) from private.push_subs where endpoint like '%/02%'$z$)$q$,'n=1'),t.c('keep quiet','svc',$q$select t.cn('select count(*) from private.push_out')$q$,'n=0');
+select t.c('keep private','anon',$q$select private.push_swap('a','b','c','d')$q$,'permission denied'),t.c('keep save anon','anon',t.sv('q','q'),'permission denied');
 -- 직접 보내는 일정 알림은 이제 부를 수 없다
 truncate private.push_out;
 select t.c('ping gone','01',$q$select event_ping('evtp')$q$,'permission denied'),t.c('nudge gone','01',$q$select event_nudge('evtp')$q$,'permission denied'),t.c('ping anon','anon',$q$select event_ping('evtp')$q$,'permission denied'),t.c('ping table','02','select * from private.pings','permission denied');
