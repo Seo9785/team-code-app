@@ -49,6 +49,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
       if(paid)for(const k in paid){const[a,b]=k.split('_');await rpc('paid_set',{e:id,a,b,amt:paid[k]})}
       if(card?.deck)await ev.deck(id,card);
       const x=D.events[id];if(o.players&&!D.members[me.id]?.op&&!(x?.kind==='벙'&&x.by===me.id)){await rpc('score_set',{e:id,s:Object.fromEntries(Object.entries(o.players).map(([i,p])=>[i,p.s||{}]))});delete o.players}
+      if(o.ac&&!D.members[me.id]?.op&&!(x?.kind==='벙'&&x.by===me.id)){for(const[g,v]of Object.entries(o.ac[me.id]||{}))await rpc('cover_set',{e:id,g:+g.slice(1),v:!!v});delete o.ac}
       if(Object.keys(o).length)await rpc('event_save',{e:id,p:o})},
     async set(id,v){if(!D.events[id]){const{by,at,rsvp,...p}=v;return rpc('event_save',{e:id,p})}
       const{games,teams,hw,players,plan,rsvp}=v;await rpc('event_save',{e:id,p:{games,teams,hw,players,...(plan?{plan}:{}),...(rsvp?{rsvp}:{})},rep:['players',...(rsvp?['rsvp']:[]),...(v.card?[]:['card'])]})}};

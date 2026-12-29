@@ -604,3 +604,8 @@ do $$ declare m uuid:='10000000-0000-0000-0000-000000000031'; o uuid:='10000000-
   if (select data->'players'->m::text->>'a' from public.events where id='afnew')='190' then raise notice 'PASS typed avg ignored when played'; else raise notice 'FAIL typed avg ignored when played'; end if;
   delete from public.events where id in('afnew','afplay','afold','afreal'); delete from public.members where id in(m,o);
 end $$;
+insert into public.events(id,data) select x.id,jsonb_build_object('kind','정기전','date',x.d,'games',2,'players',jsonb_build_object(:'m2'::text,'{"n":"가","s":{"g0":"190"}}'::jsonb,:'m3'::text,'{"n":"나","s":{"g0":"180"}}'::jsonb)) from (values('cvnow',private.today()),('cvold','2020-01-01'),('cvnext','2099-01-01')) x(id,d);
+select t.c('cover own','02',$q$select cover_set('cvnow',0,true)$q$,'ok'),t.c('cover kept','03',format($q$select (data->'ac'->'%s'->>'g0')::int+(data->'players'->'%s'->'s'->>'g0')::int from events where id='cvnow'$q$,:'m2',:'m2'),'n=191'),t.c('cover off','02',$q$select cover_set('cvnow',0,false)$q$,'ok'),
+ t.c('cover no score','02',$q$select cover_set('cvnow',1,true)$q$,'bad'),t.c('cover bad game','02',$q$select cover_set('cvnow',5,true)$q$,'bad'),t.c('cover null','02',$q$select cover_set('cvnow',null,true)$q$,'bad'),
+ t.c('cover not on board','01',$q$select cover_set('cvnow',0,true)$q$,'forbidden'),t.c('cover past','02',$q$select cover_set('cvold',0,true)$q$,'closed'),t.c('cover future','02',$q$select cover_set('cvnext',0,true)$q$,'closed'),t.c('cover wait','04',$q$select cover_set('cvnow',0,true)$q$,'not_member'),
+ t.c('cover by save','02',format($q$select event_save('cvnow','{"ac":{"%s":{"g0":1}}}')$q$,:'m3'),'forbidden');
