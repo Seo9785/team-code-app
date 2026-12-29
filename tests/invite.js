@@ -44,6 +44,13 @@ const tok=p=>p.evaluate(()=>localStorage.getItem('tc-join')),{defaultBrowserType
   await A.ck('mqr');ok('닫기를 누르면 QR이 닫힘',!await A.locator('#mqr').count());
   {const b=await A.locator('[data-a=minvite]').boundingBox();ok('버튼이 누르기 충분한 크기',b.height>=44,b)}ok('운영진 화면 옆으로 넘침 없음',await A.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0);
 
+  // 갤럭시에서 누르면 공유 창이 누른 흐름 안에서 뜨고, 그 앞에 우리 아이콘을 보낼 주소에 붙였다가 보던 화면으로 돌아온다
+  {const W=await open({bare:true,ctx:GAL});await W.click('[data-go=in]');await W.fill('[name=name]','운영');await W.fill('[name=pin]','111111');await W.click('form .go');await W.waitForSelector('nav button[aria-current]');await W.addLocatorHandler(W.locator('#guide'),()=>W.click('[data-u=skip]'));await W.tab('club');
+    await W.evaluate(()=>{window.__s=null;window.__ic=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>n.rel==='icon'&&window.__ic.push([location.href,n.href])))).observe(document.head,{childList:true});navigator.share=async d=>{window.__s={...d,act:navigator.userActivation.isActive,at:location.href}}});
+    const at=W.url();await W.ck('minvite');await W.waitForFunction(()=>window.__s);const r=await W.evaluate(()=>window.__s),ic=await W.evaluate(()=>window.__ic);
+    ok('갤럭시 공유 창이 뜨고 보던 화면 그대로',r.act&&r.url===`http://localhost:${PORT}/start/?j=${T1}`&&r.at===at&&W.url()===at&&await W.locator('#minv').count()===1,[r,at,W.url()]);
+    ok('보낼 주소에 우리 아이콘을 붙임',ic.length===1&&ic[0][0]===r.url&&ic[0][1]===`http://localhost:${PORT}/icons/icon3-192.png`,ic);await W.context().close()}
+
   // 4. 막은 링크나 기한이 지난 링크로 온 사람은 가입할 수 없다. 이미 가입한 회원은 그대로 쓴다
   const O=await open({j:T0});await O.click('[data-go=up]');await O.waitForSelector('#inv');ok('막은 링크는 다 적기 전에 알림',(await O.locator('#er').innerText()).includes('더 이상 쓸 수 없어요')&&!await tok(O)&&!await O.locator('[name=phone]').count(),await O.tx());await O.shot('inv_old');
   {const sec=Math.floor(Date.now()/1000)*1000,X=await open({j:INV(sec-60000)});await X.click('[data-go=up]');await X.waitForSelector('#inv');ok('기한이 지난 링크는 가입 화면 대신 안내',(await X.locator('#er').innerText()).includes('기한이 지났거나 막혀서 더 이상 쓸 수 없어요')&&!await tok(X)&&!await X.locator('[name=phone]').count(),await X.tx());await X.context().close();

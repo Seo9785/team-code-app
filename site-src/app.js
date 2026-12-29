@@ -1060,6 +1060,10 @@ function qrImg(o){const W=1080,q=o.q,px=Math.floor(840/(q.n+8)),z=px*(q.n+8),cv=
   g.fillStyle='#fff';g.fillRect(0,0,W,cv.height);g.textAlign='center';g.fillStyle='#111';g.font=`800 72px ${HF}`;g.fillText('Team CODE',W/2,130);g.fillStyle='#444';g.font=`600 40px ${BF}`;g.fillText('클럽 앱 초대',W/2,196);
   QR.draw(q,g,(W-z)/2+px*4,240+px*4,px);g.fillStyle='#111';g.font=`700 42px ${BF}`;g.fillText('폰 카메라로 비추면 가입 안내가 열려요',W/2,z+310);g.fillStyle='#444';g.font=`500 36px ${BF}`;g.fillText(o.til,W/2,z+370);return cv}
 /* 사진을 공유 창으로 보내고, 공유가 안 되는 기기에서는 내려받는다 */
+/* 안드로이드 크롬의 공유 창은 보내는 주소로 아이콘을 찾는다. 처음 보는 주소면 같은 github.io 주소의 다른 앱 아이콘을 대신 쓴다 (2026-12-29 브레인맵 로고가 뜸).
+   그래서 보내기 직전에 주소를 잠깐 바꿔 우리 아이콘을 그 주소에 붙여 두고 되돌린다. 아이콘 주소는 / 까지 다 적어야 바뀐 주소에서도 찾는다 */
+async function ownIcon(u){const l=document.querySelector('link[rel=icon]');if(!l||!/Android/.test(navigator.userAgent))return;const o=location.href,h=l.href;
+  try{history.replaceState(history.state,'',u);const n=l.cloneNode();n.href=h;l.replaceWith(n);await new Promise(r=>setTimeout(r,300))}catch(x){}finally{if(location.href===new URL(u,o).href)history.replaceState(history.state,'',o)}}
 async function giveImg(f,t){if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast(t,0,1)}
 let arm={};let evd=null; // 다 적지 못하고 나온 새 일정
@@ -1211,12 +1215,12 @@ const A={...playAct,word(v,b){word(v,b)},
   async isave(){const f=S.f;if(!f.phone)return no('핸드폰 번호를 적어 주세요.','phone');if(!f.birth)return no('생년월일을 적어 주세요.','birth');if(infoBad(f))return;if(await write(()=>store.set('info',S.me,{phone:f.phone,birth:iso(f.birth),quiet:!!f.quiet}))){S.f=null;go()}},
   lcopy(v,b){return clip(['이름\t생년월일\t나이\t전화번호',...mlist().map(m=>{const i=D.info[m.id];return[m.n,i?.birth||'',i?.birth?'만 '+age(i.birth):'',tel(i?.phone)].join('\t')})].join('\n'),b,1)},
   async invite(v,b,fresh){let t;if(!LIVE)return toast('진짜 앱에서 누르면 초대 링크가 만들어져요.');if(!await write(async()=>{t=await store.link(S.eid,fresh)}))return;const u=location.origin+location.pathname+'#guest='+t,e=E[S.eid];
-    if(navigator.share&&phone)try{return await navigator.share({title:'Team CODE',text:`[Team CODE] ${e.title||e.kind} 게스트 초대\n${when0(e)}`,url:u})}catch(x){if(x.name==='AbortError')return}
+    if(navigator.share&&phone)try{await ownIcon(u);return await navigator.share({title:'Team CODE',text:`[Team CODE] ${e.title||e.kind} 게스트 초대\n${when0(e)}`,url:u})}catch(x){if(x.name==='AbortError')return}
     try{await navigator.clipboard.writeText(u);toast('초대 링크를 복사했어요.',0,1)}catch(x){const o=$('glink');o.hidden=false;o.value=u;o.focus();o.select();toast('아래 링크를 길게 눌러 복사해 주세요.')}},
   reinvite(v,b){if(twice(b,'reinv','한 번 더 누르면 옛 링크가 끝나요'))return A.invite(v,b,true)},
   /* 회원 초대 링크: 설치 안내 화면 주소에 초대 값을 붙여 보낸다. 값은 서버가 만들고 운영진만 받는다. 7일 뒤 저절로 막힌다 */
   async minvite(){if(!LIVE)return toast('진짜 앱에서 누르면 초대 링크가 만들어져요.');const t=await invGet();if(!t)return;const{u,til}=t;
-    if(navigator.share&&phone)try{return await navigator.share({title:'Team CODE',text:'[Team CODE] 클럽 앱 초대\n이 링크로 들어와서 가입해 주세요. '+til,url:u})}catch(x){if(x.name==='AbortError')return}
+    if(navigator.share&&phone)try{await ownIcon(u);return await navigator.share({title:'Team CODE',text:'[Team CODE] 클럽 앱 초대\n이 링크로 들어와서 가입해 주세요. '+til,url:u})}catch(x){if(x.name==='AbortError')return}
     try{await navigator.clipboard.writeText(u);toast('초대 링크를 복사했어요. '+til,0,1,5000)}catch(x){const o=$('mlink');o.hidden=false;o.value=u;o.focus();o.select();toast('아래 링크를 길게 눌러 복사해 주세요. '+til)}},
   /* 초대 QR: 초대 링크와 같은 값을 폰 안에서 QR로 그린다. 한 번 더 누르면 닫는다 */
   async mqr(){if(qrv){qrv=null;return render()}const t=LIVE?await invGet():{u:'Team CODE 초대 QR 예시예요. 진짜 앱에서는 가입 링크가 들어가요.',til:'예시 QR이에요. 진짜 앱에서는 초대 링크가 들어가요.'};if(!t)return;
