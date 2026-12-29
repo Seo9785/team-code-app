@@ -1737,3 +1737,5 @@ function boot(d,st){
 }
 gate();
 }
+(async()=>{const s=document.querySelector('style[data-c]')||document.querySelector('style');if(!s||s.dataset.c==='04d737fced')return;
+  for(let i=0;i<5;i++){try{const r=await fetch('index.html?c=04d737fced'+i,{cache:'no-store'}),n=r.ok&&new DOMParser().parseFromString(await r.text(),'text/html').querySelector('style[data-c="04d737fced"]');if(n){s.textContent=n.textContent;s.dataset.c='04d737fced';return}}catch(e){}await new Promise(r=>setTimeout(r,4000))}})();

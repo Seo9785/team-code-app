@@ -1,0 +1,12 @@
+// 옛 화면 틀(index.html)과 새 app.js 가 섞여 열려도 새 모양으로 갈아입는지 점검. 사용: python3 build.py && node tests/mix.js
+const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),D=path.join(__dirname,'../docs'),T={js:'text/javascript',html:'text/html',png:'image/png',webmanifest:'application/manifest+json'};let bad=0;const ok=(n,v,g='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':g)};
+const NEW=fs.readFileSync(D+'/index.html','utf8'),css=NEW.match(/<style data-c="\w+">([^]*?)<\/style>/)[1],OLD=NEW.replace(/<style data-c="\w+">/,'<style>').replace(/[^\n{}]*\.acb[^{}]*\{[^{}]*\}/g,'').replace(/\?v=\w+/g,'');
+(async()=>{ok('옛 틀에는 올커버 모양이 없음',!OLD.split('</style>')[0].includes('.acb'));ok('새 틀은 파일에 번호가 붙음',/app\.js\?v=\w{10}"/.test(NEW));const b=await chromium.launch();
+for(const[n,index,late]of[['섞여 열림',OLD,0],['섞였고 새 틀도 한 번 늦게 옴',OLD,1],['제대로 열림',NEW,0]]){let opened=0,asked=0;
+  const s=require('http').createServer((q,r)=>{const u=new URL(q.url,'http://x'),f=path.join(D,u.pathname==='/'?'index.html':u.pathname);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.setHeader('content-type',T[f.split('.').pop()]||'text/plain');
+    if(u.pathname==='/'){opened++;return r.end(index)}if(u.searchParams.has('c')){asked++;return r.end(asked<=late?OLD:NEW)}r.end(fs.readFileSync(f))}).listen(0);await new Promise(r=>s.once('listening',r));
+  const p=await(await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'})).newPage();p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});p.on('console',m=>{if(/Content Security/.test(m.text())){bad++;console.log('CSP',m.text())}});
+  await p.goto(`http://localhost:${s.address().port}/`);await p.waitForSelector('#inst');await p.waitForTimeout(late?4800:600);
+  const g=await p.evaluate(()=>{const m=document.createElement('main'),o=document.createElement('button');m.style.width='300px';o.className='acb';o.textContent='올커버';m.append(o);document.body.append(m);const c=getComputedStyle(o);return{css:document.querySelector('style').textContent,mt:c.marginTop,w:o.offsetWidth,h:o.offsetHeight,all:m.clientWidth-parseFloat(getComputedStyle(m).paddingLeft)*2}});
+  ok(n+': 새 모양',g.css===css&&g.mt==='8px'&&g.h===48&&g.w>=g.all-1,JSON.stringify({...g,css:g.css.length}));ok(n+': 화면을 다시 열지 않음',opened===1,opened);ok(n+': 물어본 횟수',asked===(index===NEW?0:1+late),asked);s.close()}
+console.log('failures',bad);await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});

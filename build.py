@@ -27,6 +27,12 @@ h=h.replace('<title>',f'''<meta http-equiv="Content-Security-Policy" content="{c
 <title>''',1)
 h=h.replace('</style>','nav{padding-bottom:env(safe-area-inset-bottom)}.ins{width:100%;max-width:460px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink)}.ins::backdrop{background:rgb(0 0 0/.65)}.ins ol{list-style:none;margin:16px 0;padding:0;display:grid;gap:16px}.ins li{display:flex;gap:12px;align-items:flex-start}.ins svg{flex:none;width:46px;height:46px;padding:11px;border-radius:12px;background:var(--key);color:var(--gold)}#inst{margin-bottom:12px}\n</style>')
 h=h.replace('__LOGO__','icons/logo.png')
+# 올린 직후에는 서버가 파일마다 10분까지 옛것을 줄 수 있어서, 새 app.js 가 옛 모양(CSS)과 함께 열린 적이 있다 (2026-12-30).
+# 모양의 번호가 다르면 app.js 가 새 모양을 받아 갈아입힌다. 화면을 다시 열지 않아서 적던 점수는 그대로다
+css=re.search(r'<style>(.*?)</style>',h,re.S).group(1);cv=hashlib.sha256(css.encode()).hexdigest()[:10];h=h.replace('<style>',f'<style data-c="{cv}">',1)
+app+=f"""(async()=>{{const s=document.querySelector('style[data-c]')||document.querySelector('style');if(!s||s.dataset.c==='{cv}')return;
+  for(let i=0;i<5;i++){{try{{const r=await fetch('index.html?c={cv}'+i,{{cache:'no-store'}}),n=r.ok&&new DOMParser().parseFromString(await r.text(),'text/html').querySelector('style[data-c="{cv}"]');if(n){{s.textContent=n.textContent;s.dataset.c='{cv}';return}}}}catch(e){{}}await new Promise(r=>setTimeout(r,4000))}}}})();
+"""
 files={'config.js':f"window.CLUB={json.dumps({'url':URL,'key':KEY})};\n",'remote.js':(S/'remote.js').read_text(),'pwa.js':(S/'pwa.js').read_text(),'app.js':app}
 h=h.replace('<script src="app.js"></script>',''.join(f'<script src="{x}"></script>' for x in['config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js']))
 files['index.html']=h
@@ -38,4 +44,4 @@ P=['표지','처음 할 일 세 가지','안드로이드 폰에 깔기','아이�
 (D/'start/start.js').write_text((S/'start.js').read_text())
 L=['./','config.js','supabase-2.57.4.js','remote.js','pwa.js','app.js','manifest.webmanifest','icons/logo.png','icons/rules.webp','icons/icon3-192.png','icons/badge.png']
 sw=(S/'sw.js').read_text().replace('__FILES__',json.dumps(L));ver=hashlib.sha256(''.join(files.values()).encode()+sw.encode()).hexdigest()[:10]
-(D/'sw.js').write_text(sw.replace('__VER__',ver));(D/'index.html').write_text(h.replace('<html lang="ko">',f'<html lang="ko" data-ver="{ver}">',1));(D/'.nojekyll').write_text('');print('ok',ver)
+(D/'sw.js').write_text(sw.replace('__VER__',ver));h=re.sub(r'<script src="(config|remote|pwa|app)\.js"',rf'<script src="\1.js?v={ver}"',h);(D/'index.html').write_text(h.replace('<html lang="ko">',f'<html lang="ko" data-ver="{ver}">',1));(D/'.nojekyll').write_text('');print('ok',ver)
