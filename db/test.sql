@@ -592,3 +592,15 @@ do $$ begin
   insert into public.ledger(id,day,io,t,amt,by) values(gen_random_uuid(),'2099-03-03','out','간식','9000','10000000-0000-0000-0000-000000000009');
   delete from public.members where id='10000000-0000-0000-0000-000000000009';
   if (select count(*) from public.gear where member_id='10000000-0000-0000-0000-000000000009')=0 and (select count(*) from public.ledger where t='간식' and by is null)=1 then raise notice 'PASS gear removed and ledger kept with member'; else raise notice 'FAIL gear removed and ledger kept with member'; end if; end $$;
+do $$ declare m uuid:='10000000-0000-0000-0000-000000000031'; o uuid:='10000000-0000-0000-0000-000000000032'; a1 text; begin
+  insert into public.members(id,n,a,status) values(m,'에버따라',185,'ok'),(o,'다른사람',150,'ok');
+  insert into public.events(id,data) select x.id,jsonb_build_object('kind',x.k,'date',x.d,'games',2,'players',jsonb_build_object(m::text,jsonb_build_object('n','에버따라','a',200,'h',0,'s',x.s1),o::text,jsonb_build_object('n','다른사람','a',150,'h',0,'s',x.s2)),'sides','{"z":{"n":"총핀"}}'::jsonb)
+    from (values('afnew','벙','2099-05-01','{}'::jsonb,'{"g0":""}'::jsonb),('afplay','벙','2099-05-02','{}','{"g0":"150"}'),('afold','벙','2020-05-01','{}','{}')) x(id,k,d,s1,s2);
+  update public.members set a=190 where id=m;
+  if (select data->'players'->m::text->>'a'='190' and data->'players'->o::text->>'a'='150' and data->'sides'->'z'->>'n'='총핀' from public.events where id='afnew') then raise notice 'PASS avg follows empty board'; else raise notice 'FAIL avg follows empty board'; end if;
+  if (select count(*) from public.events where id in('afplay','afold') and data->'players'->m::text->>'a'='200')=2 then raise notice 'PASS avg keeps started and past boards'; else raise notice 'FAIL avg keeps started and past boards'; end if;
+  insert into public.events(id,data) values('afreal',jsonb_build_object('kind','정기전','date','2020-06-01','games',2,'players',jsonb_build_object(m::text,'{"n":"에버따라","a":190,"s":{"g0":"170"}}'::jsonb)));
+  update public.members set a=210 where id=m;
+  if (select data->'players'->m::text->>'a' from public.events where id='afnew')='190' then raise notice 'PASS typed avg ignored when played'; else raise notice 'FAIL typed avg ignored when played'; end if;
+  delete from public.events where id in('afnew','afplay','afold','afreal'); delete from public.members where id in(m,o);
+end $$;
