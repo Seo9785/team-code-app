@@ -35,7 +35,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   const soon=k=>{clearTimeout(T[k]);T[k]=setTimeout(()=>pull(k).catch(()=>{}),150)},all=()=>Promise.all(Object.keys(load).map(pull));
   const done=async(k,r)=>{await pull(k).catch(()=>soon(k));return r};
   const mem=v=>({n:v.n,a:nul(v.a),w:!!v.w,h:nul(v.h),op:!!v.op});
-  const side=async(e,s,v)=>{const act=(a,who=null,val=null)=>rpc('side_act',{e,s,act:a,who,val});if(v.off)return rpc('side_off',{e,s});if(!v.act)return rpc('side_add',{e,s,p:v});
+  const side=async(e,s,v)=>{const act=(a,who=null,val=null)=>rpc('side_act',{e,s,act:a,who,val});if(v.off)return rpc('side_off',{e,s});if(!v.act)return rpc('side_add',{e,s,p:v});if('hc'in v)return rpc('side_hc',{e,s,h:v.hc});
     if(v.p){const[i,x]=Object.entries(v.p)[0];return act(!x?'leave':v.fee?'fee':'join',i)}if(v.win&&v.open==null){const[k,i]=Object.entries(v.win)[0];return act('win',i,k)}return act(v.open?'reopen':'start')};
   const ev={
     async deck(id,k){const was=D.events[id]?.card?.deck||[],same=k.deck.every((d,t)=>was[t]&&d.length===was[t].length&&d.every((c,i)=>c.c===was[t][i].c));
