@@ -65,7 +65,7 @@ const dgAct={
   dgset(v,b){BS[b.dataset.k]=v;BS.n=30;const l=V.querySelector('.filt')?.scrollLeft;render();const o=V.querySelector('.filt');if(o)o.scrollLeft=l},dgopen(){BS.open=!BS.open;render()},dgclear(){BS.br=BS.sym=BS.rg=BS.cv='';BS.n=30;render()},
   dglb(v){BS.lb=+v;render()},dghint(v){BS.hint=BS.hint===v?'':v;render()},
   async dgask(){const q=BS.q.trim().slice(0,60);if(q&&await write(()=>store.ideas.add(`볼도감에 "${q}" 공을 넣어 주세요.`)))toast('운영진에게 남겼어요. 확인하면 도감에 넣어요.',0,1)},
-  async dgadd(v){const x=ball(v),L=gearOf(S.me);if(!x)return;if(L.some(g=>g.b===v))return toast('이미 내 공에 있어요.');if(L.length>=GMAX)return no('내 공은 서른 개까지예요. 안 쓰는 공을 먼저 지워 주세요.');const id=newId();if(await write(()=>store.gear.from(id,v,BS.lb,!L.some(g=>!g.off),x.ko))){render();toast('내 공에 넣었어요.',()=>write(()=>store.gear.del(id)).then(()=>render()))}},
+  async dgadd(v){const x=ball(v),L=gearOf(S.me);if(!x)return;if(L.some(g=>g.b===v))return toast('이미 내 공에 있어요.');if(L.length>=GMAX)return no('내 공은 50개까지예요. 안 쓰는 공을 먼저 지워 주세요.');const id=newId();if(await write(()=>store.gear.from(id,v,BS.lb,!L.some(g=>!g.off),x.ko))){render();toast('내 공에 넣었어요.',()=>write(()=>store.gear.del(id)).then(()=>render()))}},
   dgcmp(v){if(BS.cmp.includes(v))BS.cmp=BS.cmp.filter(x=>x!==v);else if(BS.cmp.length>1)return no('두 개까지 비교할 수 있어요. 아래에서 비우고 다시 골라 주세요.');else BS.cmp.push(v);if(BS.cmp.length===2)return dgAct.dgsee();render()},
   dgsee(){if(S.f?.k==='balls')BS.y=scrollY;bjump({k:'bcmp',back:S.f?.k==='balls'?S.f:{k:'balls',back:null}})},dgreset(){const c=S.f?.k==='bcmp';BS.cmp=[];c?bjump({k:'balls',back:null},BS.y):render()},
   dgadm(){if(!op())return;BS.y=scrollY;bjump({k:'badm',back:S.f,y:BS.y})},

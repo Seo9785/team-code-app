@@ -485,7 +485,7 @@ select t.c('gear blank name','02',$q$select gear_save(gen_random_uuid(),'   ',15
 select t.c('gear direct insert','02',$q$insert into gear(id,member_id,n) values(gen_random_uuid(),'10000000-0000-0000-0000-000000000002','몰래')$q$,'permission denied'),t.c('gear direct update','02',$q$update gear set n='몰래'$q$,'permission denied');
 select t.c('gear delete others','03',$q$with d as (delete from gear where id='a0000000-0000-0000-0000-000000000001' returning 1) select count(*) from d$q$,'n=0'),t.c('gear still there','02','select count(*) from gear','n=3');
 select t.c('gear delete own','02',$q$with d as (delete from gear where id='a0000000-0000-0000-0000-000000000002' returning 1) select count(*) from d$q$,'n=1');
-insert into public.gear(id,member_id,n) select gen_random_uuid(),'10000000-0000-0000-0000-000000000002','공'||g from generate_series(1,29) g;
+insert into public.gear(id,member_id,n) select gen_random_uuid(),'10000000-0000-0000-0000-000000000002','공'||g from generate_series(1,49) g;
 select t.c('gear limit','02',$q$select gear_save(gen_random_uuid(),'아홉째',15,'',false)$q$,'gear_full'),t.c('gear edit at limit','02',$q$select gear_save('a0000000-0000-0000-0000-000000000001','하이퍼셀',15,'',true)$q$,'ok'),
  t.c('gear limit is per member','03',$q$select gear_save(gen_random_uuid(),'둘째',14,'',false)$q$,'ok');
 -- 장부 (db/025): 운영진만 읽고, 함수로만 적고, 운영진만 지운다
