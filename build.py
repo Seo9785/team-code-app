@@ -3,7 +3,7 @@
 import base64,sys,hashlib,json,re,pathlib
 R=pathlib.Path(__file__).parent;S=R/'site-src';D=R/'docs'
 URL='https://qowqslcjtbfknkhqmjzb.supabase.co';KEY='sb_publishable_k53MqR4F6-N_TBHp1YCGmQ_yBl9FGCG'
-app=(S/'app.js').read_text().replace('/*__MOTION__*/',(S/'motion.js').read_text()).replace('/*__PLAY__*/',(S/'play.js').read_text()+(S/'how.js').read_text()).replace('/*__DOGAM__*/',(S/'dogam.js').read_text()).replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0]).replace('/*__QR__*/',(S/'qr.js').read_text().split('if(typeof module')[0])
+app=(S/'app.js').read_text().replace('/*__MOTION__*/',(S/'motion.js').read_text()).replace('/*__PLAY__*/',(S/'play.js').read_text()+(S/'how.js').read_text()).replace('/*__DOGAM__*/',(S/'dogam.js').read_text()).replace('/*__BAG__*/',(S/'bag.js').read_text()).replace('/*__BADGE__*/',(S/'badge.js').read_text().split('if(typeof module')[0]).replace('/*__QR__*/',(S/'qr.js').read_text().split('if(typeof module')[0])
 if 'preview' in sys.argv:
     h=(S/'index.html').read_text().replace('__LOGO__','data:image/png;base64,'+base64.b64encode((D/'icons/logo.png').read_bytes()).decode()).replace('<script src="app.js"></script>','<script>\n'+app.replace('icons/rules.webp','data:image/webp;base64,'+base64.b64encode((D/'icons/rules.webp').read_bytes()).decode())+'</script>');(R/'tests/preview.html').write_text(h);sys.exit()
 def cut(s,t):
@@ -12,7 +12,7 @@ def cut(s,t):
 cut('/* 미리보기 놀이 */','/* 미리보기 놀이 끝 */');cut('/* 미리보기용 예시 자료','function boot(');cut('const localStore=','let tt,did')
 app=app.replace('st||localStore(seed())','st');cut('window.claude?.hot?.snapshot','if(LIVE)gate();');app=app[:app.index('if(LIVE)gate();')]+'gate();\n}\n'
 assert 'localPlay' not in app and 'seed(' not in app and 'localStore' not in app and 'claude' not in app
-assert 'howB=' in app and 'playBox=' in app and 'dgAct=' in app and 'DOGAM' not in app  # 설명 창이 빠진 채 올라가 게임 탭이 멈춘 적이 있다 (2026-12-28 고침)
+assert 'howB=' in app and 'playBox=' in app and 'dgAct=' in app and 'bagAct=' in app and 'DOGAM' not in app and 'BAGSEED' not in app  # 설명 창이 빠진 채 올라가 게임 탭이 멈춘 적이 있다 (2026-12-28 고침)
 h=(S/'index.html').read_text()
 h=re.sub(r'<div id="pv">.*?</div></div>\n','',h,flags=re.S);h=re.sub(r'<meta name="claude:search".*?>\n','',h);h=re.sub(r'#pv\{.*\n','',h)
 assert '#pv' not in h and 'id="who"' not in h

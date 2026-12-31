@@ -15,20 +15,21 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
 
     // 1. 내 공 (회원 박서준 m3)
     await me('m3');await mine();
-    ok('내 공: 머리글과 예시 한 개',(await tx('#gear'))==='내 공|1 / 8개'&&(await tx('#v .gl'))==='검정 우레탄 주력|15파운드 · 짧은 패턴|고치기',[await tx('#gear'),await tx('#v .gl')]);
-    await tap('#v [data-a=gnew]');ok('공 적기: 이미 공이 있으면 주력은 아니에요로 시작',(await tx('#v .k-main .on'))==='아니에요'&&(await tx('#v .k-lb .on'))==='모름'&&(await tx('#v h2'))==='공 적기');ok('공 적기 화면이 옆으로 안 넘침',await ov()<=0,await ov());await shot('gear_new');
+    ok('볼백: 머리글과 예시 한 개',(await tx('#gear'))==='마이볼백|1개'&&(await tx('#v .bagc')).startsWith('주력은 검정 우레탄'),[await tx('#gear'),await tx('#v .bagc')]);await tap('#v .bagc');
+    const edit=async()=>{await tap('#v .mbl');await p.locator('#v [data-a=gedit]').last().click();await p.waitForTimeout(320)};
+    await tap('#v [data-a=gnew]');ok('공 적기: 이미 공이 있으면 주력은 아니에요로 시작',(await tx('#v .k-main .on'))==='아니에요'&&(await tx('#v .w5g .on'))==='모름'&&(await tx('#v .bh'))==='공 적기|취소');ok('공 적기 화면이 옆으로 안 넘침',await ov()<=0,await ov());await shot('gear_new');
     await tap('#v [data-a=gsave]');ok('이름 없이 저장하면 알리고 그대로',(await toast()).includes('공 이름을 적어 주세요.')&&await p.locator('#f-n').count()===1,await toast());
     const X='<img src=x onerror=alert(1)>';await p.fill('#f-n',X);await tap('#v [data-a=set][data-k=lb][data-v="14"]');await p.fill('#f-t','김하늘');await tap('#v [data-a=set][data-k=main][data-v="1"]');await tap('#v [data-a=gsave]');
     let G=await gear('m3'),N=G.find(x=>x.n===X);
-    ok('저장: 내 이름으로 적히고 주력은 하나만',G.length===2&&N&&N.lb===14&&N.t==='김하늘'&&N.main===true&&G.find(x=>x.id==='g3').main===false&&(await toast()).includes('공을 적었어요.'),[G,await toast()]);
-    ok('화면: 주력이 맨 위, 2 / 8개',(await tx('#gear'))==='내 공|2 / 8개'&&(await tx('#v .gl')).startsWith(X+' 주력|14파운드 · 김하늘|고치기|검정 우레탄|15파운드 · 짧은 패턴|고치기'),await tx('#v .gl'));
-    ok('공 이름과 메모는 글자 그대로 (그림이나 이름 뱃지가 안 붙음)',await p.evaluate(()=>!document.querySelector('.gl img')&&[...document.querySelectorAll('.gl .raw')].every(o=>!o.querySelector('svg,img,.tb'))));await shot('gear');
-    await p.locator('#v [data-a=gedit]').first().click();await p.waitForTimeout(320);ok('고치기: 적어 둔 값이 들어 있음',(await tx('#v h2'))==='공 고치기'&&await p.inputValue('#f-n')===X&&(await tx('#v .k-lb .on'))==='14'&&(await tx('#v .k-main .on'))==='주력으로 써요');
+    ok('저장: 내 이름으로 적히고 주력은 하나만',G.length===2&&N&&N.lb===14&&N.t==='김하늘'&&N.main===true&&G.find(x=>x.id==='g3').main===false&&(await toast()).includes('볼백에 공을 넣었어요.'),[G,await toast()]);
+    ok('화면: 주력이 맨 위',(await tx('#v .mbl')).startsWith(X+' 주력|14파운드|김하늘'),await tx('#v .mbl'));
+    ok('공 이름과 메모는 글자 그대로 (그림이나 이름 뱃지가 안 붙음)',await p.evaluate(()=>!document.querySelector('.mbl img')&&[...document.querySelectorAll('.mbl .raw')].every(o=>!o.querySelector('svg,img,.tb'))));await shot('gear');
+    await edit();ok('고치기: 적어 둔 값이 들어 있음',(await tx('#v .bh'))==='공 고치기|취소'&&await p.inputValue('#f-n')===X&&(await tx('#v .w5g .on'))==='14'&&(await tx('#v .k-main .on'))==='주력으로 써요');
     await p.fill('#f-n','새 공');await tap('#v [data-a=gsave]');G=await gear('m3');ok('고치면 같은 줄이 바뀜',G.length===2&&G.find(x=>x.id===N.id)?.n==='새 공'&&(await toast()).includes('공을 고쳤어요.'),[G,await toast()]);
-    await p.locator('#v [data-a=gedit]').first().click();await p.waitForTimeout(320);await tap('#v [data-a=gdel]');ok('지우기는 한 번 더 물음',(await tx('#v [data-a=gdel]'))==='한 번 더 누르면 지워져요'&&(await gear('m3')).length===2);
-    await tap('#v [data-a=gdel]');G=await gear('m3');ok('두 번째에 지워짐',G.length===1&&G[0].id==='g3'&&(await tx('#gear'))==='내 공|1 / 8개',G);
+    await p.locator('#v [data-a=gedit]').last().click();await p.waitForTimeout(320);await tap('#v [data-a=gdrop]');ok('지우기는 확인 창으로 물음',(await tx('#sure')).startsWith('이 공을 지울까요?')&&(await gear('m3')).length===2);
+    await tap('#sure .del');G=await gear('m3');ok('지워짐',G.length===1&&G[0].id==='g3'&&await p.locator('#v .mbl').count()===1,G);
     for(let i=1;i<8;i++){await tap('#v [data-a=gnew]');await p.fill('#f-n','공'+i);await tap('#v [data-a=gsave]')}
-    ok('여덟 개가 되면 공 적기 버튼이 없음',(await gear('m3')).length===8&&(await tx('#gear'))==='내 공|8 / 8개'&&!await p.locator('#v [data-a=gnew]').count(),await tx('#gear'));ok('내 기록 화면이 옆으로 안 넘침',await ov()<=0,await ov());
+    ok('여덟 개를 넘게 적을 수 있음',(await gear('m3')).length===8&&await p.locator('#v [data-a=gnew]').count()===1);await tap('#v [data-a=dgback]');ok('내 기록 화면이 옆으로 안 넘침',await ov()<=0,await ov());
 
     // 2. 내 기록 카드 사진 (본인만)
     {const B=p.locator('#v [data-a=meimg]'),r=await B.boundingBox();ok('내 기록에 카드 사진 버튼',await B.count()===1&&(await B.innerText())==='내 기록 카드 사진으로 보내기'&&r.height>=44,r);await p.waitForTimeout(700);
@@ -39,7 +40,7 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
         return{bg:[...g.getImageData(8,8,1,1).data].slice(0,3).join(),name:row(262,72,700).ink,ever:row(560,72,700).ink,bars:row(1168,72,1008)}},z.toString('base64'));
       ok('사진 내용: 바탕색, 이름, 에버 숫자, 최근 8게임 막대와 최고 점수 금색',px.bg==='12,13,16'&&px.name>40&&px.ever>100&&px.bars.runs===8&&px.bars.gold>60,px)}
     await me('m1');await nav('rank');await tap('#tabs [data-a=rv][data-v=rank]');await p.locator('#v [data-a=who]',{hasText:'박서준'}).first().click();await p.waitForTimeout(350);
-    ok('다른 회원이 보면 쓰는 공만 보이고 고치기와 카드 사진 버튼은 없음 (주력이던 공을 지워서 주력 표시는 없음)',(await tx('#gear'))==='쓰는 공|8개'&&(await tx('#v .gl')).startsWith('검정 우레탄|15파운드 · 짧은 패턴|공1|공2')&&!await p.locator('#v [data-a=gedit],#v [data-a=gnew],#v [data-a=meimg]').count(),[await tx('#gear'),await tx('#v .gl')]);await shot('gear_other');
+    ok('다른 회원이 보면 볼백 입구가 보이고 카드 사진 버튼은 없음',(await tx('#gear'))==='박서준님의 볼백|8개'&&!await p.locator('#v [data-a=gedit],#v [data-a=gnew],#v [data-a=meimg]').count(),await tx('#gear'));await shot('gear_other');
     await tap('#v [data-a=who][data-v=""]');await p.locator('#v [data-a=who]',{hasText:'최지우'}).first().click();await p.waitForTimeout(350);ok('공을 안 적은 회원은 쓰는 공 칸이 없음',!await p.locator('#gear').count()&&(await tx('#v')).includes('최지우'));await tap('#v [data-a=who][data-v=""]');
 
     // 3. 안 낸 돈 한 번에 안내 (운영진 김하늘 m1)
@@ -84,9 +85,9 @@ const K='teamcode-preview-12',TODAY='2026-12-27',won=n=>n.toLocaleString('en-US'
     ok('자주 묻는 것 (운영진): 기록 카드, 내 공, 장부, 전날 알림',['내 기록 카드는 어디서 만들어요?','내 공은 누가 봐요?','장부는 누가 봐요?','전날 저녁 7시쯤 폰 알림으로 한 번 알려 드려요.'].every(x=>t.includes(x)),t.slice(-900));await tap('#guide [data-u=done]');
 
     // 6. 새로 생긴 기능: 지난 판을 확인한 사람에게는 새 판만
-    await nav('home');t=await tx('#v .news');ok('운영진: 못 본 것만 (지난 판 소식은 다시 안 나옴)',/^새로 생긴 기능\|볼도감\|.+\|앞서 생긴 것: 올커버 버튼, 게임 설명, 벙 참석하기, 내 기록 카드, 내 공, 대회 전날 알림, 장부와 한 번에 안내, 초대 QR\|확인했어요$/.test(t),t);
-    await me('m4');await nav('home');t=await tx('#v .news');ok('회원: 운영진용 소식(장부, 초대 QR)은 뺌',/^새로 생긴 기능\|볼도감\|.+\|앞서 생긴 것: 올커버 버튼, 게임 설명, 벙 참석하기, 내 기록 카드, 내 공, 대회 전날 알림\|확인했어요$/.test(t),t);await shot('news');ok('홈이 옆으로 안 넘침',await ov()<=0,await ov());
-    await tap('#v .news button');ok('확인하면 사라지고 다시 안 나옴',!await p.locator('#v .news').count()&&await p.evaluate(()=>localStorage.getItem('tc-news-m4'))==='2026-12-31');
+    await nav('home');t=await tx('#v .news');ok('운영진: 못 본 것만 (지난 판 소식은 다시 안 나옴)',/^새로 생긴 기능\|마이볼백\|.+\|앞서 생긴 것: 볼도감, 올커버 버튼, 게임 설명, 벙 참석하기, 내 기록 카드, 내 공, 대회 전날 알림, 장부와 한 번에 안내, 초대 QR\|확인했어요$/.test(t),t);
+    await me('m4');await nav('home');t=await tx('#v .news');ok('회원: 운영진용 소식(장부, 초대 QR)은 뺌',/^새로 생긴 기능\|마이볼백\|.+\|앞서 생긴 것: 볼도감, 올커버 버튼, 게임 설명, 벙 참석하기, 내 기록 카드, 내 공, 대회 전날 알림\|확인했어요$/.test(t),t);await shot('news');ok('홈이 옆으로 안 넘침',await ov()<=0,await ov());
+    await tap('#v .news button');ok('확인하면 사라지고 다시 안 나옴',!await p.locator('#v .news').count()&&await p.evaluate(()=>localStorage.getItem('tc-news-m4'))==='2027-01-01');
     await mine();await tap('header [data-a=guide]');await tap('#guide [data-u=faq]');await p.waitForTimeout(500);t=await p.locator('#guide').evaluate(o=>o.textContent);ok('자주 묻는 것 (회원): 장부 얘기는 없음',t.includes('내 공은 누가 봐요?')&&!t.includes('장부는 누가 봐요?'));await tap('#guide [data-u=done]');
 
     // 7. 모두 냈으면 안 낸 돈 모음이 없음

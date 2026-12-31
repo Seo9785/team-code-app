@@ -4,7 +4,7 @@ const{chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=req
 const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8187),T=fs.mkdtempSync(path.join(os.tmpdir(),'qrui-'));
 const EX='Team CODE 초대 QR 예시예요. 진짜 앱에서는 가입 링크가 들어가요.';
 const open=async(b,w,h,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:O?2:1,hasTouch:true,isMobile:true,timezoneId:'Asia/Seoul',acceptDownloads:true,reducedMotion:o.still?'reduce':'no-preference'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
-  await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2026-12-31')}});
+  await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2027-01-01')}});
   await p.goto('http://localhost:8187/');await p.waitForSelector('#splash',{state:'detached'});
   p.tap=async x=>{await p.click(x);await p.waitForTimeout(o.still?250:700)};p.me=async m=>{await p.selectOption('#who',m);await p.waitForTimeout(300)};p.menu=async()=>{await p.click('nav [data-v=club], header [data-v=club]');await p.waitForTimeout(300)};
   p.ov=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);p.shot=async n=>{if(O){await p.waitForTimeout(300);await p.screenshot({path:`${O}/qr_${w}_${n}.png`})}};return p};
