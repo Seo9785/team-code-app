@@ -3,7 +3,7 @@ const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2],K='team
 const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8203);
 (async()=>{const b=await chromium.launch();for(const[w,h]of[[390,844],[320,568],[280,653]]){console.log('---',w);
   const p=await(await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:O?2:1,hasTouch:true,isMobile:true,reducedMotion:'reduce'})).newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
-  await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2026-12-28')}});
+  await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2026-12-31')}});
   await p.goto('http://localhost:8203/');await p.waitForSelector('#splash',{state:'detached'});
   const tap=async x=>{await p.locator(x).first().click();await p.waitForTimeout(200)},me=async m=>{await p.selectOption('#who',m);await p.waitForTimeout(250)},shot=async n=>{if(O)await p.screenshot({path:`${O}/how${w}_${n}.png`})},
     data=async()=>JSON.parse(await p.evaluate(K=>localStorage.getItem(K),K)),put=async f=>{const d=await data();f(d);await p.evaluate(([K,d])=>localStorage.setItem(K,d),[K,JSON.stringify(d)]);await p.reload();await p.waitForSelector('#splash',{state:'detached'})},

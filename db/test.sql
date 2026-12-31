@@ -609,3 +609,21 @@ select t.c('cover own','02',$q$select cover_set('cvnow',0,true)$q$,'ok'),t.c('co
  t.c('cover no score','02',$q$select cover_set('cvnow',1,true)$q$,'bad'),t.c('cover bad game','02',$q$select cover_set('cvnow',5,true)$q$,'bad'),t.c('cover null','02',$q$select cover_set('cvnow',null,true)$q$,'bad'),
  t.c('cover not on board','01',$q$select cover_set('cvnow',0,true)$q$,'forbidden'),t.c('cover past','02',$q$select cover_set('cvold',0,true)$q$,'closed'),t.c('cover future','02',$q$select cover_set('cvnext',0,true)$q$,'closed'),t.c('cover wait','04',$q$select cover_set('cvnow',0,true)$q$,'not_member'),
  t.c('cover by save','02',format($q$select event_save('cvnow','{"ac":{"%s":{"g0":1}}}')$q$,:'m3'),'forbidden');
+
+-- 볼도감 (db/033)
+select t.c('ball anon read','anon','select count(*) from balls','permission denied'),t.c('ball anon save','anon',$q$select ball_save('x1','{"ko":"공","br":"가"}')$q$,'permission denied'),
+ t.c('ball stranger read','05','select count(*) from balls','n=0'),t.c('ball member save','02',$q$select ball_save('x1','{"ko":"공","br":"가"}')$q$,'forbidden'),t.c('ball member direct','02',$q$insert into balls(id,br,ko) values('x1','가','공')$q$,'permission denied');
+select t.c('ball op save','01',$q$select ball_save('x1','{"ko":" 시험 공 ","en":"Test","br":"시험","cv":"펄","sym":false,"yr":2026,"sp":{"15":[2.48,0.05,0.017],"14":[2.5,null]},"url":"https://a.kr/1"}')$q$,'ok');
+select t.c('ball member read','02',$q$select ko||'/'||br||'/'||sym||'/'||(sp->'15'->>1) from balls where id='x1'$q$,'n=시험 공/시험/false/0.05');
+select t.c('ball bad rg','01',$q$select ball_save('x2','{"ko":"공","br":"가","sp":{"15":[1.2]}}')$q$,'balls_sp_check'),t.c('ball bad weight','01',$q$select ball_save('x2','{"ko":"공","br":"가","sp":{"9":[2.5]}}')$q$,'balls_sp_check'),
+ t.c('ball sp text','01',$q$select ball_save('x2','{"ko":"공","br":"가","sp":{"15":["<b>"]}}')$q$,'balls_sp_check'),t.c('ball bad url','01',$q$select ball_save('x2','{"ko":"공","br":"가","url":"javascript:alert(1)"}')$q$,'balls_url_check'),
+ t.c('ball bad cover','01',$q$select ball_save('x2','{"ko":"공","br":"가","cv":"나무"}')$q$,'balls_cv_check'),t.c('ball no name','01',$q$select ball_save('x2','{"ko":" ","br":"가"}')$q$,'bad'),t.c('ball bad id','01',$q$select ball_save('X 2','{"ko":"공","br":"가"}')$q$,'balls_id_check');
+delete from public.gear where member_id='10000000-0000-0000-0000-000000000002';
+select t.c('gear from ball','02',$q$select gear_from('b0000000-0000-0000-0000-000000000001','x1',15,true)$q$,'ok'),t.c('gear from none','02',$q$select gear_from(gen_random_uuid(),'nope',15,false)$q$,'no_ball'),t.c('gear from stranger','05',$q$select gear_from(gen_random_uuid(),'x1',15,false)$q$,'not_member'),
+ t.c('gear from taken id','03',$q$select gear_from('b0000000-0000-0000-0000-000000000001','x1',15,false)$q$,'bad');
+select t.c('gear linked','03',$q$select n||'/'||lb||'/'||ball||'/'||main from gear where id='b0000000-0000-0000-0000-000000000001'$q$,'n=시험 공/15/x1/true');
+select t.c('old gear_save keeps link','02',$q$select gear_save('b0000000-0000-0000-0000-000000000001','내 별명',14,'메모',true)$q$,'ok'),t.c('link kept','02',$q$select n||'/'||ball from gear where id='b0000000-0000-0000-0000-000000000001'$q$,'n=내 별명/x1');
+select t.c('ball member del','02',$q$select ball_del('x1')$q$,'forbidden'),t.c('ball op del','01',$q$select ball_del('x1')$q$,'ok'),t.c('gear stays after ball del','02',$q$select n||'/'||coalesce(ball,'없음') from gear where id='b0000000-0000-0000-0000-000000000001'$q$,'n=내 별명/없음');
+select t.c('ball pic up member','02',$q$insert into storage.objects(bucket_id,name) values('balls','x1.webp')$q$,'row-level security'),t.c('ball pic up op','01',$q$insert into storage.objects(bucket_id,name) values('balls','x1.webp')$q$,'ok'),
+ t.c('ball pic bad name','01',$q$insert into storage.objects(bucket_id,name) values('balls','a/x1.html')$q$,'row-level security');
+select t.c('ball pic see','02',$q$select count(*) from storage.objects where bucket_id='balls'$q$,'n=1'),t.c('ball pic stranger','05',$q$select count(*) from storage.objects where bucket_id='balls'$q$,'n=0'),t.c('ball pic del member','02',$q$with d as (delete from storage.objects where bucket_id='balls' returning 1) select count(*) from d$q$,'n=0');

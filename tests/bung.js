@@ -6,7 +6,7 @@ const K='teamcode-preview-12';
 (async()=>{const b=await chromium.launch();
   for(const[w,h,rm]of[[390,844,0],[320,568,1]]){console.log(`--- ${w}x${h}${rm?' 동작 줄이기':''}`);
     const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:O?2:1,hasTouch:true,isMobile:true,timezoneId:'Asia/Seoul',reducedMotion:rm?'reduce':'no-preference'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
-    await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2026-12-28')}});
+    await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2026-12-31')}});
     await p.goto('http://localhost:8189/');await p.waitForSelector('#splash',{state:'detached'});
     const tap=async x=>{await p.click(x);await p.waitForTimeout(350)},me=async m=>{await p.selectOption('#who',m);await p.waitForTimeout(300)},home=async()=>{if(await p.locator('#v [data-a=cancel]').count())await tap('#v [data-a=cancel]');await tap('nav button[data-v=home]')};
     const ev=id=>p.evaluate(([K,id])=>JSON.parse(localStorage.getItem(K)||'{}').events?.[id],[K,id]),rs=async id=>Object.entries((await ev(id))?.rsvp||{}).filter(x=>x[1]==='yes').map(x=>x[0]).sort().join(','),toast=()=>p.locator('#toast').innerText();
