@@ -60,6 +60,7 @@ const remote=({url,key,lib,api=url+'/rest/v1'})=>{
   /* 볼도감: 한 번에 1,000줄까지만 오니 나눠 받는다. 사진은 회원만 보는 보관함(balls)에 있고, 주소는 다른 사진과 같은 방식으로 이 폰에 적어 둔다 */
   const BB=sb.storage?.from('balls'),bk=p=>'balls/'+p,balls={async list(){const o=[];for(let i=0;;i+=1000){const a=await go(sb.from('balls').select('id,br,en,ko,al,cv,cover,core,sym,fin,yr,sp,src,url,pic,ord').order('id').range(i,i+999));o.push(...a);if(a.length<1000)return o}},
     peek:p=>U[bk(p)]?.[1]>Date.now()?U[bk(p)][0]:'',
+    some:I=>go(sb.from('balls').select('id,br,en,ko,al,cv,cover,core,sym,fin,yr,sp,src,url,pic,ord').in('id',I)),
     async urls(L){const need=L.filter(p=>!balls.peek(p));for(let i=0;i<need.length;i+=100){const r=await BB.createSignedUrls(need.slice(i,i+100).map(p=>p+'.webp'),604800);if(r.error)throw fail(r.error.message);for(const x of r.data)if(x.signedUrl)U[bk(x.path.replace(/\.webp$/,''))]=[x.signedUrl,Date.now()+6*864e5]}if(need.length)keepU();return Object.fromEntries(L.map(p=>[p,balls.peek(p)]))},
     async put(p,b){const r=await BB.upload(p+'.webp',b,{contentType:b.type||'image/webp',cacheControl:'31536000'});if(r.error)throw fail(r.error.message)},
     save:(id,p)=>rpc('ball_save',{id,p}),del:id=>rpc('ball_del',{id})};

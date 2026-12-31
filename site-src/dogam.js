@@ -1,6 +1,6 @@
 /* 볼도감: 공을 찾고, 스펙을 보고, 둘을 견주고, 내 공에 넣는다. 목록은 처음 열 때 한 번 받는다. 표가 아직 없으면 화면이 이 기능을 숨긴다 */
-const BW=[16,15,14,13,12],CVS=['솔리드','펄','하이브리드','우레탄','폴리'],BS={q:'',cv:'',br:'',sym:'',rg:'',open:0,n:30,lb:15,cmp:[],y:0},BL={on:0,L:null,m:{}};
-const dgOn=()=>gearOn()&&!!store?.balls,f3=n=>n.toFixed(3),ball=id=>BL.m[id];
+const BW=[16,15,14,13,12],CVS=['솔리드','펄','하이브리드','우레탄','폴리'],BS={q:'',cv:'',br:'',sym:'',rg:'',open:0,n:30,lb:15,cmp:[],y:0},BL={on:0,L:null,m:{},g:{},t:{}};
+const dgOn=()=>gearOn()&&!!store?.balls,f3=n=>n.toFixed(3),ball=id=>BL.m[id]||!BL.L&&BL.g[id]||undefined;
 /* 소리가 비슷한 글자(ㅐ와 ㅔ, 된소리)를 같게 보고 찾는다 */
 const bnorm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\s\-_.,'’/()]/g,'').replace(/ᅢ/g,'ᅦ').replace(/ᅤ/g,'ᅨ').replace(/[ᅫᅬ]/g,'ᅰ').replace(/ᄁ/g,'ᄀ').replace(/ᄄ/g,'ᄃ').replace(/ᄈ/g,'ᄇ').replace(/ᄊ/g,'ᄉ').replace(/ᄍ/g,'ᄌ').replace(/[ᆺᆻᆮᇀᆽᆾ]/g,'ᆮ');
 const bset=L=>{BL.L=L;BL.m=Object.fromEntries(L.map(x=>[x.id,x]));for(const x of L)x._=bnorm([x.br,BAL[x.br]||'',x.en,x.ko,x.al].join('|'))};
@@ -37,9 +37,9 @@ const dgF={
     <div class="filt" role="group" aria-label="커버스톡"><button data-a="dgopen" aria-expanded="${!!BS.open}" class="${bnf()?'on':''}">필터${bnf()?' '+bnf():''}</button>${[['','모든 커버'],...CVS.map(c=>[c,c])].map(c=>bchip('cv',...c)).join('')}</div>
     ${BS.open?`<div class="card panel"><h3>브랜드</h3><div class="chips">${bchip('br','','전체')}${br.map(b=>bchip('br',b,b)).join('')}</div><h3>코어 모양</h3><div class="chips">${bchip('sym','','전체')}${bchip('sym','1','대칭')}${bchip('sym','0','비대칭')}</div><h3>RG (낮을수록 빨리 굴러요)</h3><div class="chips">${BRG.map(r=>bchip('rg',...r)).join('')}</div>${bnf()?'<button class="wide" data-a="dgclear">필터 모두 풀기</button>':''}</div>`:''}
     ${op()&&BL.L?`<button class="card line" data-a="dgadm" style="margin-top:12px"><span><b class="ct">도감 채우기</b><span class="soft">운영진만 보여요</span></span><span class="go2">열기</span></button>`:''}<div id="bres">${bres()}</div>${btray()}`},
-  ball(){const x=ball(S.f.id);if(!x)return bhead('볼도감','목록으로')+(BL.L?'<div class="card"><b class="ct">도감에서 빠진 공이에요</b></div>':bres());
+  ball(){const x=ball(S.f.id),bk=S.f.back?'목록으로':'내 공으로';if(!x)return bhead('볼도감',bk)+(BL.L?'<div class="card"><b class="ct">도감에서 빠진 공이에요</b></div>':bres());
     const s=bsp(x,BS.lb),z=bsp(x,0),my=gearOf(S.me).find(g=>g.b===x.id),inC=BS.cmp.includes(x.id),bars=v=>bbar('rg','RG',v[0],2.46,2.7,'빨리 굴러요','늦게 굴러요')+(v[1]!=null?bbar('df','DIFF',v[1],0,.06,'훅이 작아요','훅이 커요'):'');
-    return bhead('볼도감','목록으로')+`<div class="center">${orb(x.pic,'xl')}<h2 class="raw">${esc(x.ko)}</h2><span class="soft raw">${esc([x.en!==x.ko?x.en:'',bsub(x)].filter(Boolean).join(' · '))}</span></div>
+    return bhead('볼도감',bk)+`<div class="center">${orb(x.pic,'xl')}<h2 class="raw">${esc(x.ko)}</h2><span class="soft raw">${esc([x.en!==x.ko?x.en:'',bsub(x)].filter(Boolean).join(' · '))}</span></div>
     <div class="card spec">${w5()}<span class="soft" style="margin-top:8px">${s||!z?BS.lb+'파운드 기준':'자료에 무게가 안 적힌 숫자예요'}</span>${s||z?bars(s||z):`<p class="empty">${bhas(x)?'이 무게의 숫자는 확인 중이에요. 다른 무게를 눌러 보세요.':'RG와 DIFF를 확인하고 있어요. 내 공에는 지금 바로 넣을 수 있어요.'}</p>`}</div>
     <div class="card">${bdl([['코어',esc(x.core)],['코어 모양',bsy(x)],['비대칭 정도 (ASY)',(s||z)?.[2]?f3((s||z)[2]):''],['커버스톡',esc(x.cover||x.cv)],['공장 표면',esc(x.fin)],['한국 소개',x.yr?x.yr+'년':''],['자료와 사진',x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.src||'원문')}</a>`:esc(x.src||'운영진 입력')]])}</div>
     <div class="acts"><button class="${my?'':'go'}" data-a="dgadd" data-v="${esc(x.id)}">${my?'내 공에 있어요':`${BS.lb}파운드로 내 공에 추가`}</button><button data-a="dgcmp" data-v="${esc(x.id)}" class="${inC?'on':''}" ${bhas(x)?'':'disabled'}>${inC?'비교에서 빼기':'비교하기'}</button></div>${op()?`<button class="wide" data-a="dgedit" data-v="${esc(x.id)}">도감 고치기 (운영진)</button>`:''}${btray()}`},
@@ -59,8 +59,8 @@ const dgF={
 const bjump=(f,y=0)=>{S.f=f;blast={};go();scrollTo(0,y)};
 const dgAct={
   dogam(){if(!dgOn())return;BS.y=0;S.f={k:'balls',back:null};go();pullB()},dgagain(){BL.err=0;const p=pullB(1);render();return p},
-  dgback(){const f=S.f;if(f.k==='ball'||f.k==='bcmp')return bjump(f.back||{k:'balls',back:null},f.back?.k==='balls'||!f.back?BS.y:0);bjump(f.back||null,f.y||0);if(!S.f)$('gear')?.scrollIntoView({block:'center'})},
-  dgball(v){const f=S.f,y=scrollY;if(f?.k==='balls')BS.y=y;const g=gearOf(S.me).find(g=>g.b===v),x=ball(v);if(g?.lb&&BW.includes(g.lb))BS.lb=g.lb;else if(x&&!bsp(x,BS.lb)){const w=[15,14,16,13,12].find(w=>bsp(x,w));if(w)BS.lb=w}BS.hint='';bjump({k:'ball',id:v,back:f||null});pullB()},
+  dgback(){const f=S.f;if(f.k==='ball'||f.k==='bcmp')return bjump(f.back||(f.k==='ball'?null:{k:'balls',back:null}),f.back?.k==='balls'?BS.y:f.k==='ball'?f.y||0:BS.y);bjump(f.back||null,f.y||0);if(!S.f)$('gear')?.scrollIntoView({block:'center'})},
+  dgball(v,o){const f=S.f,y=scrollY;if(f?.k==='balls')BS.y=y;const g=o?.dataset.lb!=null?{lb:+o.dataset.lb}:gearOf(S.me).find(g=>g.b===v),x=ball(v);if(g?.lb&&BW.includes(g.lb))BS.lb=g.lb;else if(x&&!bsp(x,BS.lb)){const w=[15,14,16,13,12].find(w=>bsp(x,w));if(w)BS.lb=w}BS.hint='';bjump({k:'ball',id:v,back:f||null,y});pullB()},
   dgset(v,b){BS[b.dataset.k]=v;BS.n=30;const l=V.querySelector('.filt')?.scrollLeft;render();const o=V.querySelector('.filt');if(o)o.scrollLeft=l},dgopen(){BS.open=!BS.open;render()},dgclear(){BS.br=BS.sym=BS.rg=BS.cv='';BS.n=30;render()},
   dglb(v){BS.lb=+v;render()},dghint(v){BS.hint=BS.hint===v?'':v;render()},
   async dgask(){const q=BS.q.trim().slice(0,60);if(q&&await write(()=>store.ideas.add(`볼도감에 "${q}" 공을 넣어 주세요.`)))toast('운영진에게 남겼어요. 확인하면 도감에 넣어요.',0,1)},
@@ -78,6 +78,12 @@ const dgAct={
   dgdel(v){const x=ball(v),f=S.f;if(!x)return;sure({t:'도감에서 이 공을 지울까요?',x:[`<b>${esc(x.ko)}</b> 스펙과 사진`],k:['회원이 내 공에 적은 것'],w:'지우면 되돌릴 수 없어요.',go:async()=>{if(await write(async()=>{await store.balls.del(v);bset(await store.balls.list())})){BS.cmp=BS.cmp.filter(i=>i!==v);bjump({k:'balls',back:null},BS.y)}}})}};
 document.addEventListener('input',e=>{if(e.target.id!=='bq')return;BS.q=e.target.value;BS.n=30;const o=$('bres');if(o){o.innerHTML=bres();bdraw()}});
 let bio;const bdraw=()=>{bpics();bio?.disconnect();const m=$('bmore');if(m){bio=new IntersectionObserver(E=>{if(!E.some(e=>e.isIntersecting)||!m.isConnected)return;const L=bfind(),n=BS.n;BS.n+=30;m.insertAdjacentHTML('beforebegin',L.slice(n,BS.n).map(brow).join(''));if(L.length<=BS.n){bio.disconnect();m.remove()}else{bio.unobserve(m);bio.observe(m)}bpics()},{rootMargin:'600px'});bio.observe(m)}};
-const dgAfter=()=>{if(!dgOn())return;bdraw();bspin()};
-/* 내 공 목록에서 도감과 이은 공은 사진과 함께 눌러서 스펙을 볼 수 있다 */
-const gearLink=x=>x.b&&dgOn();
+const dgAfter=()=>{if(!dgOn())return;gpull();bdraw();bspin()};
+/* 내 공에 넣은 도감 공은 사진과 스펙이 따라온다. 도감 전체를 받지 않고 화면에 보이는 공만 받는다 */
+const gearLink=x=>x.b&&dgOn(),gpic=b=>ball(b)?ball(b).pic:'';
+const gearSpec=(b,lb)=>{const x=ball(b);if(!x)return BL.L||b in BL.g?'':BL.t[b]>1?'스펙을 불러오지 못했어요':'스펙을 불러오는 중이에요';const s=lb?bsp(x,lb)||bsp(x,0):brep(x);
+  return`${esc([bsub(x),x.sym==null?'':bsy(x)].filter(Boolean).join(' · '))}<br>${s?`RG <b>${f3(s[0])}</b>${s[1]!=null?` · <span class="nw">DIFF <b>${f3(s[1])}</b></span>`:''}`:bhas(x)?'이 무게의 숫자는 확인 중이에요':'RG와 DIFF는 확인 중이에요'}`};
+const gearBall=x=>`<button class="gb2" data-a="dgball" data-v="${esc(x.b)}" data-lb="${x.lb||''}" data-gb="${esc(x.b)}">${orb(gpic(x.b))}<span><b class="raw">${esc(x.n)}${x.main?' <i class="tag">주력</i>':''}</b>${gearSub(x)?`<span class="soft raw">${gearSub(x)}</span>`:''}<span class="soft raw gsp">${gearSpec(x.b,x.lb)}</span></span></button>`;
+async function gpull(){const I=[...new Set([...V.querySelectorAll('[data-gb]')].map(o=>o.dataset.gb))].filter(b=>!BL.L&&!(b in BL.g)&&BL.t[b]!==1&&!(BL.t[b]>Date.now()));if(!I.length)return;for(const b of I)BL.t[b]=1;
+  try{const L=await store.balls.some(I);for(const b of I)BL.g[b]=L.find(x=>x.id===b)||null}catch(e){for(const b of I)BL.t[b]=Date.now()+15e3}
+  if(V.querySelector('[data-gb]')){const y=scrollY;render();scrollTo(0,y)}}
