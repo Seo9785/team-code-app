@@ -8,7 +8,7 @@ const P=(n,a,h,t,...g)=>({n,a,h,team:t,s:Object.fromEntries(g.map((x,i)=>['g'+i,
 const A=[P('가',195,7,0,197,187,174),P('나',181,19,0,276,262,217),P('다',178,27,0,184,188,196)],B=[P('라',217,0,1,181,208,237),P('마',211,0,1,245,187,222),P('바',154,27,1,186,205,190)],set=L=>Object.fromEntries(L.map((x,i)=>['m'+(i+1),x]));
 const no=L=>L.map(x=>({...x,h:0}));let r=await show({players:set(no([...A,...B]))},'pair');ok('팀 합계',r.f.join('/')==='657,637,587,1881/612,600,649,1861',r.f.join('/'));ok('개인 점수와 합계',r.r[0]==='197,187,174,558/276,262,217,755/184,188,196,568',r.r[0]);ok('팀 순위도 나옴',r.t.includes('팀 순위')&&r.t.includes('팀 점수표'));
 r=await show({players:set([...A,...B])},'hc');ok('핸디는 따로 적고 합계에 더함',r.r[0].startsWith('7,197,187,174,579/19,276,262,217,812')&&r.f[0]==='710,690,640,2040'&&r.t.includes('핸디를 더했어요'),r.r[0]+r.f[0]);
-const mid=JSON.parse(JSON.stringify([...A,...B]));mid[5].s.g2='';r=await show({players:set(mid)},'mid');ok('빈 점수는 점으로',r.r[1].endsWith('27,186,205,·,445'),r.r[1]);
+const mid=JSON.parse(JSON.stringify([...A,...B]));mid[5].s.g2='';r=await show({players:set(mid)},'mid');ok('빈 점수는 줄표로',r.r[1].endsWith('27,186,205,–,445'),r.r[1]);
 r=await show({players:set([...A,...B.slice(0,2)])},'odd');ok('인원이 다르면 1인 평균',r.t.includes('1인 평균')&&r.f[1].startsWith('213,197.5,229.5'),r.f.join('/'));
 r=await show({teams:3,players:set([...A.slice(0,2),...B.slice(0,2),{...A[2],team:2},{...B[2],team:2}])},'three');ok('세 팀도 같은 표',r.r.length===3&&r.r.every(x=>x.split('/').length===2),r.r.join(' | '));
 const rot=[...A,...B].map((x,i)=>({...x,h:0,team:undefined,t:{g0:i<3?0:1,g1:i%2,g2:i<3?1:0}}));r=await show({players:set(rot)},'rot');ok('게임마다 팀이 바뀌면 한 게임 표',r.f.join('/')==='657/612'&&!(await p.innerText('.dt')).includes('2G'),r.f.join('/'));

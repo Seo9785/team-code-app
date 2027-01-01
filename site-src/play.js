@@ -150,9 +150,9 @@ const playAct={
   fnew(v,b){const f=S.f;if(f.R[0].length&&!twice(b,'fnew','한 번 더 누르면 지워져요'))return;f.R=Array.from({length:10},()=>[]);f.nid=newId();f.day=day();f.sel=0;frSave();render()},
   async fsave(){const f=S.f;if(frAt(f.R)<10)return;if(await write(()=>store.log.add(f.nid,{d:f.day,p:f.place,r:f.R,s:frSum(f.R)[9]}))){try{localStorage.removeItem(frKey())}catch(e){}S.f=f.back||{k:'flog'};go();toast('내 기록에 저장했어요.',0,1)}},
   flog(){S.f={k:'flog'};go()},async fdelg(v,b){if(twice(b,'fd'+v,'한 번 더')&&await write(()=>store.log.del(v)))render()},
-  lane(v){S.f={k:'lane',nid:newId(),at:v||'',all:!v,p:v||'',b:'',s:'',a:'',t:''};go()},lpick(v){S.f.at=v;S.f.all=true;if(v)S.f.p=v;render()},
+  lane(v){S.f=keep({k:'lane',nid:newId(),at:v||'',all:!v,p:v||'',b:'',s:'',a:'',t:''},'at');go()},lpick(v){S.f.at=v;S.f.all=true;if(v)S.f.p=v;render()},
   async lsave(){const f=S.f,n=x=>x===''?null:+x,bad=x=>x!==''&&!(+x>=1&&+x<=39);if(!f.p.trim())return no('볼링장 이름을 적어 주세요.','p');for(const k of['s','a'])if(bad(f[k]))return no('보드는 1에서 39까지예요.',k);if(!f.b.trim()&&!f.s&&!f.a&&!f.t.trim())return no('공이나 자리, 느낀 점 가운데 하나는 적어 주세요.','b');
-    if(await write(()=>store.lane.add(f.nid,{p:f.p.trim(),b:f.b.trim(),s:n(f.s),a:n(f.a),t:f.t.trim(),d:day(),by:S.me}))){const at=f.p.trim();playAct.lane(at);S.f.all=f.all;render();toast('노트를 올렸어요.',0,1)}},
+    if(await write(()=>store.lane.add(f.nid,{p:f.p.trim(),b:f.b.trim(),s:n(f.s),a:n(f.a),t:f.t.trim(),d:day(),by:S.me}))){const at=f.p.trim();drop();playAct.lane(at);S.f.all=f.all;render();toast('노트를 올렸어요.',0,1)}},
   async ldel(v,b){if(twice(b,'ld'+v,'한 번 더')&&await write(()=>store.lane.del(v)))render()}};
 const newId=()=>crypto.randomUUID?.()||'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 /* 적는 사이 화면이 새로 그려져도 적던 숫자를 지킨다 */
