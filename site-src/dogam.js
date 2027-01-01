@@ -5,7 +5,11 @@ const dgOn=()=>gearOn()&&!!store?.balls,f3=n=>n.toFixed(3),ball=id=>BL.m[id]||!B
 const bnorm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\s\-_.,'’/()]/g,'').replace(/ᅢ/g,'ᅦ').replace(/ᅤ/g,'ᅨ').replace(/[ᅫᅬ]/g,'ᅰ').replace(/ᄁ/g,'ᄀ').replace(/ᄄ/g,'ᄃ').replace(/ᄈ/g,'ᄇ').replace(/ᄊ/g,'ᄉ').replace(/ᄍ/g,'ᄌ').replace(/[ᆺᆻᆮᇀᆽᆾ]/g,'ᆮ');
 const bset=L=>{BL.L=L;BL.m=Object.fromEntries(L.map(x=>[x.id,x]));for(const x of L)x._=bnorm([x.br,BAL[x.br]||'',x.en,x.ko,x.al].join('|'))};
 const BAL={햄머:'해머 hammer',스톰:'storm',로또그립:'로토그립 roto grip','900글로벌':'구백글로벌 900 global',콜롬비아300:'컬럼비아 columbia',에보나이트:'ebonite',트랙:'track',브런스윅:'브런즈윅 brunswick',래디칼:'라디칼 radical',DV8:'디브이에잇',스웨그:'swag',로드필드:'lordfield',레인마스터즈:'레인마스터스 lane masters'};
-async function pullB(f){if(!dgOn()||BL.on||BL.L&&!f)return;BL.on=1;BL.err=0;try{bset(await store.balls.list())}catch(e){BL.err=1}BL.on=0;if(['balls','ball','bcmp','badm'].includes(S.f?.k)){const y=scrollY;render();scrollTo(0,y)}}
+/* 손으로 적은 이름과 비슷한 도감 공: 두 글자씩 겹치는 만큼 점수를 준다. 이름 앞의 브랜드는 뗀다 */
+const bgram=s=>{const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o};
+const blike=(name,n=3)=>{let s=bnorm(name);for(const k in BAL)for(const w of[k,...BAL[k].split(' ')].map(bnorm))if(w.length>3&&s.startsWith(w)&&s.length>w.length+3)s=s.slice(w.length);const a=bgram(s);if(!a.size)return[];
+  return(BL.L||[]).map(x=>{let m=0;for(const t of[x.ko,x.en,...String(x.al||'').split(',')]){const q=bnorm(t),b=bgram(q);if(!b.size)continue;let k=0;for(const g of a)if(b.has(g))k++;m=Math.max(m,2*k/(a.size+b.size)+(q===s?.5:q.length>5&&(s.includes(q)||q.includes(s))?.25:0))}return[m,x]}).filter(r=>r[0]>=.65).sort((p,q)=>q[0]-p[0]||q[1].ord-p[1].ord).slice(0,n).map(r=>r[1])};
+async function pullB(f){if(!dgOn()||BL.on||BL.L&&!f)return;BL.on=1;BL.err=0;try{bset(await store.balls.list())}catch(e){BL.err=1}BL.on=0;if(['balls','ball','bcmp','badm','bagfix'].includes(S.f?.k)){const y=scrollY;render();scrollTo(0,y)}}
 const bhas=x=>BW.some(w=>x.sp?.[w])||!!x.sp?.[0],bsp=(x,lb)=>x.sp?.[lb]||null,brep=x=>bsp(x,15)||bsp(x,14)||bsp(x,16)||bsp(x,0)||Object.values(x.sp||{})[0]||null;
 const bsub=x=>[x.br,x.cv].filter(Boolean).join(' · '),bsy=x=>x.sym===true?'대칭':x.sym===false?'비대칭':'확인 중';
 const orb=(p,k='')=>`<span class="orb ${k}" aria-hidden="true">${p?`<img data-bp="${esc(p)}" alt="" ${store.balls.peek(p)?`src="${esc(store.balls.peek(p))}"`:''}>`:BALLI}</span>`;
@@ -38,7 +42,7 @@ const dgF={
     <div class="filt" role="group" aria-label="커버스톡"><button data-a="dgopen" aria-expanded="${!!BS.open}" class="${bnf()?'on':''}">필터${bnf()?' '+bnf():''}</button>${[['','모든 커버'],...CVS.map(c=>[c,c])].map(c=>bchip('cv',...c)).join('')}</div>
     ${BS.open?`<div class="card panel"><h3>브랜드</h3><div class="chips">${bchip('br','','전체')}${br.map(b=>bchip('br',b,b)).join('')}</div><h3>코어 모양</h3><div class="chips">${bchip('sym','','전체')}${bchip('sym','1','대칭')}${bchip('sym','0','비대칭')}</div><h3>RG (낮을수록 빨리 굴러요)</h3><div class="chips">${BRG.map(r=>bchip('rg',...r)).join('')}</div>${bnf()?'<button class="wide" data-a="dgclear">필터 모두 풀기</button>':''}</div>`:''}
     ${op()&&BL.L?`<button class="card line" data-a="dgadm" style="margin-top:12px"><span><b class="ct">도감 채우기</b><span class="soft">운영진만 보여요</span></span><span class="go2">열기</span></button>`:''}<div id="bres">${bres()}</div>${btray()}`},
-  ball(){const x=ball(S.f.id),bk={balls:'목록으로',bcmp:'비교로',bag:'볼백으로',bagball:'볼백으로'}[S.f.back?.k]||'내 공으로';if(!x)return bhead('볼도감',bk)+(BL.L?'<div class="card"><b class="ct">도감에서 빠진 공이에요</b></div>':bres());
+  ball(){const x=ball(S.f.id),bk={balls:'목록으로',bcmp:'비교로',bag:'볼백으로',bagball:'볼백으로',bagfix:'뒤로'}[S.f.back?.k]||'내 공으로';if(!x)return bhead('볼도감',bk)+(BL.L?'<div class="card"><b class="ct">도감에서 빠진 공이에요</b></div>':bres());
     const s=bsp(x,BS.lb),z=bsp(x,0),my=gearOf(S.me).find(g=>g.b===x.id),inC=BS.cmp.includes(x.id),bars=v=>bbar('rg','RG',v[0],2.46,2.7,'빨리 굴러요','늦게 굴러요')+(v[1]!=null?bbar('df','DIFF',v[1],0,.06,'훅이 작아요','훅이 커요'):'');
     return bhead('볼도감',bk)+`<div class="center">${orb(x.pic,'xl')}<h2 class="raw">${esc(x.ko)}</h2><span class="soft raw">${esc([x.en!==x.ko?x.en:'',bsub(x)].filter(Boolean).join(' · '))}</span></div>
     <div class="card spec">${w5()}<span class="soft" style="margin-top:8px">${s||!z?BS.lb+'파운드 기준':'자료에 무게가 안 적힌 숫자예요'}</span>${s||z?bars(s||z):`<p class="empty">${bhas(x)?'이 무게의 숫자는 확인 중이에요. 다른 무게를 눌러 보세요.':'RG와 DIFF를 확인하고 있어요. 내 공에는 지금 바로 넣을 수 있어요.'}</p>`}</div>
@@ -58,9 +62,11 @@ const dgF={
     <h2>커버와 코어</h2>${seg('cv',[['','모름'],...CVS.map(c=>[c,c])])}${inp('cover','커버스톡 이름','maxlength="80"')}<h2>코어 모양</h2>${seg('sym',[['','모름'],['s','대칭'],['a','비대칭']])}${inp('core','코어 이름','maxlength="80"')}${inp('fin','공장 표면','maxlength="120" placeholder="4000 Abralon"')}${inp('yr','한국 소개 연도','inputmode="numeric" maxlength="4" placeholder="2026"')}
     <h2>무게별 숫자</h2><p class="soft">모르는 칸은 비워 두세요.</p><div class="wt"><span></span><span class="soft">RG</span><span class="soft">DIFF</span><span class="soft">ASY</span></div>${BW.map(w=>`<div class="wt"><b>${w}</b>${['r','d','a'].map((k,i)=>`<input id="f-${k}${w}" data-f="${k}${w}" ${dec} aria-label="${w}파운드 ${['RG','DIFF','ASY'][i]}" value="${esc(f[k+w])}">`).join('')}</div>`).join('')}${inp('url','출처 주소','maxlength="300" inputmode="url" placeholder="https://"')}<p style="margin:24px 0 8px"><button class="go wide" data-a="dgsave">도감에 저장</button></p>${f.id?`<button class="bad wide" data-a="dgdel" data-v="${esc(f.id)}">도감에서 지우기</button>`:''}`}};
 const bjump=(f,y=0)=>{S.f=f;blast={};go();scrollTo(0,y)};
+/* 내 투구에 적은 기본 볼 무게를 먼저 고른다 */
+const myLb=()=>{const w=D.bag?.thr?.lb;if(BW.includes(w))BS.lb=w};
 const dgAct={
-  dogam(){if(!dgOn())return;BG.link='';BS.y=0;S.f={k:'balls',back:null};go();pullB()},dgagain(){BL.err=0;const p=pullB(1);render();return p},
-  dgback(){const f=S.f;if(f.k==='ball'||f.k==='bcmp')return bjump(f.back||(f.k==='ball'?null:{k:'balls',back:null}),f.back?.k==='balls'?BS.y:f.k==='ball'?f.y||0:BS.y);bjump(f.back||null,f.y||0);if(!S.f)$('gear')?.scrollIntoView({block:'center'})},
+  dogam(){if(!dgOn())return;myLb();BG.link='';BS.y=0;S.f={k:'balls',back:null};go();pullB()},dgagain(){BL.err=0;const p=pullB(1);render();return p},
+  dgback(){const f=S.f;if(f.k==='ball'||f.k==='bcmp')return bjump(f.back||(f.k==='ball'?null:{k:'balls',back:null}),f.back?.k==='balls'?BS.y:f.k==='ball'?f.y||0:BS.y);bjump(f.back||null,f.y||0);if(!S.f)$(f.k==='thr'?'thr':'gear')?.scrollIntoView({block:'center'})},
   dgball(v,o){const f=S.f,y=scrollY;if(f?.k==='balls')BS.y=y;const g=o?.dataset.lb!=null?{lb:+o.dataset.lb}:gearOf(S.me).find(g=>g.b===v),x=ball(v);if(g?.lb&&BW.includes(g.lb))BS.lb=g.lb;else if(x&&!bsp(x,BS.lb)){const w=[15,14,16,13,12].find(w=>bsp(x,w));if(w)BS.lb=w}BS.hint='';bjump({k:'ball',id:v,back:f||null,y});pullB()},
   dgset(v,b){BS[b.dataset.k]=v;BS.n=30;const l=V.querySelector('.filt')?.scrollLeft;render();const o=V.querySelector('.filt');if(o)o.scrollLeft=l},dgopen(){BS.open=!BS.open;render()},dgclear(){BS.br=BS.sym=BS.rg=BS.cv='';BS.n=30;render()},
   dglb(v){BS.lb=+v;render()},dghint(v){BS.hint=BS.hint===v?'':v;render()},
