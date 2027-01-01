@@ -4,7 +4,7 @@ const{chromium}=require('playwright'),fs=require('fs'),O=process.argv[2];let bad
 const s=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/preview.html'))}).listen(8191);
 const run=async(b,w,h,still,me)=>{console.log(`--- ${w}x${h}${still?' 동작 줄이기':''}${me?' 회원':' 운영진'}`);
   const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,hasTouch:true,isMobile:true,reducedMotion:still?'reduce':'no-preference',timezoneId:'Asia/Seoul'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
-  await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+09:00'));await p.addInitScript(()=>{for(let i=1;i<13;i++)localStorage.setItem('tc-guide-m'+i,'1')});await p.goto('http://localhost:8191/');await p.waitForSelector('#splash',{state:'detached'});if(me)await p.selectOption('#who',me);
+  await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+09:00'));await p.addInitScript(()=>{for(let i=1;i<13;i++){localStorage.setItem('tc-guide-m'+i,'1');localStorage.setItem('tc-news-m'+i,'2099-01-01')}});await p.goto('http://localhost:8191/');await p.waitForSelector('#splash',{state:'detached'});if(me)await p.selectOption('#who',me);
   const cdp=await c.newCDPSession(p),nap=t=>p.waitForTimeout(t),touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
   // 진짜 손가락처럼 누르고, 조금씩 움직이고, 뗀다
   const drag=async(x0,y0,dx,dy,ms=160,up=true)=>{const k=Math.max(4,Math.round(ms/16));await touch('touchStart',x0,y0);for(let j=1;j<=k;j++){await touch('touchMove',x0+dx*j/k,y0+dy*j/k);await nap(16)}if(up){await touch('touchEnd');await nap(450)}};
