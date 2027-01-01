@@ -34,10 +34,10 @@ const tap=async(p,t)=>{await p.locator('main .mt',{hasText:t}).first().locator('
   ok('버튼 크기와 옆으로 넘침',await A.evaluate(()=>[...document.querySelectorAll('main .mt .ab>*')].every(o=>{const r=o.getBoundingClientRect();return r.width>=44&&r.height>=44})&&document.documentElement.scrollWidth<=innerWidth));
   // 새로 생긴 기능 안내에도 나옴
   await A.ck('cancel');await A.tab('home');await A.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('tc-news-'))localStorage.removeItem(k)});await A.reload();await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(400);
-  ok('홈의 새로 생긴 기능에 대회 나갈래요',(await A.locator('.news').innerText()).includes('대회 나갈래요'),await A.locator('.news').innerText().catch(()=>'없음'));
+  await A.click('.nwb');ok('홈의 새로 생긴 기능에 대회 나갈래요',(await A.locator('.news').innerText()).includes('대회 나갈래요'),await A.locator('.news').innerText().catch(()=>'없음'));
   // 표가 없는 DB(옛 DB)에서는 기능을 숨기고 대회 일정은 그대로
   sql('drop function public.meet_go_set(text,boolean,text); drop function private.meet_go_set(text,boolean,text); drop table public.meet_go');
-  await A.reload();await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(400);ok('표가 없으면 새로 생긴 기능에서도 뺌',await A.locator('.news').count()===1&&!(await A.locator('.news').innerText()).includes('나갈래요'));
+  await A.reload();await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(400);await A.click('.nwb');ok('표가 없으면 새로 생긴 기능에서도 뺌',await A.locator('.news').count()===1&&!(await A.locator('.news').innerText()).includes('나갈래요'));
   await A.tab('game');ok('표가 없으면 일정 탭 줄도 없음',!(await A.locator('[data-a=meets]').innerText()).includes('내가 나갈 대회'));await A.ck('meets');L=await st(A);
   ok('표가 없으면 나갈래요를 숨기고 대회 68개와 신청 버튼은 그대로',L.length===68&&!L.some(x=>x.b||x.g)&&!(await A.locator('.mgc').count())&&await A.locator('main .mt a.go2').count()>=50&&!(await A.tx()).includes('나갈래요'),[L.length,L.filter(x=>x.b).length]);
   ok('화면 오류 없음',!A.er.length,A.er);await br.close();srv.close();console.log(bad()?`실패 ${bad()}`:'모두 통과');process.exit(bad()?1:0)})();

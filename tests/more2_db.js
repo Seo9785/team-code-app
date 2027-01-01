@@ -52,5 +52,5 @@ const mine=async p=>{await p.tab('rank');await p.click('#tabs [data-a=rv][data-v
   await mine(B);ok('표가 없으면 내 공 칸이 없고 화면은 그대로',!await B.locator('#gear,#v [data-a=gnew]').count()&&(await B.tx()).length>20);
   await A.tab('bill');ok('표가 없으면 장부 카드가 없고 걷는 돈은 그대로',!await A.locator('#v [data-a=ledger]').count()&&await A.locator('#v [data-a=bnew]').count()===1&&(await A.tx()).includes('1월 회비'));
   await A.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('tc-news-'))localStorage.removeItem(k)});await A.tab('home');await A.reload();await A.waitForSelector('nav button[aria-current]');await A.waitForTimeout(400);
-  ok('표가 없으면 새로 생긴 기능에서도 내 공과 장부를 뺌',await(async()=>{const o=A.locator('.news');if(!await o.count())return'소식 카드 없음';const t=await o.innerText();return t.includes('내 기록 카드')&&!t.includes('마이볼백')&&!t.includes('장부')})()===true);
+  ok('표가 없으면 새로 생긴 기능에서도 내 공과 장부를 뺌',await(async()=>{const o=A.locator('.news');if(!await o.count())return'소식 카드 없음';await A.click('.nwb');const t=await o.innerText();return t.includes('내 기록 카드')&&!t.includes('마이볼백')&&!t.includes('장부')})()===true);
   ok('화면 오류 없음',!A.er.length&&!B.er.length,[A.er,B.er]);await br.close();srv.close();console.log(bad()?`실패 ${bad()}`:'모두 통과');process.exit(bad()?1:0)})();

@@ -540,13 +540,14 @@ const NEWS=['2027-01-01.3',[
   ['2026-12-27b','라인 노트','볼링장마다 쓴 공과 선 자리를 회원끼리 나눠요. 일정의 참석 화면에 있어요.',()=>toolOn()],
   ['2026-12-27b','승급 계산과 게임별 평균','MY 탭에서 다음 정기전에 몇 점을 치면 티어가 오르는지 볼 수 있어요.'],
   ['2026-12-27b','대회 나갈래요','대회 일정에서 나갈래요를 누르면 같이 나가는 회원이 서로 보여요.',()=>goOn()]]];
-const nkey=()=>'tc-news-'+S.me,newsCard=()=>{if(gst())return'';let v;try{v=localStorage.getItem(nkey())}catch(e){return''}if(v===NEWS[0])return'';const A=seen()?NEWS[1].filter(x=>(!v||x[0]>v)&&(!x[3]||x[3]())):[];if(!A.length){try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}return''}
+let nwo=false;const nkey=()=>'tc-news-'+S.me,newsCard=()=>{if(gst())return'';let v;try{v=localStorage.getItem(nkey())}catch(e){return''}if(v===NEWS[0])return'';const A=seen()?NEWS[1].filter(x=>(!v||x[0]>v)&&(!x[3]||x[3]())):[];if(!A.length){try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}return''}
   /* 가장 새 판은 설명까지, 그 앞 판에서 못 본 것은 이름만 한 줄로 보여 준다 */
   const L=A.filter(x=>x[0]===A[0][0]),old=A.filter(x=>x[0]!==A[0][0]);
+  if(!nwo)return`<button class="news nwb" data-a="newsop" aria-expanded="false"><span>새로 생긴 기능 ${L.length}가지</span><span class="nwo">보기</span></button>`;
   return`<div class="card news" role="region" aria-label="새로 생긴 기능"><b class="ct">새로 생긴 기능</b><div class="nws" tabindex="0">${newsL(L)}${old.length?`<span class="soft">앞서 생긴 것: ${old.map(x=>x[1]).join(', ')}</span>`:''}</div><button class="wide" data-a="newsok">확인했어요</button></div>`};
 const newsL=L=>L.map(([,t,d])=>`<div class="nwi"><b>${t}</b><span class="soft">${d}</span></div>`).join('');
-/* 홈을 열면 아래에서 올라와 확인할 때까지 떠 있다. 화면은 가리지 않고, 다른 탭이나 적는 화면에서는 숨는다. 지난 것은 메뉴에서 다시 본다 */
-let newsT='';const newsUp=()=>{let o=$('news');const h=S.tab==='home'&&!S.f&&store?newsCard():'';if(h===newsT&&o)return;newsT=h;if(!o){o=document.createElement('div');o.id='news';document.body.append(o)}o.innerHTML=h};
+/* 홈 아래에 한 줄로 떠 있다가 누르면 펼쳐진다. 펼친 채로 두면 참석하기 버튼을 가려서 처음에는 줄여 둔다 (2027-01-01 점검). 확인할 때까지 남고, 다른 탭이나 적는 화면에서는 숨는다. 지난 것은 메뉴에서 다시 본다 */
+let newsT='';const newsUp=()=>{if(S.tab!=='home'||S.f)nwo=false;let o=$('news');const h=S.tab==='home'&&!S.f&&store?newsCard():'';if(h===newsT&&o)return;newsT=h;if(!o){o=document.createElement('div');o.id='news';document.body.append(o)}o.innerHTML=h};
 /* 같이하는 게임: 포커 카드, 뽑기, 미션은 서버가 뽑고, 점수로 겨루는 게임은 점수판을 읽어 저절로 셈한다. 표가 아직 없으면 화면이 이 기능을 숨긴다 */
 const PK={
   poker:['스트라이크 포커','스트라이크는 카드 2장, 스페어는 1장. 모은 카드로 가장 좋은 다섯 장을 만든 사람이 이겨요.'],
@@ -1937,7 +1938,7 @@ const A={...playAct,...dgAct,...bagAct,...simM.act,word(v,b){word(v,b)},
   },
 
   rimg(){const e=E[S.eid];return giveImg(pngFile(resultImg(e),`TeamCODE_${e.date}.png`),'결과 이미지를 저장했어요. 카톡에서 사진으로 보내 주세요.')},acct(v,b){return clip(`${acct().bank} ${acct().no}`,b)},
-  ncopy(v,b){const L=roster(E[S.eid]);return clip(L.map((n,i)=>`${i+1}. ${n}`).join('\n'),b,1)},tcopy(v,b){return clip(teamText(E[S.eid]),b,1)},newsl(){bjump({k:'newsl',back:S.f,y:scrollY})},newsok(){try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}render()},
+  ncopy(v,b){const L=roster(E[S.eid]);return clip(L.map((n,i)=>`${i+1}. ${n}`).join('\n'),b,1)},tcopy(v,b){return clip(teamText(E[S.eid]),b,1)},newsl(){bjump({k:'newsl',back:S.f,y:scrollY})},newsop(){nwo=true;newsUp();document.querySelector('.news .nws')?.focus({preventScroll:true})},newsok(){nwo=false;try{localStorage.setItem(nkey(),NEWS[0])}catch(e){}render()},
   /* 회비 */
   bnew(){S.f={k:'bill',nid:crypto.randomUUID?.()||uid(),t:'',due:'',mode:'each',amt:'',pick:{}};go()},
   async bsave(){const f=S.f,P=Object.keys(f.pick),a=+f.amt||0;if(!f.t.trim())return no('무슨 돈인지 이름을 적어 주세요.','t');if(!a)return no('금액을 적어 주세요.','amt');if(!P.length)return toast('낼 사람을 골라 주세요.');if(D.bills[f.nid])return A.made();if(await write(()=>store.set('bills',f.nid,{t:f.t.trim(),due:f.due,amt:f.mode==='each'?a:Math.ceil(a/P.length/100)*100,p:Object.fromEntries(P.map(i=>[i,''])),at:Date.now()}))){S.f=null;go()}},
@@ -2136,5 +2137,5 @@ function boot(d,st){
 }
 gate();
 }
-(async()=>{const s=document.querySelector('style[data-c]')||document.querySelector('style');if(!s||s.dataset.c==='8fb6aa2171')return;
-  for(let i=0;i<5;i++){try{const r=await fetch('index.html?c=8fb6aa2171'+i,{cache:'no-store'}),n=r.ok&&new DOMParser().parseFromString(await r.text(),'text/html').querySelector('style[data-c="8fb6aa2171"]');if(n){s.textContent=n.textContent;s.dataset.c='8fb6aa2171';return}}catch(e){}await new Promise(r=>setTimeout(r,4000))}})();
+(async()=>{const s=document.querySelector('style[data-c]')||document.querySelector('style');if(!s||s.dataset.c==='14bcaff466')return;
+  for(let i=0;i<5;i++){try{const r=await fetch('index.html?c=14bcaff466'+i,{cache:'no-store'}),n=r.ok&&new DOMParser().parseFromString(await r.text(),'text/html').querySelector('style[data-c="14bcaff466"]');if(n){s.textContent=n.textContent;s.dataset.c='14bcaff466';return}}catch(e){}await new Promise(r=>setTimeout(r,4000))}})();
