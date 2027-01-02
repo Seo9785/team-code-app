@@ -535,7 +535,8 @@ document.addEventListener('visibilitychange',P.back);addEventListener('online',(
 /* 새로 생긴 기능: 앱이 저절로 바뀌니 무엇이 생겼는지 홈에서 한 번 알려 준다. 확인하면 다음 소식 때까지 안 나온다.
    처음 온 회원은 사용 설명이 먼저라서 건너뛴다. 소식을 바꾸면 첫 칸의 날짜도 바꾼다 */
 /* 새로 생긴 기능: [들어온 판, 이름, 설명, 보여 줄 조건]. 새 판이 위에 오게 적는다. 폰마다 마지막으로 확인한 판보다 뒤에 들어온 것만 보여 준다. 소식을 더하면 맨 앞의 판 이름도 같이 올린다 */
-const NEWS=['2027-01-01.4',[
+const NEWS=['2027-01-02.1',[
+  ['2027-01-02.1','진짜 코어 보기',"레이아웃 시뮬레이터에서 '공 속'을 누르면 그 공에 들어간 코어가 실제 모양으로 보여요. 그림을 못 구한 공은 예시라고 적어 두었어요.",()=>bagOn()],
   ['2027-01-01.4','내 투구','MY 탭의 내 기록에서 PAP, RPM, 구속을 한 번 적어요. 모든 공의 시뮬레이터에 저절로 쓰이고, 나만 봐요.',()=>bagOn()],
   ['2027-01-01.4','도감과 잇기','볼백에 손으로 적은 공은 도감과 잇기를 눌러요. 이름이 비슷한 공을 보여 주고, 고르면 라인업에 나와요.',()=>bagOn()&&dgOn()&&gearOf(S.me).some(x=>!x.b)],
   ['2027-01-01.3','레이아웃 시뮬레이터',"볼백에서 공을 누르고 레이아웃의 '그림으로 보기'를 눌러요. 지공 자리와 레인에서 굴러가는 모습을 미리 보고 공에 저장해요.",()=>bagOn()],
@@ -986,7 +987,7 @@ return{drill,roll,HOLE,eig,R,BD}})();
 /* 공 그리기: 겉면 무늬와 로고는 도감 사진에서, 구멍은 계산한 자리에서 안쪽까지 그린다. 화면 하나(WebGL)로 큰 공과 레인 위 공을 모두 그린다 */
 const mkOrb=()=>{const c=document.createElement('canvas'),g=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});if(!g)return null;
 const fs=`precision highp float;
-uniform mat3 M;uniform vec3 f1,f2,th,cg,up,pin,mb,ka,kb,kc;uniform float R,gls,core,asy,tx;uniform vec2 O,S;uniform sampler2D T;
+uniform mat3 M;uniform vec3 f1,f2,th,cg,up,pin,mb,ka,kb,kc;uniform float R,gls,core,asy,tx,hc,top;uniform vec2 O,S;uniform sampler2D T,K,Q;
 float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -999,6 +1000,15 @@ float hole(vec3 p,vec3 d,vec3 u,float r,float dep,float px,out vec3 col,out floa
  bev=smoothstep(r*1.16,r*1.04,l);vec3 e=d-u*dot(d,u);float A=dot(e,e),B=dot(o,e),C=dot(o,o)-r*r,t=A<1e-5?9.:(-B+sqrt(max(B*B-A*C,0.)))/A,f=-dot(d,u),tb=f>1e-4?(a-sqrt(1.-r*r)+dep)/f:9.;
  if(t<tb){vec3 w=o+e*t;float z=f*t;vec3 N=-normalize(w);vec3 vN=M*N;float li=.25+.75*max(0.,dot(vN,normalize(vec3(-.3,.8,.5))));col=mix(vec3(.34,.35,.40),vec3(.16,.16,.19),.3)*li*exp(-z*3.2);}else col=vec3(.012);
  return smoothstep(r+px,r-px,l);}
+/* 진짜 코어: 그림(K)에서 읽은 높이별 왼쪽, 오른쪽 폭(Q)을 핀 축 둘레로 돌려 입체로 본다. 대칭 코어는 늘 앞모습이 보이고, 비대칭 코어는 그림의 오른쪽을 MB 쪽에 붙인다 */
+vec3 cR,cF;float cw(vec3 q,float ff){float z=dot(q,pin);vec3 o=q-pin*z;float l=length(o),c=dot(o,cR)/max(l,1e-4);vec2 e=texture2D(Q,vec2(.5,.5-z/1.6)).rg*.8;float m=(e.x+e.y)*.5,w=m+.5*(e.y-e.x)*c;if(ff>.5)w=mix(m*.82,w,c*c);return l-(m<.012?-.05:w);}
+vec4 coreAt(vec3 p,vec3 d,float nz,vec3 L){float ff=asy;cR=ff>.5?mb:normalize(cross(pin,-d)+1e-5);float T1=2.*nz,dt=T1/56.,t=0.,mn=9.,tm=0.,hit=0.;
+ for(int i=0;i<56;i++){t+=dt;float f=cw(p+d*t,ff);if(f<mn){mn=f;tm=t;}if(f<0.){hit=1.;break;}}
+ if(hit>.5){float a=t-dt,b=t;for(int i=0;i<6;i++){float m=(a+b)*.5;if(cw(p+d*m,ff)<0.)b=m;else a=m;}tm=b;}
+ float cv=hit>.5?1.:smoothstep(2.4/R,0.,mn);if(mn>8.)cv=0.;vec3 q=p+d*tm;float z=dot(q,pin),u=dot(q,cR);vec3 k=pow(texture2D(K,vec2(.5+u/1.6,.5-z/1.6)).rgb,vec3(1.7));
+ vec2 e=vec2(.022,0.);vec3 g=normalize(vec3(cw(q+e.xyy,ff)-cw(q-e.xyy,ff),cw(q+e.yxy,ff)-cw(q-e.yxy,ff),cw(q+e.yyx,ff)-cw(q-e.yyx,ff))+1e-5);vec3 N=normalize(M*g);float li=max(0.,dot(N,L));k=k*(.62+.62*li)+vec3(1.)*pow(max(0.,dot(reflect(vec3(0.,0.,-1.),N),L)),22.)*.16;return vec4(k,cv*(hit>.5?1.:.9));}
+/* 핀: 코어 위에서 공 겉면까지 선 막대 */
+vec4 rod(vec3 p,vec3 d,float nz,vec3 L){vec3 e=d-pin*dot(d,pin),o=p-pin*dot(p,pin);float r=.055,A=dot(e,e),B=dot(o,e),C=dot(o,o)-r*r,q=B*B-A*C;if(q<=0.||A<1e-5)return vec4(0.);float t=max(0.,(-B-sqrt(q))/A);vec3 w=p+d*t;float z=dot(w,pin);if(z<top||z>1.||t>2.*nz)return vec4(0.);vec3 N=normalize(M*(w-pin*z));return vec4(vec3(.86,.16,.24)*(.35+.85*max(0.,dot(N,L)))+vec3(1.)*pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),30.)*.3,smoothstep(0.,.0006,q));}
 void main(){vec2 s=(gl_FragCoord.xy-O)/R;float d2=dot(s,s),px=1.3/R;vec2 sh=(s-vec2(0.,-1.02))/vec2(.72,.07);float S0=exp(-dot(sh,sh)*1.6)*.55;
  float cov=smoothstep(1.+px,1.-px,sqrt(d2));if(cov<=0.){gl_FragColor=vec4(0.,0.,0.,S0);return;}
  vec3 N=vec3(s,sqrt(max(0.,1.-d2)));vec3 p=N*M,d=vec3(0.,0.,-1.)*M;vec3 c1,c2,c3;float b1,b2,b3;
@@ -1007,21 +1017,26 @@ void main(){vec2 s=(gl_FragCoord.xy-O)/R;float d2=dot(s,s),px=1.3/R;vec2 sh=(s-v
  vec3 L=normalize(vec3(-.35,.75,.62));float df=max(0.,dot(n2,L)),am=.5+.5*n2.y;vec3 al=skin(p);al=pow(al,vec3(1.7));
  vec3 c=al*(df*1.9+am*.55+.12);vec3 r=reflect(vec3(0.,0.,-1.),n2);float F=.05+.95*pow(1.-max(0.,N.z),4.5);c+=env(r)*(F*.9+.10*gls)*mix(.55,1.,gls);c+=vec3(1.)*pow(max(0.,dot(r,L)),mix(18.,90.,gls))*mix(.08,.35,gls);
  c=mix(c,c1,H1);c=mix(c,c2,H2);c=mix(c,c3,H3);c*=mix(.55,1.,smoothstep(-1.05,-.55,s.y));
- if(core>0.){vec3 a3=cross(pin,mb);vec3 rr=vec3(.62,.40-.10*asy,.40);vec3 o=vec3(dot(p,pin),dot(p,mb),dot(p,a3))/rr,e=vec3(dot(d,pin),dot(d,mb),dot(d,a3))/rr;float A=dot(e,e),B=dot(o,e),q=B*B-A*(dot(o,o)-1.);vec3 g=vec3(.07,.08,.11)+vec3(.35,.45,.7)*pow(1.-N.z,2.2);float sp=pow(max(0.,dot(r,L)),60.)*.5;
+ if(core>0.&&hc>.5){vec3 g=vec3(.07,.08,.11)+vec3(.35,.45,.7)*pow(1.-N.z,2.2);vec4 rd=rod(p,d,N.z,L),k=coreAt(p,d,N.z,L);g=mix(g,rd.rgb,rd.a);g=mix(g,k.rgb,k.a);g+=pow(max(0.,dot(r,L)),60.)*.35;float hh=max(b1,max(b2,b3));g=mix(g,vec3(.02),max(H1,max(H2,H3))*.45);g+=vec3(.3,.34,.42)*hh*(1.-max(H1,max(H2,H3)))*.5;c=mix(c,g,core);}
+ else if(core>0.){vec3 a3=cross(pin,mb);vec3 rr=vec3(.62,.40-.10*asy,.40);vec3 o=vec3(dot(p,pin),dot(p,mb),dot(p,a3))/rr,e=vec3(dot(d,pin),dot(d,mb),dot(d,a3))/rr;float A=dot(e,e),B=dot(o,e),q=B*B-A*(dot(o,o)-1.);vec3 g=vec3(.07,.08,.11)+vec3(.35,.45,.7)*pow(1.-N.z,2.2);float sp=pow(max(0.,dot(r,L)),60.)*.5;
   if(q>0.){vec3 k=(o+e*((-B-sqrt(q))/A))/rr;vec3 kn=normalize(M*(pin*k.x+mb*k.y+a3*k.z));float band=smoothstep(.02,.0,abs(fract((o+e*((-B-sqrt(q))/A)).x*3.)-.5)-.46);vec3 kcx=mix(vec3(.95,.55,.16),vec3(1.,.78,.35),band);float kd=max(0.,dot(kn,L));vec3 cc=kcx*(kd*.95+.18)+vec3(1.)*pow(max(0.,dot(reflect(vec3(0.,0.,-1.),kn),L)),24.)*.45;g=mix(g,cc*.92,smoothstep(0.,.05,q));}
   g+=sp;float hh=max(b1,max(b2,b3));g=mix(g,vec3(.02),max(H1,max(H2,H3))*.45);g+=vec3(.3,.34,.42)*hh*(1.-max(H1,max(H2,H3)))*.5;c=mix(c,g,core);}
  c=pow(clamp(c,0.,1.),vec3(1./1.7));gl_FragColor=vec4(c*cov,max(cov,S0));}`;
 const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o},P=g.createProgram();
 g.attachShader(P,sh(g.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));g.attachShader(P,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(P);g.useProgram(P);
 g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(P,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
-const U=k=>U[k]||(U[k]=g.getUniformLocation(P,k)),tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);for(const[k,v]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,v);
+const U=k=>U[k]||(U[k]=g.getUniformLocation(P,k)),mkT=i=>{const t=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,v);g.texImage2D(g.TEXTURE_2D,0,g.RGB,1,1,0,g.RGB,g.UNSIGNED_BYTE,new Uint8Array(3));return t};mkT(1);mkT(2);const tex=mkT(0);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.uniform1i(U('K'),1);g.uniform1i(U('Q'),2);
 const P0=[[.07,.08,.1],[.16,.18,.23],[.3,.33,.4]];let pal=P0,src='';
 /* 사진 가운데에서 어두운 색, 보통 색, 밝은 색을 뽑아 공 뒤쪽 무늬에 쓴다 */
 const load=url=>new Promise(ok=>{if(src===url)return ok();if(!url){src='';pal=P0;return ok()}const i=new Image();i.onload=()=>{const s=document.createElement('canvas');s.width=s.height=256;const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,256,256);g.bindTexture(g.TEXTURE_2D,tex);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,s);const d=x.getImageData(0,0,256,256).data,L=[];for(let a=0;a<256;a+=3)for(let b=0;b<256;b+=3){const r=Math.hypot(a-128,b-128);if(r>40&&r<88){const k=(b*256+a)*4;const c=[d[k]/255,d[k+1]/255,d[k+2]/255],hi=Math.max(...c),lo=Math.min(...c);if(hi<.3||(hi-lo)/hi>.28)L.push(c)}}if(L.length<60)for(let i=0;i<60;i++)L.push([d[(128*256+128-60-i)*4]/255,d[(128*256+128-60-i)*4+1]/255,d[(128*256+128-60-i)*4+2]/255]);L.sort((p,q)=>p[0]+p[1]+p[2]-q[0]-q[1]-q[2]);const m=(u,v)=>{const z=L.slice(L.length*u|0,L.length*v|0);return[0,1,2].map(j=>z.reduce((s,c)=>s+c[j],0)/z.length)};pal=[m(.02,.2),m(.35,.6),m(.8,.95)];src=url;ok()};i.onerror=()=>{src='';pal=P0;ok()};i.src=url});
+/* 코어 그림(바탕이 비고, 핀이 위, 가운데가 공의 중심, 그림 반폭이 반지름의 0.8배)에서 높이별 폭을 재고, 빈 곳은 가까운 코어 색으로 채운다 */
+let cOn=0,cTop=.6;const loadC=url=>new Promise(ok=>{cOn=0;if(!url)return ok();const i=new Image();i.onerror=()=>ok();i.onload=()=>{const n=256,s=document.createElement('canvas');s.width=s.height=n;const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,n,n);const I=x.getImageData(0,0,n,n),d=I.data,E=[];let a=-1,z=-1;for(let y=0;y<n;y++){let l=-1,r=-1;for(let u=0;u<n;u++)if(d[(y*n+u)*4+3]>110){if(l<0)l=u;r=u}E.push(l<0||r-l<3?null:[l,r]);if(E[y]){if(a<0)a=y;z=y}}if(a<0)return ok();
+  const W=new Uint8Array(n*3),near1=y=>{for(let k=0;k<n;k++){if(E[y-k])return y-k;if(E[y+k])return y+k}},B=new Uint8ClampedArray(n*n*3);for(let y=0;y<n;y++){const e=E[y];if(e){const w=j=>{let t=0,c=0;for(let k=-3;k<4;k++){const q=E[y+k];if(q){const m=4-Math.abs(k);t+=m*(j?q[1]+1-n/2:n/2-q[0]);c+=m}}return Math.max(1.6,t/c)};W[y*3]=Math.min(255,w(0)*2);W[y*3+1]=Math.min(255,w(1)*2)}const Y=near1(y),[l,r]=E[Y],l1=Math.min(l+2,r),r1=Math.max(r-2,l);for(let u=0;u<n;u++){let v=Math.min(r1,Math.max(l1,u)),k=(Y*n+v)*4;for(let h=1;d[k+3]<200&&h<40;h++){const g1=v-h>=l1?(Y*n+v-h)*4:k,g2=v+h<=r1?(Y*n+v+h)*4:k;if(d[g1+3]>=200){k=g1;break}if(d[g2+3]>=200){k=g2;break}}for(let c=0;c<3;c++)B[(y*n+u)*3+c]=d[k+c]}}
+  g.activeTexture(g.TEXTURE1);g.texImage2D(g.TEXTURE_2D,0,g.RGB,n,n,0,g.RGB,g.UNSIGNED_BYTE,new Uint8Array(B.buffer));g.activeTexture(g.TEXTURE2);g.texImage2D(g.TEXTURE_2D,0,g.RGB,1,n,0,g.RGB,g.UNSIGNED_BYTE,W);g.activeTexture(g.TEXTURE0);cTop=(.5-(a+1.5)/n)*1.6;cOn=1;ok()};i.src=url});
 /* ctx 에 그린다. M 은 공 → 화면 방향 (세로 먼저) */
 function paint(ctx,x,y,r,o,M,{gloss=.8,core=0,asy=1}={}){const k=ctx.getTransform().a,w=Math.ceil(r*2.5*k);if(c.width<w||c.height<w){c.width=c.height=w}g.viewport(0,0,c.width,c.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
- g.uniformMatrix3fv(U('M'),false,M);const up=GEO.tan(o.cg,o.pin);for(const[n,v]of[['f1',o.f1],['f2',o.f2],['th',o.th||[0,0,0]],['cg',o.cg],['up',up],['pin',o.pin],['mb',GEO.tan(o.pin,o.mb)],['ka',pal[0]],['kb',pal[1]],['kc',pal[2]]])g.uniform3fv(U(n),v);g.uniform1f(U('R'),r*k);g.uniform1f(U('gls'),gloss);g.uniform1f(U('core'),core);g.uniform1f(U('asy'),asy);g.uniform1f(U('tx'),src?1:0);g.uniform2f(U('O'),w/2,w/2);g.drawArrays(g.TRIANGLES,0,3);ctx.drawImage(c,0,c.height-w,w,w,x-w/2/k,y-w/2/k,w/k,w/k)}
-return{load,paint,c}};
+ g.uniformMatrix3fv(U('M'),false,M);const up=GEO.tan(o.cg,o.pin);for(const[n,v]of[['f1',o.f1],['f2',o.f2],['th',o.th||[0,0,0]],['cg',o.cg],['up',up],['pin',o.pin],['mb',GEO.tan(o.pin,o.mb)],['ka',pal[0]],['kb',pal[1]],['kc',pal[2]]])g.uniform3fv(U(n),v);g.uniform1f(U('R'),r*k);g.uniform1f(U('gls'),gloss);g.uniform1f(U('core'),core);g.uniform1f(U('asy'),asy);g.uniform1f(U('tx'),src?1:0);g.uniform1f(U('hc'),cOn);g.uniform1f(U('top'),cTop);g.uniform2f(U('O'),w/2,w/2);g.drawArrays(g.TRIANGLES,0,3);ctx.drawImage(c,0,c.height-w,w,w,x-w/2/k,y-w/2/k,w/k,w/k)}
+return{load,loadC,paint,c}};
 /* 처음 그릴 때 만든다. 폰이 그림 장치를 거두어 가면 다음에 다시 만들고, 안 되는 폰에서는 선 그림만 보여 준다 */
 let orb,orbN=0;const ORB=()=>{if(orb===undefined)try{orb=orbN++<4?mkOrb():null;orb?.c.addEventListener('webglcontextlost',()=>{orb=undefined;texOf='';if(S.f?.k==='sim')setTimeout(after,300)})}catch(e){orb=null}return orb};
 const T={id:'',l:[50,4,45],pap:{x:5,y:.5,left:0},po:3,span:4.5,yaw:null,pit:null,hint:'',mode:0,th:{kmh:27,rpm:300,rot:45,tilt:13},oil:40,nt:false,lb:0,go:0};
@@ -1098,6 +1113,9 @@ let ed=null;/* 열려 있는 내 투구 칸의 값 */const IX={da:0,d:1,val:2},g
 const q=(k,t)=>`<button class="bq" data-a="lyhint" data-v="${k}" aria-expanded="${T.hint===k}">${t} 설명</button>`,qh=k=>T.hint===k?`<div class="bhint">${H[k]}</div>`:'';
 const stp=(k,t,v,u,c='')=>`<div class="stq"><span class="l">${c?`<i style="background:${c}"></i>`:''}${t}${q(k,t)}</span><button data-a="lyst" data-k="${k}" data-v="-1" aria-label="${t} 줄이기">−</button><span class="v" id="ly-n-${k}">${v}<small>${u}</small></span><button data-a="lyst" data-k="${k}" data-v="1" aria-label="${t} 늘리기">+</button><input type="range" class="sld" data-k="${k}" min="${LIM[k][0]}" max="${LIM[k][1]}" step="${LIM[k][2]}" value="${getv(k)}" style="--p:${pct(k)}%" aria-label="${t} 밀어서 바꾸기"></div>${qh(k)}`;
 const PR=[['크게 꺾이게',[30,4,35],'오일 많을 때'],['중간',[50,4,45],'중간 오일'],['잔잔하게',[75,5,65],'오일 적을 때']];
+const lyv=()=>`${T.l[0]}x${fr(T.l[1])}x${T.l[2]}`,papR=()=>{const on=thr().x!=null;return`<button class="papr" data-a="thr"><span>${on?'내 PAP':'PAP 예시 값'} <b>${papL(T.pap.x,T.pap.y)}</b><small>${on?'적용 중이에요':'내 PAP를 적으면 저절로 바뀌어요'}</small></span><span class="go2">${on?'고치기':'적기'}</span></button>`};
+/* 공 속에 보이는 코어: 도감에 코어 그림이 있으면 그 모양, 없으면 예시 */
+const cpic=x=>x?.b&&store.balls&&ball(x.b)?.cpic||'',corL=x=>{const c=cpic(x),n=x.b&&ball(x.b)?.core||'';return`<div class="cor">${c?`<span class="cth"><img data-bp="${esc(c)}" alt="" ${store.balls.peek(c)?`src="${esc(store.balls.peek(c))}"`:''}></span>`:''}<span><b>${c?`${esc(n.replace(/\s*(core|코어)$/i,'')||'이 공의')} 코어`:'예시 코어'}</b><small>${c?'이 공에 들어간 코어예요. 수입사 그림 한 장으로 만든 입체라 옆과 뒤는 짐작한 모양이에요.':'이 공의 코어 그림은 아직 못 구했어요. 모양은 예시예요.'}</small></span></div>`};
 const eq=(a,b)=>!!a&&!!b&&a.every((v,i)=>v===b[i]);
 /* 투구 스타일. 셋째 값이 1이면 엄지 구멍이 없다 */
 const STL={stroker:['스트로커','엄지를 넣고 부드럽게 굴려요. 회전은 적은 편이에요.'],tweener:['트위너','스트로커와 크랭커의 중간이에요. 엄지를 넣어요.'],cranker:['크랭커','손목을 써서 회전을 많이 줘요. 엄지를 넣어요.'],brace:['아대','손목 보호대를 차고 던져요. 엄지를 넣어요.'],thumbless:['덤리스','한 손으로, 엄지를 넣지 않고 던져요.',1],twohand:['투핸드','두 손으로, 엄지를 넣지 않고 던져요.',1]},stK=t=>STL[t.st]?t.st:t.nt?'thumbless':null;
@@ -1107,10 +1125,10 @@ const STY=[['부드럽게',220],['중간',300],['세게',400]];
 function sim(){const x=X();if(!x)return bhead('레이아웃 시뮬레이터','공으로')+'<div class="card"><b class="ct">지운 공이에요</b></div>';const can=!!x.sp,{z,b}=can?shot():{},r=z?.r,D_=b&&b.r,nos=s=>s.replace(/<button class="bq".*?<\/button>/,''),sm=(t,a,c)=>`<div><span class="soft">${t}</span><s>${a.toFixed(3)}</s><b>${c.toFixed(3)}</b></div>`,same=eq(x.lay,T.l);
   return bhead('레이아웃 시뮬레이터','공으로')+`<div class="card" ${x.b?`data-gb="${esc(x.b)}"`:''}><div class="line" style="margin-bottom:12px">${gorb(x.g,'mm')}<span style="flex:1;min-width:0"><b class="ct raw">${esc(x.n)}</b><span class="soft">${can?`${x.sym?'대칭':'비대칭'} 코어 · <span class="nobr">RG ${x.sp.rg.toFixed(3)}</span> · <span class="nobr">DIFF ${x.sp.diff.toFixed(3)}</span>`:'RG와 DIFF를 몰라요'}</span></span></div>
   ${sh3('공에 보일 것',can?[[0,'지공 자리','lymode'],[1,'오일 줄','lymode'],[2,'공 속','lymode']]:[[0,'지공 자리','lymode'],[2,'공 속','lymode']],T.mode)}
-  <div class="ls"><canvas id="ly-bcv" aria-hidden="true"></canvas><svg id="ly-ball" viewBox="0 0 ${W} 328" role="img"></svg>${T.yaw!=null?'<button class="rst" data-a="lyrst">처음 방향</button>':''}</div><span class="soft" style="margin-top:8px">${['공을 옆으로 밀면 돌아가요.'+(x.sym?'':' MB는 비대칭 코어의 무게가 쏠린 쪽이에요.'),'노란 줄은 던진 뒤 공에 묻는 오일 자리예요. 파란 줄은 PAP가 옮겨 간 길이에요.','지공이 코어를 어느 쪽으로 눕히는지 보여 줘요. 코어 모양은 예시예요.'][T.mode]}</span>
+  <div class="ls"><canvas id="ly-bcv" aria-hidden="true"></canvas><svg id="ly-ball" viewBox="0 0 ${W} 328" role="img"></svg>${T.yaw!=null?'<button class="rst" data-a="lyrst">처음 방향</button>':''}</div>${T.mode===2?corL(x):''}<span class="soft" style="margin-top:8px">${['공을 옆으로 밀면 돌아가요.'+(x.sym?'':' MB는 비대칭 코어의 무게가 쏠린 쪽이에요.'),'노란 줄은 던진 뒤 공에 묻는 오일 자리예요. 파란 줄은 PAP가 옮겨 간 길이에요.','빨간 막대가 핀이에요. 숫자를 바꾸면 코어가 눕는 방향이 바뀌어요.'][T.mode]}</span>
   <div id="ly-w">${warns()}</div></div>
-  <div class="card"><div class="lay" role="text" aria-label="${ltx(T.l).replaceAll(' x ',' 곱하기 ')}">${T.l.map((v,i)=>i===1?fr(v):v).join(' <s>x</s> ')}</div>${stp('da','드릴링 각도',T.l[0],'도',C.cg)}${stp('d','핀 거리',fr(T.l[1]),'인치')}${stp('val','VAL 각도',T.l[2],'도',C.pap)}
-  <div class="typ"><input id="ly-tp" aria-label="레이아웃 한 번에 적기" placeholder="45x4x35" autocomplete="off" maxlength="20" enterkeyhint="done"><button data-a="lytyp">넣기</button></div><span class="soft" style="margin-top:4px">지공사가 적어 준 그대로 적어도 돼요. 예: 45x4 1/2x35</span>
+  <div class="card">${papR()}<div class="lay" role="text" aria-label="${ltx(T.l).replaceAll(' x ',' 곱하기 ')}">${T.l.map((v,i)=>i===1?fr(v):v).join(' <s>x</s> ')}</div>${stp('da','드릴링 각도',T.l[0],'도',C.cg)}${stp('d','핀 거리',fr(T.l[1]),'인치')}${stp('val','VAL 각도',T.l[2],'도',C.pap)}
+  <div class="typ"><input id="ly-tp" aria-label="레이아웃 한 번에 적기" placeholder="45x4x35" value="${lyv()}" autocomplete="off" maxlength="20" enterkeyhint="done"><button data-a="lytyp">넣기</button></div><span class="soft" style="margin-top:4px">${same?'이 공에 저장된 레이아웃이에요. ':''}지공사가 적어 준 그대로 적어도 돼요. 예: 45x4 1/2x35</span>
   <div class="chp">${PR.map((p,i)=>`<button data-a="lypre" data-v="${i}" class="${eq(p[1],T.l)?'on':''}">${p[0]}<small>${p[1].join('x')}</small></button>`).join('')}</div></div>
   ${!can?`<div class="card"><b class="ct">예상 움직임은 아직 못 보여 줘요</b><span class="soft">${x.b?'도감에 이 공의 RG와 DIFF가 아직 없어요. 지공 자리와 저장은 그대로 쓸 수 있어요.':'손으로 적은 공이라 RG와 DIFF를 몰라요. 공 화면에서 도감의 공과 이으면 움직임도 계산해요.'}</span></div>`:`<div class="card"><div class="hrow"><b>예상 움직임${q('mo','예상 움직임')}</b><button data-a="lyplay">던져 보기</button></div>${qh('mo')}<div class="lw"><canvas id="ly-lcv" role="img" aria-label="레인 위에서 공이 굴러가는 길"></canvas></div>
   <div class="lgd"><span><i style="background:${PHC.a}"></i>미끄러짐</span><span><i style="background:${PHC.b}"></i>꺾임</span><span><i style="background:${PHC.c}"></i>구름</span>${D_?'<span><i class="ds"></i>저장된 것</span>':''}</div>
@@ -1125,11 +1143,12 @@ const meL=()=>`${stL(T.pap.left,T)} · PAP ${papL(T.pap.x,T.pap.y)}<br>RPM ${T.t
 const EXN=[['x','PAP'],['rpm','RPM'],['kmh','구속'],['rot','로테이션'],['tilt','틸트'],['span','스팬']],exL=()=>{const t=thr(),L=EXN.filter(([k])=>t[k]==null&&(k!=='span'||!t.nt)).map(a=>a[1]);return L.length?`<br><b class="ink">${L.length>4?'아직 예시 값이에요. 내 숫자를 적으면 더 맞아요.':L.join(', ')+'은(는) 예시 값이에요.'.replace('은(는)',/[가-힣]$/.test(L.at(-1))?((L.at(-1).charCodeAt(L.at(-1).length-1)-44032)%28?'은':'는'):'은')}</b>`:''};
 let old={};const roll=()=>V.querySelectorAll('.lytl b').forEach(b=>{const k=b.dataset.n,n=b.firstChild,v=+n.data,p=old[k];old[k]=v;if(still()||p==null||p===v)return;const t0=performance.now(),f=t=>{const e=1-(1-near((t-t0)/350,0,1))**3;n.data=num1(p+(v-p)*e);if(e<1&&b.isConnected)requestAnimationFrame(f)};n.data=num1(p);requestAnimationFrame(f)});
 const num=s=>{const m=s.trim().replace(/\s*(인치|도|"|°)\s*/g,'').match(/^(\d+(?:\.\d+)?)?(?:\s*(\d)\/(\d+))?$/);return m&&(m[1]||m[2])?(+m[1]||0)+(m[2]?m[2]/m[3]:0):NaN};
-const VY=[.5,-.75,.15],base=()=>({yaw:(T.pap.left?-1:1)*VY[T.mode],pit:T.mode===1?.05:.06});let vraf=0;
+/* 공 속은 아래에서 올려다봐서 핀이 위로 서고 코어의 옆모습이 보인다 */
+const VY=[.5,-.75,.3],VP=[.06,.05,-.5],base=()=>({yaw:(T.pap.left?-1:1)*VY[T.mode],pit:VP[T.mode]});let vraf=0;
 const turn=(a,c0)=>{cancelAnimationFrame(vraf);const b=base(),c1=T.mode===2?1:0,t0=performance.now();if(still()){core=c1;return draw(1)}const f=t=>{const k=near((t-t0)/480,0,1),e=1-(1-k)**3;T.yaw=a.yaw+(b.yaw-a.yaw)*e;T.pit=a.pit+(b.pit-a.pit)*e;core=c0+(c1-c0)*e;if(k===1)T.yaw=T.pit=null;if($('ly-ball'))draw(1);if(k<1)vraf=requestAnimationFrame(f)};vraf=requestAnimationFrame(f)};
 const step=(k,v)=>{const[lo,hi,s]=LIM[k],o=getv(k),n=near(Math.round((o+v*s)/s)*s,lo,hi);setv(k,n);return n!==o};
 /* 누르고 있거나 미는 동안에는 화면을 새로 만들지 않고 바뀐 숫자와 그림만 고친다. 손을 떼면 한 번 새로 그린다 */
-let lq=0;const live=()=>{if(lq)return;lq=requestAnimationFrame(()=>{lq=0;if(ed)return edLive();cancelAnimationFrame(lraf);const t=document.createElement('template');t.innerHTML=sim();for(const c of['.lay','.tip','.tls','.pnm','.chp','#ly-me','#ly-w'])V.querySelectorAll(c).forEach((e,i)=>{const n=t.content.querySelectorAll(c)[i];if(n)e.innerHTML=n.innerHTML});t.content.querySelectorAll('.stq .v').forEach(n=>{const e=$(n.id);if(e)e.innerHTML=n.innerHTML});V.querySelectorAll('.sld').forEach(e=>{const k=e.dataset.k;if(+e.value!==getv(k))e.value=getv(k);e.style.setProperty('--p',pct(k)+'%')});old={};draw(1);lanePaint();peek()})};
+let lq=0;const live=()=>{if(lq)return;lq=requestAnimationFrame(()=>{lq=0;if(ed)return edLive();cancelAnimationFrame(lraf);const t=document.createElement('template');t.innerHTML=sim();for(const c of['.lay','.tip','.tls','.pnm','.chp','#ly-me','#ly-w'])V.querySelectorAll(c).forEach((e,i)=>{const n=t.content.querySelectorAll(c)[i];if(n)e.innerHTML=n.innerHTML});t.content.querySelectorAll('.stq .v').forEach(n=>{const e=$(n.id);if(e)e.innerHTML=n.innerHTML});V.querySelectorAll('.sld').forEach(e=>{const k=e.dataset.k;if(+e.value!==getv(k))e.value=getv(k);e.style.setProperty('--p',pct(k)+'%')});$('ly-tp').value=lyv();old={};draw(1);lanePaint();peek()})};
 /* 공이 화면 밖에 있으면 바꾸는 동안만 작게 띄운다 */
 let pt;const peek=()=>{const l=V.querySelector('.ls'),hd=document.querySelector('header').getBoundingClientRect().bottom;let e=$('ly-peek');if(!l||l.getBoundingClientRect().bottom>hd+170){if(e)e.hidden=true;return}if(!e){e=document.createElement('div');e.id='ly-peek';e.setAttribute('aria-hidden','true');e.innerHTML='<canvas></canvas><svg viewBox="0 0 340 328"></svg>';document.body.append(e)}e.hidden=false;e.classList.remove('out');e.style.top=Math.max(0,hd)+8+'px';const c=e.firstChild,x=bx(c,W,328);x.drawImage($('ly-bcv'),0,0,W,328);e.lastChild.innerHTML=ballSvg(cur);clearTimeout(pt);pt=setTimeout(()=>e.classList.add('out'),1200)};
 const re=()=>{if(ed)return edDraw();const f=document.activeElement?.dataset,k=f&&f.a?`[data-a="${f.a}"]${f.k?`[data-k="${f.k}"]`:''}${f.v!=null?`[data-v="${f.v}"]`:''}`:f&&f.k?`.sld[data-k="${f.k}"]`:'',y=scrollY;render();scrollTo(0,y);if(k)V.querySelector(k)?.focus({preventScroll:true})};
@@ -1169,10 +1188,11 @@ const act={
   async lysave(){const x=X(),o=x?.lay||null;if(!x)return;const put=l=>write(()=>store.gear.edit(x.id,{lay:l}));if(!await put([...T.l]))return;if(S.f?.k==='sim')re();toast('이 공에 저장했어요.',async()=>{if(await put(o))S.f?.k==='sim'?re():bgRe()})},
   ...thrA};
 /* 공 색과 로고는 도감 사진에서 뽑는다. 사진은 로그인한 회원만 받는 보관함에서 온다 */
-let texOf='';const skinOn=async()=>{const G=ORB(),x=X();if(!G||!x)return;const p=x.b&&store.balls?gpic(x.b):'',k=x.id+p;if(texOf===k)return;texOf=k;let u='';try{const s=p&&(store.balls.peek(p)||(await store.balls.urls([p]))[p]);if(s)u=/^(data|blob):/.test(s)?s:URL.createObjectURL(await(await fetch(s)).blob())}catch(e){}
-  if(texOf!==k)return;await G.load(u);if(/^blob:/.test(u)&&p&&store.balls.peek(p)!==u)URL.revokeObjectURL(u);if(S.f?.k==='sim'){draw(1);lanePaint()}};
+let texOf='';const picU=async p=>{const s=store.balls.peek(p)||(await store.balls.urls([p]))[p];return!s?'':/^(data|blob):/.test(s)?s:URL.createObjectURL(await(await fetch(s)).blob())};
+const skinOn=async()=>{const G=ORB(),x=X();if(!G||!x)return;const p=x.b&&store.balls?gpic(x.b):'',k=x.id+p+'|'+cpic(x);if(texOf===k)return;texOf=k;let u='';try{u=p?await picU(p):''}catch(e){}
+  if(texOf!==k)return;await G.load(u);if(/^blob:/.test(u)&&p&&store.balls.peek(p)!==u)URL.revokeObjectURL(u);const cp=cpic(x);let cu='';try{cu=cp?await picU(cp):''}catch(e){}if(texOf!==k)return;await G.loadC(cu);if(/^blob:/.test(cu)&&store.balls.peek(cp)!==cu)URL.revokeObjectURL(cu);if(S.f?.k==='sim'){draw(1);lanePaint()}};
 /* 화면을 새로 만든 뒤 그림을 채운다 */
-const after=()=>{if(S.f?.k!=='sim'||!X()){cancelAnimationFrame(lraf);$('ly-peek')?.remove();return}skinOn();draw();lanePaint();roll();if(T.go){T.go=0;trace()}};
+const after=()=>{if(S.f?.k!=='sim'||!X()){cancelAnimationFrame(lraf);$('ly-peek')?.remove();return}skinOn();draw();lanePaint();roll();bpics();if(T.go){T.go=0;trace()}};
 document.fonts?.ready.then(()=>{bgk='';if(S.f?.k==='sim')lanePaint()});
 let hold=null,held=0;const endHold=()=>{if(!hold)return;clearTimeout(hold.t);const on=hold.on;hold=null;if(on){held=performance.now();cancelAnimationFrame(lq);lq=0;re()}};
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-a=lyst]');if(!b||e.button)return;endHold();const k=b.dataset.k,v=+b.dataset.v,h=hold={on:0,n:0},go=()=>{if(hold!==h)return;h.on=1;if(!step(k,v))return;live();h.t=setTimeout(go,++h.n<8?110:55)};h.t=setTimeout(go,380)});
@@ -1181,6 +1201,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=lyst],.
 /* 꾹 눌렀다 뗀 뒤에 오는 누름은 한 번 더 세지 않는다 */
 document.addEventListener('click',e=>{if(held&&performance.now()-held<80&&e.detail){held=0;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='ly-tp')act.lytyp()});
+document.addEventListener('focusin',e=>{if(e.target.id==='ly-tp')e.target.select()});
 document.addEventListener('input',e=>{if(e.target.matches('.sld')){setv(e.target.dataset.k,+e.target.value);live()}});
 document.addEventListener('change',e=>{if(e.target.matches('.sld')){cancelAnimationFrame(lq);lq=0;re()}});
 let dr=null;document.addEventListener('pointerdown',e=>{if(e.target.closest('#ly-ball')){const b=base();dr={x:e.clientX,y:e.clientY,yaw:T.yaw??b.yaw,pit:T.pit??b.pit,m:0}}});
@@ -2195,5 +2216,5 @@ function boot(d,st){
 }
 gate();
 }
-(async()=>{const s=document.querySelector('style[data-c]')||document.querySelector('style');if(!s||s.dataset.c==='4faa1677d1')return;
-  for(let i=0;i<5;i++){try{const r=await fetch('index.html?c=4faa1677d1'+i,{cache:'no-store'}),n=r.ok&&new DOMParser().parseFromString(await r.text(),'text/html').querySelector('style[data-c="4faa1677d1"]');if(n){s.textContent=n.textContent;s.dataset.c='4faa1677d1';return}}catch(e){}await new Promise(r=>setTimeout(r,4000))}})();
+(async()=>{const s=document.querySelector('style[data-c]')||document.querySelector('style');if(!s||s.dataset.c==='702a526788')return;
+  for(let i=0;i<5;i++){try{const r=await fetch('index.html?c=702a526788'+i,{cache:'no-store'}),n=r.ok&&new DOMParser().parseFromString(await r.text(),'text/html').querySelector('style[data-c="702a526788"]');if(n){s.textContent=n.textContent;s.dataset.c='702a526788';return}}catch(e){}await new Promise(r=>setTimeout(r,4000))}})();

@@ -615,6 +615,10 @@ select t.c('ball anon read','anon','select count(*) from balls','permission deni
  t.c('ball stranger read','05','select count(*) from balls','n=0'),t.c('ball member save','02',$q$select ball_save('x1','{"ko":"공","br":"가"}')$q$,'forbidden'),t.c('ball member direct','02',$q$insert into balls(id,br,ko) values('x1','가','공')$q$,'permission denied');
 select t.c('ball op save','01',$q$select ball_save('x1','{"ko":" 시험 공 ","en":"Test","br":"시험","cv":"펄","sym":false,"yr":2026,"sp":{"15":[2.48,0.05,0.017],"14":[2.5,null]},"url":"https://a.kr/1"}')$q$,'ok');
 select t.c('ball member read','02',$q$select ko||'/'||br||'/'||sym||'/'||(sp->'15'->>1) from balls where id='x1'$q$,'n=시험 공/시험/false/0.05');
+update balls set cpic='corea1' where id='x1';
+do $$ begin update balls set cpic='../x' where id='x1'; raise notice 'FAIL ball core bad name'; exception when check_violation then raise notice 'PASS ball core bad name'; end $$;
+select t.c('ball core member','02',$q$update balls set cpic='a' where id='x1'$q$,'permission denied');
+select t.c('ball core op save','01',$q$select ball_save('x1','{"ko":" 시험 공 ","en":"Test","br":"시험","cv":"펄","sym":false,"yr":2026,"sp":{"15":[2.48,0.05,0.017],"14":[2.5,null]},"url":"https://a.kr/1"}')$q$,'ok');select t.c('ball core kept','02',$q$select cpic from balls where id='x1'$q$,'n=corea1');
 select t.c('ball bad rg','01',$q$select ball_save('x2','{"ko":"공","br":"가","sp":{"15":[1.2]}}')$q$,'balls_sp_check'),t.c('ball bad weight','01',$q$select ball_save('x2','{"ko":"공","br":"가","sp":{"9":[2.5]}}')$q$,'balls_sp_check'),
  t.c('ball sp text','01',$q$select ball_save('x2','{"ko":"공","br":"가","sp":{"15":["<b>"]}}')$q$,'balls_sp_check'),t.c('ball bad url','01',$q$select ball_save('x2','{"ko":"공","br":"가","url":"javascript:alert(1)"}')$q$,'balls_url_check'),
  t.c('ball bad cover','01',$q$select ball_save('x2','{"ko":"공","br":"가","cv":"나무"}')$q$,'balls_cv_check'),t.c('ball no name','01',$q$select ball_save('x2','{"ko":" ","br":"가"}')$q$,'bad'),t.c('ball bad id','01',$q$select ball_save('X 2','{"ko":"공","br":"가"}')$q$,'balls_id_check');
